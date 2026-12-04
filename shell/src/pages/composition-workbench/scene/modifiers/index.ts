@@ -4,6 +4,8 @@ import { registerBuiltinModifiers } from './builtins';
 registerBuiltinModifiers();
 
 export {
+  FINGER_JITTER_ID,
+  HARMONIC_SOLIDIFY_ID,
   HARMONIZE_ID,
   INVERT_ID,
   MELODICIZE_ID,
@@ -11,6 +13,7 @@ export {
   ROTATE_ID,
   SCALE_TIME_ID,
   SNAP_TO_PITCH_SET_ID,
+  STRUM_ID,
   TRANSPOSE_ID,
 } from './builtins';
 export { getModifierDef, modifierDefs, registerModifier } from './registry';
@@ -27,6 +30,9 @@ export type {
 export {
   resolveModifierRefs,
   runModifierStack,
+  traceModifierStack,
+  type ModifierTraceStage,
   type StackProblem,
   type StackResult,
+  type StackTraceResult,
 } from './stack';

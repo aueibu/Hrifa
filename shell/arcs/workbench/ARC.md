@@ -34,18 +34,7 @@ Make clip modifiers and expressive note gestures immediately visible and tactile
   - [ ] `PROGRESS.md` records scan results (other arcs, locks, relevant decisions/backlog, `PianoRoll` consumers)
 - Human checkpoint after: no
 
-### M1: Stage trace, shared Strum/Jitter math & 3 new modifiers (pure, no UI)
-- Scope:
-  - `scene/modifiers/stack.ts`: add `traceModifierStack` returning per-stage `before`/`after` note packets and origin links (`runModifierStack` unchanged for existing callers).
-  - New `notePerformOps.ts`: pure `strumNotes` (direction `up`/`down`/`alternate`, span Q, skew `-1..1`, preserve-end) and `fingerJitterNotes` (deterministic seeded onset spread ms, velocity spread), respecting exact rationals and midicents.
-  - New `scene/modifiers/defs/harmonicSolidify.ts` (overtone/utonal mode, anchor harmonic `1..16`, count `2..8`, stride `1..4`, optional strum span & skew), `defs/strum.ts`, `defs/fingerJitter.ts`, registered in `builtins.ts` and documented in `docs/modifiers/`.
-  - All 3 declare `ModifierControl[]` (`W-151`); `Strum` and `Finger Jitter` start neutral on add.
-- Acceptance:
-  - [ ] Confirmed scenario table for Harmonic Solidify, Strum, and Finger Jitter (concrete ratios/notes/onsets)
-  - [ ] `vitest` passes on new `stack.trace.test.ts`, `notePerformOps.test.ts`, `harmonicSolidify.test.ts`, plus `controls.test.ts`, `modifierControls.guard.test.ts`, `docs.test.ts`
-  - [ ] `corepack yarn typecheck` passes
-  - [ ] `DECISIONS.md` records `W-` row for stage trace & new modifiers
-- Human checkpoint after: no (confirm scenario table before building)
+### M1: Stage trace, shared Strum/Jitter math & 3 new modifiers: DONE 2026-12-04, W-167, commit in PROGRESS (`traceModifierStack`, `notePerformOps.ts`, `harmonicSolidify.ts`, `strum.ts`, `fingerJitter.ts`, `docs/modifiers/*`; pre-beat offsets, velocity taper 0.8 default, beats/ms unit toggle; reviewed by Carbon PASS)
 
 ### M2: Bottom Modifier Chain Strip & Anchored Popovers
 - Scope:

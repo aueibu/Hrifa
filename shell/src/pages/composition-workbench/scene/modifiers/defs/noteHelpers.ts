@@ -37,10 +37,16 @@ function findSourceItemId(
       return baseId;
     }
   }
+  let bestMatch: NoteItem | null = null;
   for (const source of inputNoteItems) {
     if (item.id.startsWith(`${source.id}:`) || item.id.startsWith(`${source.id}-`)) {
-      return source.id;
+      if (bestMatch === null || source.id.length > bestMatch.id.length) {
+        bestMatch = source;
+      }
     }
+  }
+  if (bestMatch !== null) {
+    return bestMatch.id;
   }
   const itemOnset = item.value.onset.quarterNotes;
   const sameOnset = inputNoteItems.find(

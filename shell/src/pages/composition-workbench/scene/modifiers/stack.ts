@@ -24,6 +24,22 @@ export type StackResult =
   | { ok: true; packet: DataPacket }
   | { ok: false; problems: StackProblem[] };
 
+export interface ModifierTraceStage {
+  modifierId: string;
+  modifierType: string;
+  before: DataPacket;
+  after: DataPacket;
+}
+
+export type StackTraceResult =
+  | { ok: true; source: DataPacket; stages: ModifierTraceStage[]; packet: DataPacket }
+  | {
+      ok: false;
+      source: DataPacket | null;
+      stages: ModifierTraceStage[];
+      problems: StackProblem[];
+    };
+
 const KIND_LABEL: Record<ModifierInputKind, string> = { rhythm: 'Rhythm', notes: 'Notes' };
 
 /** The kind of data a block is, as a modifier sees it, with the words to name it. */
@@ -69,12 +85,12 @@ export function resolveModifierRefs(
   return { refs };
 }
 
-export function runModifierStack(
+export function traceModifierStack(
   primary: StoredDataBlock,
   modifiers: readonly ModifierInstance[],
   byId: ReadonlyMap<string, StoredDataBlock>,
   context: { pulseUnit: MusicalDuration }
-): StackResult {
+): StackTraceResult {
   const active = modifiers.filter((modifier) => !modifier.mute);
   const problems: StackProblem[] = [];
   const resolved = new Map<
@@ -110,11 +126,15 @@ export function runModifierStack(
   if (primary.payload.kind !== 'packet') {
     return {
       ok: false,
+      source: null,
+      stages: [],
       problems: [{ modifierId: active[0]?.id ?? '', text: 'This data cannot be modified.' }],
     };
   }
-  let current: DataPacket = primary.payload.packet;
+  const source: DataPacket = primary.payload.packet;
+  let current: DataPacket = source;
   let currentKind = classify(primary);
+  const stages: ModifierTraceStage[] = [];
   for (const modifier of active) {
     const entry = resolved.get(modifier.id);
     if (!entry) {
@@ -144,6 +164,12 @@ export function runModifierStack(
       problems.push({ modifierId: modifier.id, text: `${def.label}: ${outcome.problem}` });
       break;
     }
+    stages.push({
+      modifierId: modifier.id,
+      modifierType: modifier.type,
+      before: current,
+      after: outcome.packet,
+    });
     current = outcome.packet;
     currentKind = { kind: def.output, label: KIND_LABEL[def.output] };
   }
@@ -152,5 +178,17 @@ export function runModifierStack(
   problems.sort(
     (left, right) => (order.get(left.modifierId) ?? -1) - (order.get(right.modifierId) ?? -1)
   );
-  return problems.length > 0 ? { ok: false, problems } : { ok: true, packet: current };
+  return problems.length > 0
+    ? { ok: false, source, stages, problems }
+    : { ok: true, source, stages, packet: current };
+}
+
+export function runModifierStack(
+  primary: StoredDataBlock,
+  modifiers: readonly ModifierInstance[],
+  byId: ReadonlyMap<string, StoredDataBlock>,
+  context: { pulseUnit: MusicalDuration }
+): StackResult {
+  const traced = traceModifierStack(primary, modifiers, byId, context);
+  return traced.ok ? { ok: true, packet: traced.packet } : { ok: false, problems: traced.problems };
 }
