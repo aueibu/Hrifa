@@ -109,6 +109,7 @@ import {
   readLabActiveField,
   type LabActiveFieldSnapshot,
 } from '../tuningRows';
+import { ModifierChainStrip } from './ModifierChainStrip';
 import {
   baseTools,
   currentSelection,
@@ -1510,6 +1511,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
         onToolChange={setTool}
       />
       <div className={classes.work}>{rollNode}</div>
+      <ModifierChainStrip dataBlockId={dataBlock.id} />
     </div>
   );
 }

@@ -1,0 +1,151 @@
+.strip {
+  align-items: center;
+  background: var(--panel);
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  height: auto;
+  justify-content: flex-start;
+  min-height: var(--ui-strip-height);
+  padding: 2px 2px 0;
+  position: relative;
+}
+
+.chain {
+  align-items: center;
+  display: flex;
+  flex: 1 1 0;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.emptyHint {
+  color: var(--text-subtle);
+  font-size: var(--mantine-font-size-sm);
+  white-space: nowrap;
+}
+
+.chevron {
+  color: var(--text-subtle);
+  flex: 0 0 auto;
+  font-size: var(--mantine-font-size-sm);
+  user-select: none;
+}
+
+.chip {
+  flex: 0 0 auto;
+  height: var(--ui-row-height);
+  padding: 0 8px;
+}
+
+.chipInner {
+  align-items: center;
+  display: inline-flex;
+  gap: 5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  border-color: var(--control-border);
+}
+
+.chip.chipActive {
+  border-color: var(--accent-border);
+}
+
+.chipMuted {
+  opacity: 0.55;
+}
+
+.chip[data-drop-side='before'] {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.chip[data-drop-side='after'] {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+.chipActive .chipName {
+  font-weight: var(--font-weight-active);
+}
+
+.chipSummary {
+  color: var(--text-muted);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.chipActive .chipSummary {
+  color: var(--accent-tint-text);
+}
+
+.problemDot {
+  background: var(--text-danger);
+  border-radius: var(--radius-hairline);
+  flex: 0 0 auto;
+  height: 6px;
+  width: 6px;
+}
+
+.actions {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.popover {
+  background: var(--panel);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  bottom: calc(100% + 6px);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 12px);
+  overflow: visible;
+  position: absolute;
+  width: 17.5rem;
+  z-index: 30;
+}
+
+.popoverHead {
+  align-items: center;
+  background: var(--panel-header);
+  border-bottom: 1px solid var(--grid);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  min-height: var(--ui-row-height);
+  padding: 3px 6px;
+}
+
+.popoverTitle {
+  color: var(--text);
+  flex: 1 1 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: var(--font-weight-heading);
+  line-height: var(--mantine-line-height-md);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popoverBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+.problemLine {
+  color: var(--text-danger);
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-md);
+}

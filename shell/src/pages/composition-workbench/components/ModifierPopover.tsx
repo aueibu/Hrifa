@@ -1,0 +1,286 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { listen } from '../../../lib/core';
+import { Button, CloseIconButton, KitScope, MuteButton, Row } from '../../../ui';
+import { EnsureDataBlockOps } from '../dataBlockOps';
+import type { AuditionContext, StoredDataBlock } from '../dataBlocks/registry';
+import { isTyping } from '../inputScope';
+import { getModifierDef, type ModifierControl } from '../scene/modifiers';
+import {
+  applyModifier,
+  moveModifier,
+  removeModifier,
+  setModifierMute,
+  setModifierParam,
+  setModifierRef,
+  type SceneOpResult,
+} from '../scene/sceneOps';
+import type { ModifierInstance } from '../scene/sceneTypes';
+import { DataBlockMenu } from './DataBlockMenu';
+import { ModifierControlField, effectiveControlValue } from './ModifierControlField';
+import { newSceneEnv } from './SceneEditorContext';
+import classes from './ModifierChainStrip.module.css';
+
+const APPLY_BELOW = 'Apply the modifiers above it first.';
+const DEFAULT_POPOVER_WIDTH = 280;
+const EDGE_MARGIN = 6;
+
+export function isModifierControlVisible(
+  control: ModifierControl,
+  controls: readonly ModifierControl[],
+  params: Record<string, unknown>,
+  defaults: Record<string, unknown>
+): boolean {
+  if (!control.showWhen) {
+    return true;
+  }
+  const controlling = controls.find((entry) => entry.key === control.showWhen?.key);
+  const current = controlling
+    ? effectiveControlValue(controlling, params, defaults)
+    : (params[control.showWhen.key] ?? defaults[control.showWhen.key]);
+  return current === control.showWhen.equals;
+}
+
+export interface ModifierPopoverProps {
+  objectId: string;
+  modifier: ModifierInstance;
+  index: number;
+  last: boolean;
+  deskReason: string | null;
+  problem: string;
+  context: AuditionContext;
+  blocks: readonly StoredDataBlock[];
+  stripRef: RefObject<HTMLDivElement | null>;
+  getAnchorEl: () => HTMLButtonElement | null;
+  apply(
+    run: (list: readonly StoredDataBlock[]) => SceneOpResult,
+    coalesceKey?: string
+  ): string | null;
+  onClose(): void;
+}
+
+/**
+ * Anchored floating inspector popover for one modifier in the Note Editor's bottom chain strip.
+ * Reuses `ModifierControlField`, `DataBlockMenu`, `MuteButton`, and `sceneOps` directly.
+ */
+export function ModifierPopover({
+  objectId,
+  modifier,
+  index,
+  last,
+  deskReason,
+  problem,
+  context,
+  blocks,
+  stripRef,
+  getAnchorEl,
+  apply,
+  onClose,
+}: ModifierPopoverProps) {
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const [leftPx, setLeftPx] = useState(EDGE_MARGIN);
+  const [opError, setOpError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOpError(null);
+  }, [modifier.id]);
+
+  useEffect(() => {
+    const sub = listen(document, 'keydown', (event) => {
+      const keyEvent = event as KeyboardEvent;
+      if (keyEvent.key !== 'Escape' || keyEvent.defaultPrevented || isTyping(keyEvent.target)) {
+        return;
+      }
+      const hasOpenDropdown = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '.mantine-Combobox-dropdown, .mantine-Popover-dropdown, .mantine-Menu-dropdown'
+        )
+      ).some((el) => el.style.display !== 'none' && el.getAttribute('aria-hidden') !== 'true');
+      if (hasOpenDropdown) {
+        return;
+      }
+      onClose();
+    });
+    return () => sub.terminate();
+  }, [onClose]);
+
+  useLayoutEffect(() => {
+    const stripEl = stripRef.current;
+    const anchorEl = getAnchorEl();
+    const popEl = popoverRef.current;
+    if (!stripEl || !anchorEl || !popEl) {
+      return;
+    }
+    const stripRect = stripEl.getBoundingClientRect();
+    const chipRect = anchorEl.getBoundingClientRect();
+    if (stripRect.width <= 0) {
+      setLeftPx(EDGE_MARGIN);
+      return;
+    }
+    const popWidth =
+      popEl.offsetWidth || popEl.getBoundingClientRect().width || DEFAULT_POPOVER_WIDTH;
+    const desired = chipRect.left - stripRect.left + chipRect.width / 2 - popWidth / 2;
+    const maxLeft = Math.max(EDGE_MARGIN, stripRect.width - popWidth - EDGE_MARGIN);
+    setLeftPx(Math.max(EDGE_MARGIN, Math.min(desired, maxLeft)));
+  }, [stripRef, getAnchorEl, modifier.id, index]);
+
+  const runApply = useCallback(
+    (run: (list: readonly StoredDataBlock[]) => SceneOpResult, coalesceKey?: string) => {
+      const err = apply(run, coalesceKey);
+      setOpError(err);
+      return err;
+    },
+    [apply]
+  );
+
+  const def = getModifierDef(modifier.type);
+  if (!def) {
+    return null;
+  }
+
+  const id = modifier.id;
+  const params = modifier.params;
+  const defaults = def.defaults();
+  const setParam = (key: string, value: unknown, coalesceKey?: string) =>
+    runApply((list) => setModifierParam(list, objectId, id, key, value), coalesceKey);
+
+  const applyReason =
+    index > 0 ? APPLY_BELOW : modifier.mute ? 'Turn the modifier on to apply it.' : null;
+  const leftReason = index === 0 ? 'It is already at the start of the chain.' : null;
+  const rightReason = last ? 'It is already at the end of the chain.' : null;
+  const displayProblem = problem || opError || '';
+
+  return (
+    <div
+      ref={popoverRef}
+      role="dialog"
+      aria-label={`${def.label} modifier`}
+      className={classes.popover}
+      style={{ left: `${leftPx}px` }}
+    >
+      <div className={classes.popoverHead}>
+        <span className={classes.popoverTitle} title={def.label}>
+          {def.label}
+        </span>
+        <MuteButton
+          label={`Mute ${def.label}`}
+          pressed={modifier.mute}
+          disabled={deskReason !== null}
+          info={deskReason ?? 'Skip this modifier. Muted skips it.'}
+          onToggle={(next) => runApply((list) => setModifierMute(list, objectId, id, next))}
+        />
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          aria-label={`Move ${def.label} Left`}
+          disabled={deskReason !== null || leftReason !== null}
+          data-info={deskReason ?? leftReason ?? 'Move this modifier left. It runs earlier.'}
+          onClick={() => runApply((list) => moveModifier(list, objectId, id, 'up'))}
+        >
+          ←
+        </Button>
+        <Button
+          size="compact-xs"
+          variant="subtle"
+          aria-label={`Move ${def.label} Right`}
+          disabled={deskReason !== null || rightReason !== null}
+          data-info={deskReason ?? rightReason ?? 'Move this modifier right. It runs later.'}
+          onClick={() => runApply((list) => moveModifier(list, objectId, id, 'down'))}
+        >
+          →
+        </Button>
+        <Button
+          size="compact-xs"
+          variant="default"
+          aria-label={`Apply ${def.label}`}
+          disabled={deskReason !== null || applyReason !== null}
+          data-info={
+            deskReason ??
+            applyReason ??
+            'Bake this modifier into a new Notes data-block and remove it from the stack.'
+          }
+          onClick={() => {
+            const err = runApply((list) =>
+              applyModifier(list, newSceneEnv(), objectId, id, context)
+            );
+            if (err === null) {
+              onClose();
+            }
+          }}
+        >
+          Apply
+        </Button>
+        <CloseIconButton
+          label={`Remove ${def.label}`}
+          disabled={deskReason !== null}
+          data-info={deskReason ?? 'Remove this modifier from the stack.'}
+          onClick={() => {
+            const err = runApply((list) => removeModifier(list, objectId, id));
+            if (err === null) {
+              onClose();
+            }
+          }}
+        />
+      </div>
+      <KitScope propertySplit className={classes.popoverBody}>
+        <EnsureDataBlockOps>
+          {def.refSlots.map((slot) => {
+            const target = modifier.refs[slot.slot]
+              ? blocks.find((block) => block.id === modifier.refs[slot.slot]?.id)
+              : undefined;
+            const hasRef = Boolean(modifier.refs[slot.slot]);
+            return (
+              <Row key={slot.slot} name={slot.label}>
+                <DataBlockMenu
+                  spec={{ accepts: [...slot.accepts] }}
+                  label={target?.name ?? 'None'}
+                  ariaLabel={`${slot.label} of ${def.label}`}
+                  info="The pitches this modifier works with. A Pitch set gives exact cents."
+                  selectedId={target?.id ?? null}
+                  disabledReason={deskReason}
+                  onPick={(row) =>
+                    runApply((list) => setModifierRef(list, objectId, id, slot.slot, row.block.id))
+                  }
+                />
+                <Button
+                  variant="default"
+                  disabled={deskReason !== null || !hasRef}
+                  data-info={
+                    deskReason ??
+                    (!hasRef
+                      ? 'No pitch set is linked.'
+                      : 'Clear the pitch set. The object is silent until one is chosen.')
+                  }
+                  onClick={() =>
+                    runApply((list) => setModifierRef(list, objectId, id, slot.slot, null))
+                  }
+                >
+                  None
+                </Button>
+              </Row>
+            );
+          })}
+        </EnsureDataBlockOps>
+        {def.controls
+          .filter((control) => isModifierControlVisible(control, def.controls, params, defaults))
+          .map((control) => (
+            <ModifierControlField
+              key={control.key}
+              control={control}
+              modifierLabel={def.label}
+              objectId={objectId}
+              modifierId={id}
+              params={params}
+              defaults={defaults}
+              deskReason={deskReason}
+              setParam={setParam}
+            />
+          ))}
+        {displayProblem !== '' && (
+          <div className={classes.problemLine} role="status" title={displayProblem}>
+            {displayProblem}
+          </div>
+        )}
+      </KitScope>
+    </div>
+  );
+}

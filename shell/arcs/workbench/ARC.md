@@ -36,16 +36,7 @@ Make clip modifiers and expressive note gestures immediately visible and tactile
 
 ### M1: Stage trace, shared Strum/Jitter math & 3 new modifiers: DONE 2026-12-04, W-167, commit in PROGRESS (`traceModifierStack`, `notePerformOps.ts`, `harmonicSolidify.ts`, `strum.ts`, `fingerJitter.ts`, `docs/modifiers/*`; pre-beat offsets, velocity taper 0.8 default, beats/ms unit toggle; reviewed by Carbon PASS)
 
-### M2: Bottom Modifier Chain Strip & Anchored Popovers
-- Scope:
-  - New `components/ModifierChainStrip.tsx`, `components/ModifierPopover.tsx` (+ CSS module), minimal wiring in `NotesEditor.tsx` (<= +1 KiB).
-  - Resolves the active Object for the open Notes data-block via existing scene session / placement helpers.
-  - Renders calm bottom chain of clickable modifier chips (name, compact param summary, mute look, drag-to-reorder) + `Add Modifier ▾`. Clicking a chip opens an anchored popover reusing `ModifierControlField`, `DataBlockMenu`, `MuteButton`, `Apply`, and remove — 100% synced with Properties → Modifiers.
-- Acceptance:
-  - [ ] Thin slice approved by eye/interaction by the human
-  - [ ] `vitest` passes on new `ModifierChainStrip.test.tsx` + `modifierControls.guard.test.ts` + `NotesEditor.test.tsx`
-  - [ ] `corepack yarn typecheck` and `stylelint` pass
-- Human checkpoint after: yes
+### M2: Bottom Modifier Chain Strip & Anchored Popovers: DONE 2026-12-04, commit in PROGRESS (`ModifierChainStrip.tsx`, `ModifierPopover.tsx`, `ModifierChainStrip.module.css`, `ModifierChainStrip.test.tsx`, `NotesEditor.tsx` +2 lines; left-pinned `Add Modifier ▾`, `<KitScope propertySplit>`, Carbon review PASS, human approved "Yes! Onto m3")
 
 ### M3: Live Ghosts, Displacement Trails & "Show Output" Toggle
 - Scope:
