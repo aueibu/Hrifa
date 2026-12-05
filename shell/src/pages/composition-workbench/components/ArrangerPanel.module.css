@@ -114,6 +114,26 @@
   cursor: var(--cursor-time, text);
 }
 
+.scroller[data-tool='knife'],
+.scroller[data-tool='knife'] * {
+  cursor: var(--cursor-knife, col-resize);
+}
+
+.scroller[data-tool='time'][data-band-cursor='grab'],
+.scroller[data-tool='time'][data-band-cursor='grab'] * {
+  cursor: grab;
+}
+
+.scroller[data-tool='time'][data-band-cursor='copy'],
+.scroller[data-tool='time'][data-band-cursor='copy'] * {
+  cursor: copy;
+}
+
+.scroller[data-tool='time'][data-band-cursor='grabbing'],
+.scroller[data-tool='time'][data-band-cursor='grabbing'] * {
+  cursor: grabbing;
+}
+
 /* Return tracks and Master: pinned to the bottom edge of the scroller (Bitwig); only the tracks above scroll. */
 .bottomSection {
   background: var(--roll-bg);
@@ -454,12 +474,16 @@
   user-select: none;
 }
 
-/* Touching right neighbor: a single 1 px transparent channel lets the lane show through (Bitwig join, never a 2 px double seam). */
-.block[data-touch-right='true'] {
-  border-right: 1px solid transparent;
+/* Touching left neighbor: ONE crisp 1 px dark divider between the two pure clip fills (Bitwig join, zero triple-line inset shadows). */
+.block[data-touch-left='true'] {
+  border-left: 1px solid var(--panel-well);
 }
 
-/* Crisp 1 px inset rim painted above the title bar and body (neutral clips, light cards, related/selected states). */
+:global([data-mantine-color-scheme='light']) .block[data-touch-left='true'] {
+  border-left-color: var(--seam);
+}
+
+/* Crisp 1 px inset rim painted above the title bar and body (neutral clips, light cards, selected state only). */
 .block::after {
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px var(--clip-border-base);
@@ -475,7 +499,7 @@
 }
 
 .block[data-colored='true']::after {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mantine-color-black) 38%, transparent);
+  box-shadow: none;
 }
 
 :global([data-mantine-color-scheme='light']) .block[data-colored='true']::after {
@@ -788,9 +812,33 @@
   top: 50%;
 }
 
-/* Keep Time tool cursor authoritative over split clip-edge zones (equal specificity tie-breaker). */
+/* Keep Time/Knife/band cursors authoritative over split clip-edge zones (equal specificity tie-breaker). */
 .scroller[data-tool='time'] .edgeFull .edgeZoneTop {
   cursor: var(--cursor-time, text);
+}
+
+.scroller[data-tool='knife'] .edgeFull .edgeZoneTop {
+  cursor: var(--cursor-knife, col-resize);
+}
+
+.scroller[data-tool='time'][data-band-cursor='grab'] .edgeFull .edgeZoneTop {
+  cursor: grab;
+}
+
+.scroller[data-tool='time'][data-band-cursor='copy'] .edgeFull .edgeZoneTop {
+  cursor: copy;
+}
+
+.scroller[data-tool='time'][data-band-cursor='grabbing'] .edgeFull .edgeZoneTop {
+  cursor: grabbing;
+}
+
+.knifeGuide {
+  background: var(--accent-line);
+  pointer-events: none;
+  position: absolute;
+  width: 1px;
+  z-index: 4;
 }
 
 /* The play start: a high-contrast accent line with a cap, always at the play start (M11, W-166). */

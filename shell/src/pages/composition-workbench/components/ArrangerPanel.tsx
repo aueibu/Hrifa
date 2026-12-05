@@ -321,16 +321,21 @@ function ArrangerBody() {
     lanes.forEach((lane) => lane.objects.forEach((object) => out.set(object.id, lane.id)));
     return out;
   }, [lanes]);
+  const boxes = useMemo(
+    () =>
+      laneBoxes(
+        shownEntries.map((entry) =>
+          entry.kind === 'band'
+            ? { id: entry.band.id, subLanes: 0, fixedRem: BAND_REM }
+            : { id: entry.lane.id, subLanes: entry.lane.subLanes }
+        ),
+        (laneId) => (rowDrag && rowDrag.id === laneId ? rowDrag.rem : rowHeightRem(session, laneId))
+      ),
+    [shownEntries, rowDrag, session]
+  );
 
   /** Each object's placement. */
   const placed = useMemo(() => buildPlacedObjects(lanes, structuralById), [lanes, structuralById]);
-  const tools = useArrangerTools(snappedQuartersAt);
-  const { tool } = tools;
-  const playStart = useArrangerPlayStart(session.selectedId, placed, snappedQuartersAt, () => {
-    if (session.selectedId !== null) {
-      updateSession({ selectedId: null });
-    }
-  });
 
   /**
    * Each object's note preview as one SVG path, from the committed placement. It reads the evaluation
@@ -416,6 +421,30 @@ function ArrangerBody() {
    * the dragged block and the blocks under it follow the pointer by its exact distance.
    */
   const geometryOf = (item: PlacedRowObject) => computeBlockGeometry(item, geometryContext);
+  const tools = useArrangerTools({
+    snappedQuartersAt,
+    pxPerQuarter,
+    stepQ: rationalToNumber(step),
+    rem,
+    scrollerRef,
+    laneEls,
+    boxes,
+    shownEntries,
+    placed,
+    selectedId: session.selectedId,
+    writable,
+    commit: (fn) => report(editor.commit(fn)),
+    remove: (id) => report(editor.remove(id)),
+    updateSession,
+    geometryOf,
+    newEnv,
+  });
+  const { tool } = tools;
+  const playStart = useArrangerPlayStart(session.selectedId, placed, snappedQuartersAt, () => {
+    if (tool !== 'knife') {
+      tools.clearSelection();
+    }
+  });
 
   const liveEnd = useMemo(
     () => computeLiveEndPx(placed, geometryContext),
@@ -524,12 +553,8 @@ function ArrangerBody() {
     kind: DragKind,
     resizePrimary = false
   ) {
-    if (event.button !== 0 || tool === 'time') {
-      return;
-    }
-    updateSession(selectWithTab(rowId, 'object'));
     setMessage('');
-    if (!writable) {
+    if (tools.beginBlock(event, rowId, kind) || !writable) {
       return;
     }
     loopEdgeRef.current = kind === 'resize' && resizePrimary;
@@ -604,10 +629,6 @@ function ArrangerBody() {
       }
       const target = under;
       const travelled = final.moved || Math.abs(event.clientY - extra.startY) >= DRAG_THRESHOLD_PX;
-      if (!travelled || target === null) {
-        // A click, or released off the lanes: nothing is written and the block snaps back.
-        return;
-      }
       const outcome = dragOutcome(
         'move',
         final.base,
@@ -617,6 +638,19 @@ function ArrangerBody() {
         null,
         pxPerQuarter
       );
+      if (
+        tools.finishMove(
+          id,
+          from,
+          target,
+          travelled,
+          event.shiftKey,
+          outcome.start,
+          final.base.relativeStart
+        )
+      ) {
+        return;
+      }
       if (target === from && compareRational(outcome.start, final.base.relativeStart) === 0) {
         return;
       }
@@ -669,6 +703,9 @@ function ArrangerBody() {
     rightEnd: Rational,
     edge: Rational
   ) {
+    if (tool !== 'pointer') {
+      return;
+    }
     event.stopPropagation();
     if (event.button !== 0 || !writable) {
       return;
@@ -1028,19 +1065,7 @@ function ArrangerBody() {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (tools.onKey(event)) {
-      return;
-    }
-    // Delete removes the selected object through the Outliner's path (children keep their place).
-    if (
-      event.key === 'Delete' &&
-      writable &&
-      session.selectedId !== null &&
-      placed.has(session.selectedId)
-    ) {
-      event.preventDefault();
-      report(editor.remove(session.selectedId));
-    }
+    tools.onKey(event);
   }
 
   /** A block's live left edge in pixels (it follows a drag), for the ticks and the connectors. */
@@ -1049,18 +1074,6 @@ function ArrangerBody() {
     return item === undefined ? undefined : geometryOf(item).left;
   };
   // The dashed connectors of the selection, in pixels from the lanes' top left (drawn over the lanes).
-  const boxes = useMemo(
-    () =>
-      laneBoxes(
-        shownEntries.map((entry) =>
-          entry.kind === 'band'
-            ? { id: entry.band.id, subLanes: 0, fixedRem: BAND_REM }
-            : { id: entry.lane.id, subLanes: entry.lane.subLanes }
-        ),
-        (laneId) => (rowDrag && rowDrag.id === laneId ? rowDrag.rem : rowHeightRem(session, laneId))
-      ),
-    [shownEntries, rowDrag, session]
-  );
   const rowHeightsPx = useMemo(
     () =>
       computeShownEntryHeightsPx(
@@ -1271,7 +1284,7 @@ function ArrangerBody() {
           style={{ width: layout.width }}
           role="gridcell"
           {...buildLaneCreationHandlers({
-            writable,
+            writable: writable && tool === 'pointer',
             sceneId: scene?.id ?? null,
             laneId: lane.id,
             meter,
@@ -1301,9 +1314,9 @@ function ArrangerBody() {
               ? 'Drag to extend the loop. Hold Shift to turn snapping off.'
               : 'Drag to change the length. Hold Shift to turn snapping off.';
             const path = previews.get(item.key);
-            const selected = object.id === session.selectedId;
+            const selected = tools.selectedIds.has(object.id);
             const dragged = drag !== null && drag.kind === 'move' && drag.id === object.id;
-            const lifted = dragged && movedAny;
+            const lifted = (dragged && movedAny) || tools.isMultiLifted(drag, movedAny, object.id);
             const followed = parentNameOf.get(object.id);
             const share = sharing.get(object.id);
             const dataName = dataNameOf.get(object.id);
@@ -1327,7 +1340,7 @@ function ArrangerBody() {
                 aria-label={`Block ${object.name}`}
                 aria-pressed={selected}
                 data-colored={lane.color ? 'true' : undefined}
-                data-touch-right={rightTouched.has(object.id) ? 'true' : undefined}
+                data-touch-left={leftTouched.has(object.id) ? 'true' : undefined}
                 data-muted={object.muted}
                 data-info="Drag to move, also to another track. Drag an edge to change the length. Hold Shift to turn snapping off."
                 style={{
@@ -1335,27 +1348,26 @@ function ArrangerBody() {
                   width: blockSpan.width,
                   top: subTop(object.subLane),
                   height: subHeight,
-                  transform:
-                    lifted && moveExtra
-                      ? `translateY(${moveExtra.y - moveExtra.startY}px)`
-                      : undefined,
+                  transform: tools.blockTransform(
+                    item,
+                    drag,
+                    movedAny,
+                    moveExtra,
+                    freeShiftPx,
+                    pxPerQuarter
+                  ),
                 }}
                 onPointerDown={(event) => begin(event, object.id, item, 'move')}
                 onPointerMove={move}
                 onPointerUp={end}
                 onPointerCancel={cancel}
                 onLostPointerCapture={cancel}
-                onClick={(event) => {
-                  if (tool === 'pointer' || playStart.onBlockClick(event, object.id)) {
-                    updateSession(selectWithTab(object.id, 'object'));
-                    openPrimary(object.id);
-                  }
-                }}
-                onDoubleClick={(event) => {
-                  event.stopPropagation();
-                  updateSession(selectWithTab(object.id, 'object'));
-                  openPrimary(object.id);
-                }}
+                onClick={(event) =>
+                  tools.handleBlockClick(event, object.id, playStart.onBlockClick, openPrimary)
+                }
+                onDoubleClick={(event) =>
+                  tools.handleBlockDoubleClick(event, object.id, openPrimary)
+                }
                 onContextMenu={(event) => openMenu(event, object.id)}
               >
                 <div className={classes.titleBar} data-testid="arranger-title-bar">
@@ -1432,7 +1444,9 @@ function ArrangerBody() {
                     data-edge="left"
                     data-info={edgeInfo}
                     onPointerDown={(event) => {
-                      event.stopPropagation();
+                      if (tool !== 'time') {
+                        event.stopPropagation();
+                      }
                       begin(event, object.id, item, 'resize-left');
                     }}
                   />
@@ -1445,7 +1459,9 @@ function ArrangerBody() {
                     data-edge="right"
                     data-info={edgeInfo}
                     onPointerDown={(event) => {
-                      event.stopPropagation();
+                      if (tool !== 'time') {
+                        event.stopPropagation();
+                      }
                       begin(event, object.id, item, 'resize', isLoopZone(event));
                     }}
                   >
@@ -1460,38 +1476,39 @@ function ArrangerBody() {
               </div>
             );
           })}
-          {touching.map((pair) => {
-            const left = lane.objects.find((object) => object.id === pair.leftId);
-            const right = lane.objects.find((object) => object.id === pair.rightId);
-            const rightItem = placed.get(pair.rightId);
-            if (!left || !right || !rightItem) {
-              return null;
-            }
-            const at = geometryOf(rightItem).left;
-            const edgeSpan = layerSpan(layout, at, 0);
-            if (!edgeSpan) {
-              return null;
-            }
-            return (
-              <span
-                key={`${pair.leftId}|${pair.rightId}`}
-                className={classes.sharedEdge}
-                data-shared-edge={`${pair.leftId}|${pair.rightId}`}
-                data-info="Drag to move the edge between these two blocks. Hold Shift to turn snapping off."
-                style={{
-                  left: `calc(${edgeSpan.left}px - 0.325rem)`,
-                  top: subTop(left.subLane),
-                  height: subHeight,
-                }}
-                onPointerDown={(event) =>
-                  beginShared(event, pair.leftId, pair.rightId, left.start, right.end, left.end)
-                }
-                onPointerMove={moveShared}
-                onPointerUp={endShared}
-                onPointerCancel={() => setShared(null)}
-              />
-            );
-          })}
+          {tool !== 'knife' &&
+            touching.map((pair) => {
+              const left = lane.objects.find((object) => object.id === pair.leftId);
+              const right = lane.objects.find((object) => object.id === pair.rightId);
+              const rightItem = placed.get(pair.rightId);
+              if (!left || !right || !rightItem) {
+                return null;
+              }
+              const at = geometryOf(rightItem).left;
+              const edgeSpan = layerSpan(layout, at, 0);
+              if (!edgeSpan) {
+                return null;
+              }
+              return (
+                <span
+                  key={`${pair.leftId}|${pair.rightId}`}
+                  className={classes.sharedEdge}
+                  data-shared-edge={`${pair.leftId}|${pair.rightId}`}
+                  data-info="Drag to move the edge between these two blocks. Hold Shift to turn snapping off."
+                  style={{
+                    left: `calc(${edgeSpan.left}px - 0.325rem)`,
+                    top: subTop(left.subLane),
+                    height: subHeight,
+                  }}
+                  onPointerDown={(event) =>
+                    beginShared(event, pair.leftId, pair.rightId, left.start, right.end, left.end)
+                  }
+                  onPointerMove={moveShared}
+                  onPointerUp={endShared}
+                  onPointerCancel={() => setShared(null)}
+                />
+              );
+            })}
           {targetLane === lane.id && drag && targetLane !== laneOf.get(drag.id) && (
             <span className={classes.laneTarget} data-testid="arranger-target-lane" aria-hidden />
           )}
@@ -1587,7 +1604,7 @@ function ArrangerBody() {
               style={{ width: `calc(${NAME_REM}rem + ${layout.width}px)` }}
               onPointerDownCapture={playStart.onPointerDownCapture}
               {...tools.contentProps}
-              onClick={playStart.onClick}
+              onClick={(event) => !tools.ignoreContentClick(event) && playStart.onClick(event)}
             >
               <ArrangerRuler
                 layout={layout}
@@ -1658,7 +1675,7 @@ function ArrangerBody() {
                 nameRem={NAME_REM}
                 width={layout.width}
               />
-              {tools.band(pxPerQuarter, layout)}
+              {tools.overlays(pxPerQuarter, layout)}
               <ArrangerPlayhead
                 sceneId={scene.id}
                 pxPerQuarter={pxPerQuarter}
