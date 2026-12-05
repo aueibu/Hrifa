@@ -1,6 +1,13 @@
 import type { MantineColorsTuple } from '@mantine/core';
-import { apcaContrast } from './contrast';
-import { defaultMarkerHues, defaultMarkerRamp, type MarkerHues, type MarkerRamp } from './markers';
+import {
+  defaultMarkerHues,
+  defaultMarkerRamp,
+  hexToLinearRgb,
+  linearContrast,
+  type MarkerColorName,
+  type MarkerHues,
+  type MarkerRamp,
+} from './markers';
 
 export type ColorShade = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type PrimaryRampCurve = 'even' | 'soft' | 'dramatic';
@@ -73,15 +80,36 @@ export const STUDIO_MARKS: Record<'light' | 'dark', Record<StudioMarkHue, string
     pink: '#9e3e6e',
   },
   dark: {
-    red: '#f59792',
-    orange: '#f2a56e',
-    yellow: '#d9ba52',
-    green: '#68c99b',
-    cyan: '#5bc4d4',
-    blue: '#96baf0',
-    violet: '#c1abf0',
-    pink: '#e89bc0',
+    red: '#ff8e8c',
+    orange: '#ff9a4d',
+    yellow: '#edd43b',
+    green: '#42d484',
+    cyan: '#2cd4e0',
+    blue: '#7cb5ff',
+    violet: '#bc9eff',
+    pink: '#ff88c2',
   },
+};
+
+/**
+ * High-chroma Bitwig-inspired 12-hue Piano Roll scale-degree fills in dark mode (`--roll-degree-*`).
+ * Decoupled from `STUDIO_MARKS.dark` (which must clear 4.5:1 as small text on `#434241` panels) so
+ * full-velocity note blocks stay vivid and jewel-like instead of chalky, while holding >= 5.5:1
+ * against dark note labels (`tokens.black` `#181716`).
+ */
+export const ROLL_DEGREE_COLORS_DARK: Record<MarkerColorName, string> = {
+  red: '#eb6870',
+  pink: '#e660a6',
+  grape: '#c573ce',
+  violet: '#a386e0',
+  indigo: '#858ae0',
+  blue: '#5c9ee0',
+  cyan: '#42bfc9',
+  teal: '#38c494',
+  green: '#6cc768',
+  lime: '#b5d455',
+  yellow: '#e0d455',
+  orange: '#e88c4f',
 };
 
 /** High-contrast text paired with `--tint-<hue>-bg` (7:1+ in both schemes). */
@@ -143,7 +171,7 @@ export const TRACK_PALETTE_STEPS: readonly TrackPaletteStep[] = ['deep', 'studio
  * Radix-style 3-step matte track palette (11 hues including `brown` and `slate` neutrals × Deep /
  * Studio / Soft = 33 swatches + Neutral). `light.studio` aligns directly with `STUDIO_MARKS.light`
  * for the 8 core hues (`dark.studio` sits slightly deeper for solid filled tabs while `STUDIO_MARKS.dark`
- * is lifted for strokes/labels on `#434241`). Every swatch's `trackPaletteInk` holds APCA |Lc| >= 54.
+ * is lifted for strokes/labels on `#434241`). Every swatch's `trackPaletteInk` holds WCAG >= 4.5:1.
  */
 export const TRACK_PALETTE: Record<
   'light' | 'dark',
@@ -177,72 +205,72 @@ export const TRACK_PALETTE: Record<
       slate: '#5c5e61',
     },
     soft: {
-      red: '#d46662',
-      orange: '#d97d45',
-      yellow: '#b89432',
-      lime: '#86a642',
-      green: '#459972',
-      cyan: '#3b96a6',
-      blue: '#5c88cf',
-      violet: '#9982d4',
-      pink: '#c26995',
-      brown: '#ab8468',
-      slate: '#9a9b99',
+      red: '#e07a76',
+      orange: '#e38f59',
+      yellow: '#cfa93e',
+      lime: '#98ba4e',
+      green: '#58b388',
+      cyan: '#4eb0c2',
+      blue: '#729ee0',
+      violet: '#ab94e3',
+      pink: '#d47ca8',
+      brown: '#bd9475',
+      slate: '#a6a8ab',
     },
   },
   dark: {
     deep: {
-      red: '#a84744',
-      orange: '#9e4f1e',
-      yellow: '#7d6319',
-      lime: '#556e20',
-      green: '#256e4c',
-      cyan: '#227585',
-      blue: '#3f639e',
-      violet: '#735bb0',
-      pink: '#9e4c74',
-      brown: '#75533c',
-      slate: '#5f6266',
+      red: '#a62c32',
+      orange: '#a8440e',
+      yellow: '#8a660a',
+      lime: '#4e7012',
+      green: '#146e40',
+      cyan: '#0e6b7a',
+      blue: '#2656a8',
+      violet: '#603cb5',
+      pink: '#9e2865',
+      brown: '#704425',
+      slate: '#54585e',
     },
     studio: {
-      red: '#e67c77',
-      orange: '#e89358',
-      yellow: '#c9a844',
-      lime: '#98b84f',
-      green: '#5ab88c',
-      cyan: '#4cb6c7',
-      blue: '#87ade8',
-      violet: '#b299e6',
-      pink: '#dc8ab2',
-      brown: '#b58a6c',
-      slate: '#8e9296',
+      red: '#e85b63',
+      orange: '#f07c2e',
+      yellow: '#e0b424',
+      lime: '#94cc33',
+      green: '#38c77a',
+      cyan: '#2ec4d1',
+      blue: '#5ca0f0',
+      violet: '#a67cf0',
+      pink: '#eb63ab',
+      brown: '#c48554',
+      slate: '#94989e',
     },
     soft: {
-      red: '#f2aba7',
-      orange: '#f2bc94',
-      yellow: '#e0ca7e',
-      lime: '#bed684',
-      green: '#90d4b3',
-      cyan: '#8ad4e0',
-      blue: '#b3ccf2',
-      violet: '#cfc0f0',
-      pink: '#ebb5cf',
-      brown: '#cfaea0',
-      slate: '#bdbbb6',
+      red: '#f29499',
+      orange: '#f5ad78',
+      yellow: '#edd272',
+      lime: '#bce077',
+      green: '#7de0ad',
+      cyan: '#78dce6',
+      blue: '#96c2f5',
+      violet: '#c6aaf7',
+      pink: '#f299c7',
+      brown: '#d9ab86',
+      slate: '#bdbec2',
     },
   },
 };
 
 /**
- * Picks the higher-contrast ink (`#ffffff` vs `#161514`) using WCAG 3 APCA perceptual contrast so
- * all 66 track swatches (33 light + 33 dark) hold |Lc| >= 54 on clip headers and Mixer footer tabs.
+ * Picks the higher-contrast ink (`#ffffff` vs `#161514`) using WCAG relative-luminance contrast so
+ * all 66 track swatches (33 light + 33 dark) hold >= 4.5:1 AA contrast on clip headers and Mixer
+ * footer tabs (never putting white text on bright orange or sky blue).
  */
 export function trackPaletteInk(hex: string): string {
-  const lightInk = '#ffffff';
-  const darkInk = '#161514';
-  const lightLc = Math.abs(apcaContrast(lightInk, hex));
-  const darkLc = Math.abs(apcaContrast(darkInk, hex));
-  return lightLc >= darkLc ? lightInk : darkInk;
+  const bg = hexToLinearRgb(hex);
+  const lightRatio = linearContrast(hexToLinearRgb('#ffffff'), bg);
+  const darkRatio = linearContrast(hexToLinearRgb('#161514'), bg);
+  return lightRatio >= darkRatio ? '#ffffff' : '#161514';
 }
 
 /** Chosen shell neutral foundation, while retaining Mantine's stock role behavior. */

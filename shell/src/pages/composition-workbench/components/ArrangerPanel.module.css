@@ -431,8 +431,8 @@
 }
 
 .block[data-colored='true'] {
-  background: color-mix(in srgb, var(--track-color) 34%, var(--surface));
-  border-color: color-mix(in srgb, var(--track-color) 78%, var(--roll-note-edge));
+  background: color-mix(in srgb, var(--track-color) var(--clip-body-mix), var(--clip-body-base));
+  border-color: color-mix(in srgb, var(--track-color) 65%, var(--clip-border-base));
 }
 
 /* A block being moved follows the pointer freely, above the other lanes (L1a). */
@@ -527,7 +527,11 @@
 }
 
 .block[data-colored='true'] .preview {
-  fill: color-mix(in srgb, var(--text) 80%, transparent);
+  fill: color-mix(in srgb, var(--track-ink, var(--roll-note-colored-text)) 74%, transparent);
+}
+
+:global([data-mantine-color-scheme='light']) .block[data-colored='true'] .preview {
+  fill: color-mix(in srgb, var(--track-color) 45%, var(--mantine-color-black));
 }
 
 /*
@@ -884,8 +888,8 @@
 .loopBand {
   background: linear-gradient(
     to right,
-    color-mix(in srgb, var(--text) 12%, transparent),
-    color-mix(in srgb, var(--roll-bg) 28%, transparent)
+    transparent,
+    color-mix(in srgb, var(--mantine-color-black) 9%, transparent)
   );
   bottom: 0;
   position: absolute;

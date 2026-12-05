@@ -284,6 +284,19 @@ const VelocityLaneContent = memo(function VelocityLaneContent({
   readout: { id: string; text: string } | null;
   pinHandlersRef: RefObject<PinPointerHandlers>;
 }) {
+  const orderedNotes = useMemo(
+    () =>
+      [...notes].sort((a, b) => {
+        const aSel = shownSelection.has(selectionId(a)) ? 1 : 0;
+        const bSel = shownSelection.has(selectionId(b)) ? 1 : 0;
+        if (aSel !== bSel) {
+          return aSel - bSel;
+        }
+        return a.pitchMidicents - b.pitchMidicents;
+      }),
+    [notes, shownSelection]
+  );
+
   return (
     <>
       {grid.map((line) => (
@@ -310,7 +323,7 @@ const VelocityLaneContent = memo(function VelocityLaneContent({
           style={{ left: previewSpan.left, width: previewSpan.width }}
         />
       )}
-      {notes.map((note) => {
+      {orderedNotes.map((note) => {
         const stemX = note.start * pixelsPerQuarter;
         const id = selectionId(note);
         if (viewWidth > 0 && !shownSelection.has(id) && (stemX < cullFrom || stemX > cullTo)) {

@@ -265,7 +265,7 @@
 
   align-items: center;
   background-color: var(--fill);
-  border: 1px solid color-mix(in srgb, var(--fill) 77%, var(--roll-note-edge));
+  border: 1px solid color-mix(in srgb, var(--fill) 72%, var(--roll-note-edge));
   border-radius: 0;
   box-sizing: border-box;
   color: var(--mantine-color-white);
@@ -323,7 +323,7 @@
 }
 
 .note[data-colored][data-velocity-fill]:not([data-active]) {
-  --fill: color-mix(in srgb, var(--note-fill) var(--roll-note-tone), var(--roll-note-neutral));
+  --fill: var(--note-fill);
 }
 
 /*

@@ -99,11 +99,11 @@ describe('degree hues', () => {
   });
 
   it('colours a pitch with the theme role of its degree, octave-repeating', () => {
-    expect(scaleDegreeColor(6000, 12)).toBe('var(--mark-yellow)');
+    expect(scaleDegreeColor(6000, 12)).toBe('var(--roll-degree-yellow)');
     expect(scaleDegreeColor(7200, 12)).toBe(scaleDegreeColor(6000, 12));
-    expect(scaleDegreeColor(6100, 12)).toBe('var(--mark-teal)');
-    expect(scaleDegreeColor(6700, 12)).toBe('var(--mark-red)');
-    expect(scaleDegreeColor(6400, 12)).toBe('var(--mark-green)');
+    expect(scaleDegreeColor(6100, 12)).toBe('var(--roll-degree-teal)');
+    expect(scaleDegreeColor(6700, 12)).toBe('var(--roll-degree-red)');
+    expect(scaleDegreeColor(6400, 12)).toBe('var(--roll-degree-green)');
     expect(scaleDegreeColor(6000, 12)).not.toMatch(/#/);
   });
 });

@@ -101,6 +101,10 @@ describe('previewRects', () => {
     const [rect] = previewRects([note(0, 0.001, 6000)], 4, PX);
     expect(rect.width).toBe(1);
   });
+
+  it('keeps MIDI preview bars sleek Bitwig-style hairlines (<= 5% of clip height)', () => {
+    expect(BAR_HEIGHT / PREVIEW_HEIGHT).toBeLessThanOrEqual(0.05);
+  });
 });
 
 describe('rectsToPath', () => {

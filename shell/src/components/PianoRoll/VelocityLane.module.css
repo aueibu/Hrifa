@@ -159,31 +159,22 @@
   top: 0;
 }
 
-/* A stem from the pin down to the floor, coloured like its note. */
+/* A stem from the pin down to the floor, coloured identically to its note on the roll. */
 .stem {
-  border-left: 1.5px solid
-    color-mix(
-      in srgb,
-      var(--stem-fill, var(--stem-color)) var(--roll-note-tone),
-      var(--roll-note-neutral)
-    );
+  border-left: 2px solid var(--stem-fill, var(--stem-color));
   position: absolute;
   width: 0;
 }
 
 .pin {
-  background: color-mix(
-    in srgb,
-    var(--stem-fill, var(--stem-color)) var(--roll-note-tone),
-    var(--roll-note-neutral)
-  );
+  background: var(--stem-fill, var(--stem-color));
   border: 1px solid
-    color-mix(in srgb, var(--stem-fill, var(--stem-color)) 75%, var(--roll-note-edge));
+    color-mix(in srgb, var(--stem-fill, var(--stem-color)) 72%, var(--roll-note-edge));
   border-radius: 50%;
   box-sizing: border-box;
   cursor: ns-resize;
   height: 8px;
-  left: -4.75px;
+  left: -5px;
   position: absolute;
   top: -4px;
   touch-action: none;

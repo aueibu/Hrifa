@@ -9,9 +9,9 @@ import { rationalToNumber } from '../musicalTime';
  */
 
 /** The preview's drawing height in its own units (the SVG stretches it to the block's inner height). */
-export const PREVIEW_HEIGHT = 16;
-/** A note bar's height in those units. */
-export const BAR_HEIGHT = 2;
+export const PREVIEW_HEIGHT = 32;
+/** A note bar's height in those units (4.375% of clip preview height: crisp ~1–2px hairline). */
+export const BAR_HEIGHT = 1.4;
 /** Space kept above and below the bars (the margin of the auto range). */
 const PADDING = 1.5;
 /** The narrowest pitch range the vertical scale spreads over (midicents), so a two-note melody is not stretched. */

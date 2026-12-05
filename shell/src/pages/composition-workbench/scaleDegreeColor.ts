@@ -56,8 +56,8 @@ export function degreeHueName(degree: number, edo: number): (typeof markerColorN
   return HUE_SLOTS[wrapped % 12];
 }
 
-/** The CSS colour (a `--mark-<hue>` role, so it follows the colour scheme) of a pitch's degree. */
+/** The CSS colour (a `--roll-degree-<hue>` role, so it follows the colour scheme) of a pitch's degree. */
 export function scaleDegreeColor(pitchMidicents: number, edo: number): string {
   const steps = Number.isInteger(edo) && edo >= 1 ? edo : 12;
-  return `var(--mark-${degreeHueName(scaleDegree(pitchMidicents, steps), steps)})`;
+  return `var(--roll-degree-${degreeHueName(scaleDegree(pitchMidicents, steps), steps)})`;
 }

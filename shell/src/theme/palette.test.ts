@@ -12,6 +12,7 @@ import {
 } from './markers';
 import {
   defaultThemeTokens as tokens,
+  ROLL_DEGREE_COLORS_DARK,
   STUDIO_MARK_HUES,
   STUDIO_MARKS,
   TRACK_PALETTE,
@@ -264,39 +265,50 @@ describe('WCAG 3 (APCA) studio palette guards', () => {
   );
 
   it.each(schemes)(
-    '%s: track swatches clear WCAG 3 APCA |Lc| >= 54 on headers, >= 4.5:1 on send fills, and >= 3:1 on clip previews',
+    '%s: track swatches clear WCAG >= 4.5:1 on headers/returns, >= 4.5:1 on send fills, and clean clip previews',
     (scheme) => {
       const well = scheme === 'light' ? tokens.gray[2] : tokens.dark[9];
-      const surface = roles[scheme].page;
       const text = scheme === 'light' ? tokens.black : tokens.dark[0];
       const sendWeight = scheme === 'light' ? 0.3 : 0.44;
       for (const step of TRACK_PALETTE_STEPS) {
         for (const hue of TRACK_PALETTE_HUES) {
           const swatch = TRACK_PALETTE[scheme][step][hue];
           const ink = trackPaletteInk(swatch);
-          expect(
-            Math.abs(apcaContrast(ink, swatch)),
-            `${scheme} ${step} ${hue} APCA`
-          ).toBeGreaterThanOrEqual(54);
+          expect(contrast(ink, swatch), `${scheme} ${step} ${hue} WCAG`).toBeGreaterThanOrEqual(
+            4.5
+          );
           const sendBg = mixSrgb(swatch, well, sendWeight);
           expect(
             contrast(text, sendBg),
             `${scheme} ${step} ${hue} send bar`
           ).toBeGreaterThanOrEqual(4.5);
-          // Colored Arranger clip body (34% swatch / 66% --surface) + note preview (80% --text, 60% muted).
-          const clipBg = mixSrgb(swatch, surface, 0.34);
-          expect(
-            contrast(mixSrgb(text, clipBg, 0.8), clipBg),
-            `${scheme} ${step} ${hue} clip preview`
-          ).toBeGreaterThanOrEqual(4);
-          expect(
-            contrast(mixSrgb(text, clipBg, 0.6), clipBg),
-            `${scheme} ${step} ${hue} muted clip preview`
-          ).toBeGreaterThanOrEqual(3);
+          if (scheme === 'light') {
+            // Light mode: airy tinted card (22% swatch / 78% white) + dark tinted MIDI hairlines.
+            const clipBg = mixSrgb(swatch, tokens.white, 0.22);
+            const noteInk = mixSrgb(swatch, tokens.black, 0.45);
+            expect(
+              contrast(noteInk, clipBg),
+              `${scheme} ${step} ${hue} light clip preview`
+            ).toBeGreaterThanOrEqual(4.5);
+          } else {
+            // Dark mode: rich Bitwig clip body (84% swatch / 16% well) + ink-matched MIDI hairlines.
+            const clipBg = mixSrgb(swatch, well, 0.84);
+            const noteInk = mixSrgb(ink, clipBg, 0.74);
+            expect(
+              contrast(noteInk, clipBg),
+              `${scheme} ${step} ${hue} dark clip preview`
+            ).toBeGreaterThanOrEqual(3);
+          }
         }
       }
     }
   );
+
+  it('keeps dark Piano Roll scale-degree fills vivid with >= 5.5:1 dark-text contrast', () => {
+    for (const hue of markerColorNames) {
+      expect(contrast(tokens.black, ROLL_DEGREE_COLORS_DARK[hue]), hue).toBeGreaterThanOrEqual(5.5);
+    }
+  });
 
   it('keeps --accent-line playheads and --scrub-fill sliders crisp in dark and light', () => {
     // Playhead / accent line contrast on roll background (dark primary[2], light primary[6]).

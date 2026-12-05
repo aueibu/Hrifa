@@ -217,6 +217,15 @@ Icons follow `UI-RULES.md` §6 ("Pixel-exact SVG icons", GOVERNANCE-9): hand-aut
 declares the Extended tier). There is no icon library in `package.json`. Never mix filled and outline
 icons in one cluster.
 
+### 8. Three color planes, linked roll/velocity, and Arranger clip rules (`W-169`)
+
+Never reuse one color plane for a different contrast job:
+
+1. **Panel marks (`STUDIO_MARKS` → `--mark-*`)**: small colored text and icons on `--panel` (`#434241` dark / `#f3f2ef` light). Guarded by `>= 4.5:1` WCAG on `--panel` and `|Lc| >= 47` APCA on `--panel-well` (`palette.test.ts`, `radix.test.ts`).
+2. **Track swatches (`TRACK_PALETTE` → `--track-<hue>[-deep|-soft]` + `-ink`)**: 11×3 Deep / Studio / Soft swatches for Arranger headers/clips and Mixer strips/returns. `trackPaletteInk` chooses `#ffffff` vs `#161514` strictly by **WCAG relative-luminance contrast (`>= 4.5:1`)** across all 66 swatches (`palette.test.ts`), so bright orange, blue, red, and pink always take crisp dark charcoal ink rather than low-contrast white.
+3. **Piano Roll & Velocity Lane scale-degree fills (`ROLL_DEGREE_COLORS_DARK` → `--roll-degree-*`)**: dedicated 12-hue Bitwig-calibrated note fills decoupled from panel text marks, holding `>= 5.5:1` with dark note labels (`palette.test.ts`). Both `PianoRoll` and `VelocityLane` read `--roll-degree-*` through one shared `velocityFillColor(base, velocity)` with `--roll-note-tone: 100%` (zero double grey-dilution), crisp dark borders (`--roll-note-edge: dark-9` dark / `black` light), and `VelocityLane` sorts stacked chord stems by pitch (selected last) so the top note's color matches the roll.
+4. **Arranger clips & MIDI preview bars**: Dark Mode renders rich solid colored clip bodies (`84%` swatch + `16%` well) with ink-matched hairlines (dark charcoal on all bright Studio/Soft clips); Light Mode renders airy pastel-tinted cards (`22%` swatch + `78%` white) with dark tinted MIDI hairlines (`>= 4.5:1` in `palette.test.ts`) and subtle dark loop-repeat shading (never a white wash). MIDI preview bars stay sleek Bitwig hairlines (`BAR_HEIGHT / PREVIEW_HEIGHT <= 0.05`, guarded in `arrangerPreview.test.ts`).
+
 ### Where controls may lose their outline
 
 Control borders stay at 3:1 or more on the panel (see the targets above). A control may drop its

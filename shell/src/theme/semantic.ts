@@ -3,6 +3,7 @@ import { markerColorNames, markHex, markTint, type MarkScheme } from './markers'
 import { RADIX_HUES, RADIX_STEPS_USED, radixHex, type RadixScheme } from './radix';
 import {
   defaultThemeTokens,
+  ROLL_DEGREE_COLORS_DARK,
   STUDIO_MARK_HUES,
   STUDIO_MARKS,
   STUDIO_TINT_TEXT,
@@ -130,6 +131,16 @@ function trackPaletteVariables(scheme: RadixScheme): Variables {
   return variables;
 }
 
+/** High-chroma Piano Roll scale-degree note fills (`--roll-degree-<hue>`). */
+function rollDegreeVariables(scheme: RadixScheme): Variables {
+  const variables: Variables = {};
+  for (const hue of markerColorNames) {
+    variables[`--roll-degree-${hue}`] =
+      scheme === 'dark' ? ROLL_DEGREE_COLORS_DARK[hue] : `var(--mark-${hue})`;
+  }
+  return variables;
+}
+
 /**
  * Application roles. Apps use these names, never palette positions. Mantine's stock mapping of
  * neutral steps to roles is kept, except in three places the roles need more than it offers:
@@ -208,11 +219,14 @@ export function createSemanticResolver(tokens: ThemeTokens): CSSVariablesResolve
       '--roll-grid-bar': 'color-mix(in srgb, var(--mantine-color-gray-6) 44%, transparent)',
       '--roll-grid-row': 'color-mix(in srgb, var(--mantine-color-gray-3) 42%, transparent)',
       '--roll-grid-octave': 'color-mix(in srgb, var(--mantine-color-gray-5) 45%, transparent)',
-      '--roll-note-tone': '88%',
+      '--roll-note-tone': '100%',
       '--roll-note-neutral':
         'color-mix(in srgb, var(--mantine-color-gray-5) 55%, var(--mantine-color-gray-3))',
       '--roll-note-edge': 'var(--mantine-color-black)',
       '--roll-note-colored-text': 'var(--mantine-color-white)',
+      '--clip-body-mix': '22%',
+      '--clip-body-base': 'var(--mantine-color-white)',
+      '--clip-border-base': 'var(--grid)',
       '--control-border': 'var(--mantine-color-gray-4)',
       '--text-danger': 'color-mix(in srgb, var(--mark-red) 85%, var(--text))',
       '--mantine-color-error': 'var(--text-danger)',
@@ -222,6 +236,7 @@ export function createSemanticResolver(tokens: ThemeTokens): CSSVariablesResolve
       ...radixVariables('light'),
       ...studioMarkVariables('light', tokens.white),
       ...trackPaletteVariables('light'),
+      ...rollDegreeVariables('light'),
       // Petrol tinted chip/button fill on Warm Alabaster (9.88:1 on --panel / 8.51:1 on --panel-slot).
       '--mantine-primary-color-light':
         'color-mix(in srgb, var(--mantine-primary-color-filled) 20%, transparent)',
@@ -266,11 +281,14 @@ export function createSemanticResolver(tokens: ThemeTokens): CSSVariablesResolve
       '--roll-grid-bar': 'color-mix(in srgb, var(--mantine-color-dark-9) 62%, transparent)',
       '--roll-grid-row': 'color-mix(in srgb, var(--mantine-color-dark-9) 36%, transparent)',
       '--roll-grid-octave': 'color-mix(in srgb, var(--mantine-color-dark-9) 80%, transparent)',
-      '--roll-note-tone': '84%',
+      '--roll-note-tone': '100%',
       '--roll-note-neutral':
-        'color-mix(in srgb, var(--mantine-color-dark-4) 18%, var(--panel-body))',
-      '--roll-note-edge': 'var(--mantine-color-white)',
+        'color-mix(in srgb, var(--mantine-color-dark-6) 80%, var(--mantine-color-dark-5))',
+      '--roll-note-edge': 'var(--mantine-color-dark-9)',
       '--roll-note-colored-text': 'var(--mantine-color-black)',
+      '--clip-body-mix': '84%',
+      '--clip-body-base': 'var(--panel-well)',
+      '--clip-border-base': 'var(--seam)',
       '--control-border': 'var(--mantine-color-dark-4)',
       '--text-danger': 'var(--tint-red-text)',
       '--mantine-color-error': 'var(--text-danger)',
@@ -280,6 +298,7 @@ export function createSemanticResolver(tokens: ThemeTokens): CSSVariablesResolve
       ...radixVariables('dark'),
       ...studioMarkVariables('dark', tokens.dark[8]),
       ...trackPaletteVariables('dark'),
+      ...rollDegreeVariables('dark'),
       // Petrol tinted active chip/button over --panel-slot (5.54:1 with primary[0] ink).
       '--mantine-primary-color-light': `color-mix(in srgb, ${tokens.primary[5]} 30%, var(--panel-slot))`,
       '--mantine-primary-color-light-hover': `color-mix(in srgb, ${tokens.primary[5]} 42%, var(--panel-slot))`,
