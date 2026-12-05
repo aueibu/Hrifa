@@ -396,7 +396,9 @@ export const NotesLayer = memo(function NotesLayer({
               height: rect.height,
               left: noteSpan.left,
               // With the velocity fill the note stays opaque; velocity is saturation only.
-              opacity: fillByVelocity ? undefined : 0.62 + velocityLevel(note.velocity) * 0.38,
+              opacity: fillByVelocity
+                ? undefined
+                : `calc(${0.62 + velocityLevel(note.velocity) * 0.38} * var(--roll-source-opacity, 1))`,
               top: rect.top,
               width: noteWidth,
               ...(note.color ? ({ '--note-color': note.color } as CSSProperties) : {}),

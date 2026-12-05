@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MAX_VELOCITY_LANE_HEIGHT, MIN_VELOCITY_LANE_HEIGHT } from '../../components/PianoRoll';
 import {
+  DEFAULT_GHOST_OPACITY,
+  DEFAULT_TRAIL_CURVATURE,
+  DEFAULT_TRAIL_MODE,
+  DEFAULT_TRAIL_OPACITY,
   GRID_OPTIONS,
   MAX_ENTRY_LENGTH,
+  MAX_GHOST_OPACITY,
+  MAX_TRAIL_OPACITY,
   MIN_ENTRY_LENGTH,
+  MIN_GHOST_OPACITY,
+  MIN_TRAIL_OPACITY,
   NOTE_EDITOR_PREFERENCES_KEY,
   readNoteEditorPreferences,
   writeNoteEditorPreferences,
@@ -32,6 +40,11 @@ describe('note editor preferences', () => {
       notationOverride: null,
       notationRootOverride: null,
       editorModeByBlockId: {},
+      ghostOpacity: DEFAULT_GHOST_OPACITY,
+      trailStyle: 'solid',
+      trailCurvature: DEFAULT_TRAIL_CURVATURE,
+      trailOpacity: DEFAULT_TRAIL_OPACITY,
+      trailMode: DEFAULT_TRAIL_MODE,
     });
   });
 
@@ -56,6 +69,11 @@ describe('note editor preferences', () => {
       notationOverride: null,
       notationRootOverride: null,
       editorModeByBlockId: {},
+      ghostOpacity: DEFAULT_GHOST_OPACITY,
+      trailStyle: 'solid',
+      trailCurvature: DEFAULT_TRAIL_CURVATURE,
+      trailOpacity: DEFAULT_TRAIL_OPACITY,
+      trailMode: DEFAULT_TRAIL_MODE,
     });
     expect(NOTE_EDITOR_PREFERENCES_KEY.startsWith('hrifa.composition-workbench.')).toBe(false);
     localStorage.setItem(
@@ -81,6 +99,11 @@ describe('note editor preferences', () => {
       notationOverride: null,
       notationRootOverride: null,
       editorModeByBlockId: {},
+      ghostOpacity: DEFAULT_GHOST_OPACITY,
+      trailStyle: 'solid',
+      trailCurvature: DEFAULT_TRAIL_CURVATURE,
+      trailOpacity: DEFAULT_TRAIL_OPACITY,
+      trailMode: DEFAULT_TRAIL_MODE,
     });
     localStorage.setItem(NOTE_EDITOR_PREFERENCES_KEY, '{nope');
     expect(readNoteEditorPreferences()).toEqual({
@@ -102,6 +125,11 @@ describe('note editor preferences', () => {
       notationOverride: null,
       notationRootOverride: null,
       editorModeByBlockId: {},
+      ghostOpacity: DEFAULT_GHOST_OPACITY,
+      trailStyle: 'solid',
+      trailCurvature: DEFAULT_TRAIL_CURVATURE,
+      trailOpacity: DEFAULT_TRAIL_OPACITY,
+      trailMode: DEFAULT_TRAIL_MODE,
     });
   });
 
@@ -279,6 +307,58 @@ describe('note editor preferences', () => {
     );
     expect(readNoteEditorPreferences().editorModeByBlockId).toEqual({
       'blk-1': 'rhythm',
+    });
+  });
+
+  it('round-trips ghostOpacity, trailStyle, trailCurvature, trailOpacity, and trailMode with clamping and fallbacks', () => {
+    writeNoteEditorPreferences({
+      ghostOpacity: 0.8,
+      trailStyle: 'dashed',
+      trailCurvature: 0,
+      trailOpacity: 0.4,
+      trailMode: 'all',
+    });
+    expect(readNoteEditorPreferences()).toMatchObject({
+      ghostOpacity: 0.8,
+      trailStyle: 'dashed',
+      trailCurvature: 0,
+      trailOpacity: 0.4,
+      trailMode: 'all',
+    });
+    writeNoteEditorPreferences({
+      ghostOpacity: 2,
+      trailCurvature: -1,
+      trailOpacity: 5,
+      trailMode: 'off',
+    });
+    expect(readNoteEditorPreferences()).toMatchObject({
+      ghostOpacity: MAX_GHOST_OPACITY,
+      trailCurvature: 0,
+      trailOpacity: MAX_TRAIL_OPACITY,
+      trailMode: 'off',
+    });
+    writeNoteEditorPreferences({ ghostOpacity: 0.01, trailCurvature: 3, trailOpacity: 0.01 });
+    expect(readNoteEditorPreferences()).toMatchObject({
+      ghostOpacity: MIN_GHOST_OPACITY,
+      trailCurvature: 1,
+      trailOpacity: MIN_TRAIL_OPACITY,
+    });
+    localStorage.setItem(
+      NOTE_EDITOR_PREFERENCES_KEY,
+      JSON.stringify({
+        ghostOpacity: 9,
+        trailStyle: 'dotted',
+        trailCurvature: 'curvy',
+        trailOpacity: -2,
+        trailMode: 'bogus',
+      })
+    );
+    expect(readNoteEditorPreferences()).toMatchObject({
+      ghostOpacity: DEFAULT_GHOST_OPACITY,
+      trailStyle: 'solid',
+      trailCurvature: DEFAULT_TRAIL_CURVATURE,
+      trailOpacity: DEFAULT_TRAIL_OPACITY,
+      trailMode: DEFAULT_TRAIL_MODE,
     });
   });
 });

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Menu } from '@mantine/core';
 import { Button, ChevronDownGlyph, CloseIconButton, DragGrip, MuteButton, Row } from '../../../ui';
 import { useCompositionSettingsSelector } from '../compositionSettings';
+import { useOptionalDataBlockEditorSession } from '../DataBlockEditorSessionProvider';
 import type { AuditionContext, StoredDataBlock } from '../dataBlocks/registry';
 import { transportRhythmContext } from '../rhythmRealization';
 import { modifierProblems } from '../scene/evaluateScene';
@@ -17,15 +18,14 @@ import {
   setModifierRef,
   type SceneOpResult,
 } from '../scene/sceneOps';
-import type { ModifierInstance } from '../scene/sceneTypes';
+import { objectDataOf, type ModifierInstance } from '../scene/sceneTypes';
 import { deepEqualData } from '../scene/sceneViews';
 import { layerSound } from '../sounds';
 import { DataBlockMenu } from './DataBlockMenu';
 import { ModifierControlField, effectiveControlValue } from './ModifierControlField';
+import { useOpenDataBlock } from './OpenDataBlockContext';
 import { newSceneEnv } from './SceneEditorContext';
 import classes from './ScenePanels.module.css';
-
-const APPLY_BELOW = 'Apply the modifiers above it first.';
 
 function reorderModifierInList(
   blocks: readonly StoredDataBlock[],
@@ -76,6 +76,8 @@ export function ModifiersSection({
     deepEqualData
   );
   const rhythm = useCompositionSettingsSelector((settings) => settings.sounds.rhythm);
+  const openDataBlock = useOpenDataBlock();
+  const editorSession = useOptionalDataBlockEditorSession();
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dropTarget, setDropTarget] = useState<{ index: number; side: 'before' | 'after' } | null>(
     null
@@ -88,6 +90,30 @@ export function ModifiersSection({
     () => modifierProblems(blocks, objectId, context),
     [blocks, objectId, context]
   );
+
+  const applyAndFollow = (run: (list: readonly StoredDataBlock[]) => SceneOpResult) => {
+    let createdId: string | undefined;
+    let prevPrimaryId: string | null = null;
+    const err = apply((list) => {
+      prevPrimaryId = objectDataOf(list.find((b) => b.id === objectId))?.primaryDataRef?.id ?? null;
+      const res = run(list);
+      if (res.ok && res.created[0]) {
+        createdId = res.created[0];
+      }
+      return res;
+    });
+    if (
+      err === null &&
+      createdId &&
+      openDataBlock &&
+      prevPrimaryId !== null &&
+      editorSession?.openDataBlockId === prevPrimaryId
+    ) {
+      editorSession.carryView(prevPrimaryId, createdId);
+      openDataBlock(createdId);
+    }
+    return err;
+  };
 
   return (
     <div className={classes.modifiers}>
@@ -123,7 +149,7 @@ export function ModifiersSection({
               ? 'There are no modifiers to apply.'
               : 'Bake the whole stack into a new Notes data-block and clear the stack.')
           }
-          onClick={() => apply((list) => applyAll(list, newSceneEnv(), objectId, context))}
+          onClick={() => applyAndFollow((list) => applyAll(list, newSceneEnv(), objectId, context))}
         >
           Apply All
         </Button>
@@ -166,6 +192,7 @@ export function ModifiersSection({
               setDropTarget(null);
             }}
             apply={apply}
+            applyAndFollow={applyAndFollow}
           />
         ))}
       </div>
@@ -188,6 +215,7 @@ function ModifierCard({
   onDrop,
   onDragEnd,
   apply,
+  applyAndFollow,
 }: {
   objectId: string;
   modifier: ModifierInstance;
@@ -206,6 +234,7 @@ function ModifierCard({
     run: (list: readonly StoredDataBlock[]) => SceneOpResult,
     coalesceKey?: string
   ): string | null;
+  applyAndFollow(run: (list: readonly StoredDataBlock[]) => SceneOpResult): string | null;
 }) {
   const [open, setOpen] = useState(true);
   const def = getModifierDef(modifier.type);
@@ -218,8 +247,11 @@ function ModifierCard({
   const setParam = (key: string, value: unknown, coalesceKey?: string) =>
     apply((list) => setModifierParam(list, objectId, id, key, value), coalesceKey);
 
-  const applyReason =
-    index > 0 ? APPLY_BELOW : modifier.mute ? 'Turn the modifier on to apply it.' : null;
+  const applyReason = modifier.mute ? 'Turn the modifier on to apply it.' : null;
+  const applyInfo =
+    index > 0
+      ? 'Bake this modifier (and any active modifiers before it) into a new Notes data-block; muted and downstream modifiers stay in the stack.'
+      : 'Bake this modifier into a new Notes data-block and remove it from the stack.';
   const upReason = index === 0 ? 'It is already at the top.' : null;
   const downReason = last ? 'It is already at the bottom.' : null;
 
@@ -289,13 +321,11 @@ function ModifierCard({
           size="compact-xs"
           variant="default"
           aria-label={`Apply ${def.label}`}
-          disabled={deskReason !== null || index > 0}
-          data-info={
-            deskReason ??
-            applyReason ??
-            'Bake this modifier into a new Notes data-block and remove it from the stack.'
+          disabled={deskReason !== null}
+          data-info={deskReason ?? applyReason ?? applyInfo}
+          onClick={() =>
+            applyAndFollow((list) => applyModifier(list, newSceneEnv(), objectId, id, context))
           }
-          onClick={() => apply((list) => applyModifier(list, newSceneEnv(), objectId, id, context))}
         >
           Apply
         </Button>

@@ -24,6 +24,18 @@ export const MIN_ENTRY_LENGTH = 1 / 32;
 export const MAX_ENTRY_LENGTH = 64;
 /** The quietest remembered entry velocity, so a remembered 0% cannot make silent notes. */
 export const MIN_ENTRY_VELOCITY = 0.01;
+export const MIN_GHOST_OPACITY = 0.15;
+export const MAX_GHOST_OPACITY = 0.95;
+export const DEFAULT_GHOST_OPACITY = 0.55;
+export const MIN_TRAIL_CURVATURE = 0;
+export const MAX_TRAIL_CURVATURE = 1;
+export const DEFAULT_TRAIL_CURVATURE = 0.45;
+export const MIN_TRAIL_OPACITY = 0.15;
+export const MAX_TRAIL_OPACITY = 1;
+export const DEFAULT_TRAIL_OPACITY = 0.85;
+export type TrailStyle = 'solid' | 'dashed';
+export type TrailMode = 'off' | 'focus' | 'all';
+export const DEFAULT_TRAIL_MODE: TrailMode = 'focus';
 
 /** A grid choice: `quarters` is null for the automatic grid, which adapts to the zoom. */
 export interface GridOption {
@@ -92,6 +104,16 @@ export interface NoteEditorPreferences {
   notationRootOverride: NotationRoot | null;
   /** Remembered `Pitch | Rhythm` editor mode override per data-block id (bounded). */
   editorModeByBlockId: Record<string, 'pitch' | 'rhythm'>;
+  /** Per-viewer opacity for modifier ghost notes on the piano roll (0.15 to 0.95). */
+  ghostOpacity: number;
+  /** Per-viewer line style for modifier displacement trails ('solid' or 'dashed'). */
+  trailStyle: TrailStyle;
+  /** Per-viewer arc curvature for modifier displacement trails (0 = straight, 1 = deep curve). */
+  trailCurvature: number;
+  /** Per-viewer opacity for modifier trails and chord strum sweeps (0.15 to 1). */
+  trailOpacity: number;
+  /** Per-viewer visibility mode for modifier trails ('off', 'focus' on selection/popover, or 'all'). */
+  trailMode: TrailMode;
 }
 
 const MAX_REMEMBERED_EDITOR_MODES = 200;
@@ -115,6 +137,11 @@ const defaults: NoteEditorPreferences = {
   notationOverride: null,
   notationRootOverride: null,
   editorModeByBlockId: {},
+  ghostOpacity: DEFAULT_GHOST_OPACITY,
+  trailStyle: 'solid',
+  trailCurvature: DEFAULT_TRAIL_CURVATURE,
+  trailOpacity: DEFAULT_TRAIL_OPACITY,
+  trailMode: DEFAULT_TRAIL_MODE,
 };
 
 function sanitizeEditorModeMap(value: unknown): Record<string, 'pitch' | 'rhythm'> {
@@ -203,6 +230,32 @@ function parseNoteEditorPreferences(raw: unknown): NoteEditorPreferences {
       ? parsed.notationRootOverride
       : null,
     editorModeByBlockId: sanitizeEditorModeMap(parsed.editorModeByBlockId),
+    ghostOpacity:
+      typeof parsed.ghostOpacity === 'number' &&
+      Number.isFinite(parsed.ghostOpacity) &&
+      parsed.ghostOpacity >= MIN_GHOST_OPACITY &&
+      parsed.ghostOpacity <= MAX_GHOST_OPACITY
+        ? Math.round(parsed.ghostOpacity * 100) / 100
+        : DEFAULT_GHOST_OPACITY,
+    trailStyle: parsed.trailStyle === 'dashed' ? 'dashed' : 'solid',
+    trailCurvature:
+      typeof parsed.trailCurvature === 'number' &&
+      Number.isFinite(parsed.trailCurvature) &&
+      parsed.trailCurvature >= MIN_TRAIL_CURVATURE &&
+      parsed.trailCurvature <= MAX_TRAIL_CURVATURE
+        ? Math.round(parsed.trailCurvature * 100) / 100
+        : DEFAULT_TRAIL_CURVATURE,
+    trailOpacity:
+      typeof parsed.trailOpacity === 'number' &&
+      Number.isFinite(parsed.trailOpacity) &&
+      parsed.trailOpacity >= MIN_TRAIL_OPACITY &&
+      parsed.trailOpacity <= MAX_TRAIL_OPACITY
+        ? Math.round(parsed.trailOpacity * 100) / 100
+        : DEFAULT_TRAIL_OPACITY,
+    trailMode:
+      parsed.trailMode === 'off' || parsed.trailMode === 'focus' || parsed.trailMode === 'all'
+        ? parsed.trailMode
+        : DEFAULT_TRAIL_MODE,
   };
 }
 
@@ -221,6 +274,18 @@ function sanitizePatchWrite(next: NoteEditorPreferences): NoteEditorPreferences 
       ? next.notationRootOverride
       : null,
     editorModeByBlockId: sanitizeEditorModeMap(next.editorModeByBlockId),
+    ghostOpacity:
+      clampFinite(next.ghostOpacity, MIN_GHOST_OPACITY, MAX_GHOST_OPACITY) ?? DEFAULT_GHOST_OPACITY,
+    trailStyle: next.trailStyle === 'dashed' ? 'dashed' : 'solid',
+    trailCurvature:
+      clampFinite(next.trailCurvature, MIN_TRAIL_CURVATURE, MAX_TRAIL_CURVATURE) ??
+      DEFAULT_TRAIL_CURVATURE,
+    trailOpacity:
+      clampFinite(next.trailOpacity, MIN_TRAIL_OPACITY, MAX_TRAIL_OPACITY) ?? DEFAULT_TRAIL_OPACITY,
+    trailMode:
+      next.trailMode === 'off' || next.trailMode === 'focus' || next.trailMode === 'all'
+        ? next.trailMode
+        : DEFAULT_TRAIL_MODE,
   };
 }
 

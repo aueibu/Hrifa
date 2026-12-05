@@ -88,3 +88,32 @@ export const defaultPianoRollView: PianoRollViewState = {
 
 /** Width of the keyboard column left of the timeline, so a lane under the roll can line up with it. */
 export const PIANO_ROLL_KEYBOARD_WIDTH = 4.5 * 16;
+
+/** A displacement trail connecting a source note onset/pitch to its modified onset/pitch. */
+export interface PianoRollTrail {
+  fromStart: number;
+  fromMidicents: number;
+  fromPitch?: Pitch;
+  fromRowId?: string;
+  toStart: number;
+  toMidicents: number;
+  toPitch?: Pitch;
+  toRowId?: string;
+}
+
+export interface PianoRollTrailPoint {
+  start: number;
+  midicents: number;
+  pitch?: Pitch;
+  rowId?: string;
+}
+
+/** Ordered attack points of a staggered chord (low pitch to high pitch), rendered as a sweep curve. */
+export interface PianoRollTrailSweep {
+  points: readonly PianoRollTrailPoint[];
+}
+
+export interface PianoRollTrailOptions {
+  style?: 'solid' | 'dashed';
+  curvature?: number;
+}

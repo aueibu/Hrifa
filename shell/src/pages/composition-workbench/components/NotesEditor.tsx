@@ -129,6 +129,7 @@ import {
 } from './notesEditorController';
 import { NotesEditorHeader } from './NotesEditorHeader';
 import { RadialRatioMenu } from './RadialRatioMenu';
+import { useModifierRollOverlay } from './useModifierRollOverlay';
 import { useNotesEditorKeyboard } from './useNotesEditorKeyboard';
 import { useNotesLoopBand } from './useNotesLoopBand';
 import { useRadialRatioSession } from './useRadialRatioSession';
@@ -516,33 +517,41 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
   );
   const tuningRows = isRhythmMode ? undefined : tuning.rows;
   const activeRows = rhythm ? rhythm.rows : tuningRows;
-  const notes = useMemo(() => {
-    const labelFormatter =
-      tuningRows || activeNotation !== 'default'
-        ? (pitch: Parameters<typeof formatTuningPitchLabel>[0]) =>
-            formatTuningPitchLabel(pitch, {
-              unfoldedRatio: preferences.unfoldedRatioLabels,
-              notation: activeNotation,
-              notationRoot: activeNotationRoot,
-            })
+  const toRollNotes = useCallback(
+    (sourcePacket: DataPacket) => {
+      const labelFormatter =
+        tuningRows || activeNotation !== 'default'
+          ? (pitch: Parameters<typeof formatTuningPitchLabel>[0]) =>
+              formatTuningPitchLabel(pitch, {
+                unfoldedRatio: preferences.unfoldedRatioLabels,
+                notation: activeNotation,
+                notationRoot: activeNotationRoot,
+              })
+          : undefined;
+      const rowIdFor = rhythm
+        ? (item: { id: string }) => rhythm.rowIdByItemId.get(item.id)
         : undefined;
-    const rowIdFor = rhythm
-      ? (item: { id: string }) => rhythm.rowIdByItemId.get(item.id)
-      : undefined;
-    const plain = packetRollNotes(packet, labelFormatter, rowIdFor);
-    return colorByScaleDegree
-      ? plain.map((note) => ({ ...note, color: scaleDegreeColor(note.pitchMidicents, edo) }))
-      : plain;
-  }, [
-    packet,
-    colorByScaleDegree,
-    edo,
-    tuningRows,
-    rhythm,
-    preferences.unfoldedRatioLabels,
-    activeNotation,
-    activeNotationRoot,
-  ]);
+      const plain = packetRollNotes(sourcePacket, labelFormatter, rowIdFor);
+      return colorByScaleDegree
+        ? plain.map((note) => ({ ...note, color: scaleDegreeColor(note.pitchMidicents, edo) }))
+        : plain;
+    },
+    [
+      colorByScaleDegree,
+      edo,
+      tuningRows,
+      rhythm,
+      preferences.unfoldedRatioLabels,
+      activeNotation,
+      activeNotationRoot,
+    ]
+  );
+  const notes = useMemo(() => toRollNotes(packet), [toRollNotes, packet]);
+  const modOverlay = useModifierRollOverlay({
+    dataBlock,
+    toRollNotes,
+    selectedIds: selection.ids,
+  });
   // Previews (entry, paint, ghosts) wear the color of the pitch under the pointer, same function.
   const pitchColor = useCallback(
     (pitchMidicents: number) =>
@@ -1224,6 +1233,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
     <div
       ref={rollAreaRef}
       className={classes.rollArea}
+      style={modOverlay.rollStyle}
       role="presentation"
       onFocusCapture={onRollFocusCapture}
       onBlurCapture={onRollBlurCapture}
@@ -1335,7 +1345,12 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
             : null
         }
         reveal={reveal}
-        ghostNotes={radialPreview?.ghosts ?? chordGhosts ?? selectionGhosts}
+        ghostNotes={
+          radialPreview?.ghosts ?? chordGhosts ?? selectionGhosts ?? modOverlay.ghostNotes
+        }
+        trails={modOverlay.trails}
+        trailSweeps={modOverlay.trailSweeps}
+        trailOptions={modOverlay.trailOptions}
         onAnchorHover={session.hoverFromRoll}
         onAnchorClick={(anchor) => {
           // A plain click opens the stored mode; Ctrl (Cmd) opens common-tone mode for this click only.
@@ -1351,7 +1366,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
         playheadSource={playheadSource}
         isPlaying={isPlaying}
         onSeek={onSeek}
-        notes={notes}
+        notes={modOverlay.displayNotes ?? notes}
         duration={duration}
         gridLines={gridLines}
         view={view}
@@ -1413,6 +1428,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
         }
         onDeleteNotes={remove}
         onVelocityChange={changeSelectionVelocity}
+        {...modOverlay.readOnlyHandlers}
       />
       {radialSession && !isRhythmMode && (
         <RadialRatioMenu
@@ -1474,6 +1490,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
         itemCount={packet.items.length}
         announcement={announcement}
         notice={
+          modOverlay.notice ??
           radialPreview?.readout ??
           notice ??
           (!isRhythmMode ? tuning.notice : null) ??
@@ -1509,9 +1526,14 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
         onCustomRatioTextChange={setCustomRatioText}
         onUpdatePreferences={updatePreferences}
         onToolChange={setTool}
+        modifierView={modOverlay.modifierView}
       />
       <div className={classes.work}>{rollNode}</div>
-      <ModifierChainStrip dataBlockId={dataBlock.id} />
+      <ModifierChainStrip
+        dataBlockId={dataBlock.id}
+        openModifierId={modOverlay.openModifierId}
+        onOpenModifierChange={modOverlay.setOpenModifierId}
+      />
     </div>
   );
 }

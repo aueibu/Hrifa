@@ -1063,9 +1063,10 @@ function bake(
 }
 
 /**
- * Apply (Blender: applying a modifier that is not first ignores the stack order), allowed only on the
- * TOP modifier of the object. A muted top modifier is refused (turn it on first). The mapping and the
- * rest of the stack stay.
+ * Apply from any point in the object's modifier stack: automatically bakes all unmuted modifiers
+ * from the start of the stack up through `modifierId` in true stack order, while keeping any muted
+ * upstream modifiers (still muted) and all downstream modifiers live. A muted target modifier is
+ * refused (turn it on first). The mapping stays intact.
  */
 export function applyModifier(
   blocks: Blocks,
@@ -1078,17 +1079,19 @@ export function applyModifier(
   if (!data) {
     return fail('Select an object first.');
   }
-  if (!data.modifiers.some((modifier) => modifier.id === modifierId)) {
+  const index = data.modifiers.findIndex((modifier) => modifier.id === modifierId);
+  if (index < 0) {
     return fail('That modifier is gone.');
   }
-  const top = data.modifiers[0];
-  if (top.id !== modifierId) {
-    return fail('Apply the modifiers above it first.');
-  }
-  if (top.mute) {
+  const target = data.modifiers[index];
+  if (target.mute) {
     return fail('Turn the modifier on to apply it.');
   }
-  return bake(blocks, env, objectId, [top], data.modifiers.slice(1), context);
+  const upstream = data.modifiers.slice(0, index);
+  const downstream = data.modifiers.slice(index + 1);
+  const toRun = [...upstream.filter((modifier) => !modifier.mute), target];
+  const remaining = [...upstream.filter((modifier) => modifier.mute), ...downstream];
+  return bake(blocks, env, objectId, toRun, remaining, context);
 }
 
 /** Apply All: bakes the object's whole unmuted stack (muted ones are dropped) and clears the modifiers. */

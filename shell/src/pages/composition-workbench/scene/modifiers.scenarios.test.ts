@@ -19,6 +19,8 @@ import { packet } from '../model';
 import { rational, rationalToNumber } from '../musicalTime';
 import { createSceneEvaluator, evaluateScene, modifierProblems } from './evaluateScene';
 import {
+  FINGER_JITTER_ID,
+  HARMONIC_SOLIDIFY_ID,
   HARMONIZE_ID,
   INVERT_ID,
   MELODICIZE_ID,
@@ -26,6 +28,7 @@ import {
   ROTATE_ID,
   SCALE_TIME_ID,
   SNAP_TO_PITCH_SET_ID,
+  STRUM_ID,
   TRANSPOSE_ID,
   getModifierDef,
   modifierDefs,
@@ -109,16 +112,19 @@ const objectOf = (blocks: readonly StoredDataBlock[]) =>
   objectDataOf(blocks.find((block) => block.id === 'o'))!;
 
 describe('the registry', () => {
-  it('holds the eight modifiers with their input kinds and reference slots', () => {
+  it('holds the built-in modifiers with their input kinds and reference slots', () => {
     expect(modifierDefs().map((def) => [def.id, def.label, def.input, def.output])).toEqual([
       [MELODICIZE_ID, 'Melodicize', 'rhythm', 'notes'],
       [SNAP_TO_PITCH_SET_ID, 'Snap to Pitch Set', 'notes', 'notes'],
       [HARMONIZE_ID, 'Harmonize', 'notes', 'notes'],
+      [HARMONIC_SOLIDIFY_ID, 'Harmonic Solidify', 'notes', 'notes'],
       [TRANSPOSE_ID, 'Transpose', 'notes', 'notes'],
       [INVERT_ID, 'Invert', 'notes', 'notes'],
       [SCALE_TIME_ID, 'Scale Time', 'notes', 'notes'],
       [ROTATE_ID, 'Rotate', 'notes', 'notes'],
       [REVERSE_ID, 'Reverse', 'notes', 'notes'],
+      [STRUM_ID, 'Strum', 'notes', 'notes'],
+      [FINGER_JITTER_ID, 'Finger Jitter', 'notes', 'notes'],
     ]);
     expect(getModifierDef(MELODICIZE_ID)?.refSlots).toEqual([
       { slot: 'pitches', label: 'Pitch set', accepts: ['pitch-set', 'pitch-classes'] },
@@ -574,11 +580,28 @@ describe('row 7: Apply and Apply All', () => {
   ];
   const before = () => world('clave', stack(), [], { mapping: 'stretch', duration: 8 });
 
-  it('Apply is refused on a lower modifier with the exact text', () => {
-    expect(applyModifier(before(), env(), 'o', 'm2')).toEqual({
-      ok: false,
-      error: 'Apply the modifiers above it first.',
-    });
+  it('Apply on a lower modifier bakes active upstream modifiers in order, keeps downstream live, and observes muted upstream modifiers', () => {
+    const blocks = before();
+    const applied = ok(applyModifier(blocks, env(), 'o', 'm2'));
+    const baked = applied.blocks.find((block) => block.id === applied.created[0])!;
+    expect(baked.typeId).toBe('notes');
+    expect(objectOf(applied.blocks).modifiers).toEqual([]);
+    expect(sounded(play(applied.blocks).plan)).toEqual(sounded(play(blocks).plan));
+
+    // Three-modifier chain with a muted upstream modifier: applying the middle bakes active upstream + middle,
+    // keeps the muted upstream modifier intact (still muted) and keeps downstream live.
+    const three = world('clave', [
+      modifierOf('m1', MELODICIZE_ID, { pitches: 'P' }),
+      modifierOf('m2', HARMONIZE_ID, { set: 'P' }, {}, true),
+      modifierOf('m3', TRANSPOSE_ID, {}, { steps: 2 }),
+      modifierOf('m4', REVERSE_ID, {}),
+    ]);
+    const mid = ok(applyModifier(three, env(), 'o', 'm3'));
+    expect(objectOf(mid.blocks).modifiers.map((m) => [m.id, m.mute])).toEqual([
+      ['m2', true],
+      ['m4', false],
+    ]);
+    expect(sounded(play(mid.blocks).plan)).toEqual(sounded(play(three).plan));
   });
 
   it('applying the top one bakes a Notes block, leaves Harmonize in the stack, keeps the sound', () => {

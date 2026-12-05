@@ -38,16 +38,7 @@ Make clip modifiers and expressive note gestures immediately visible and tactile
 
 ### M2: Bottom Modifier Chain Strip & Anchored Popovers: DONE 2026-12-04, commit in PROGRESS (`ModifierChainStrip.tsx`, `ModifierPopover.tsx`, `ModifierChainStrip.module.css`, `ModifierChainStrip.test.tsx`, `NotesEditor.tsx` +2 lines; left-pinned `Add Modifier ▾`, `<KitScope propertySplit>`, Carbon review PASS, human approved "Yes! Onto m3")
 
-### M3: Live Ghosts, Displacement Trails & "Show Output" Toggle
-- Scope:
-  - Shared (lock `src/components/PianoRoll/`): add optional `trails` SVG overlay prop to `PianoRoll` (`PianoRollLayers.tsx`, `PianoRoll.tsx`, `PianoRoll.module.css`) using theme tokens.
-  - New `components/useModifierRollOverlay.ts` + header toggles in `NotesEditorHeader.tsx` (**Ghosts**, **Trails**, **Show Output**).
-  - Edit Source mode (`1A`): source notes stay editable; live modified output draws as ghosts + curved displacement trails. **Show Output** mode (`1A`): displays final (or inspected popover stage) output solid read-only with previous-stage notes as dashed ghosts + trails.
-- Acceptance:
-  - [ ] Thin slice approved by eye/interaction by the human (both Dark and Light schemes)
-  - [ ] `vitest` passes on new `useModifierRollOverlay.test.ts`, `PianoRoll` trail test, and `NotesEditor.test.tsx`
-  - [ ] `DECISIONS.md` records `W-` row for shared `PianoRoll` `trails` prop
-- Human checkpoint after: yes
+### M3: Live Ghosts, Displacement Trails & "Show Output" Toggle: DONE 2026-12-04, W-168, commit in PROGRESS (`PianoRollTrails.tsx`, `useModifierRollOverlay.ts`, unified `Preview ▾` popover with `Off | Focus | All` trails, chord strum sweeps, auto-dim, mid-stack `applyModifier` observing mute, view-preserving `carryView` on Apply; human approved, Carbon review fixes verified)
 
 ### M4: Contextual Selection Quick-Bar (`Strum...` & `Finger Jitter...`)
 - Scope:

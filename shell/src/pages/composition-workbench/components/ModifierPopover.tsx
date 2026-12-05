@@ -20,7 +20,6 @@ import { ModifierControlField, effectiveControlValue } from './ModifierControlFi
 import { newSceneEnv } from './SceneEditorContext';
 import classes from './ModifierChainStrip.module.css';
 
-const APPLY_BELOW = 'Apply the modifiers above it first.';
 const DEFAULT_POPOVER_WIDTH = 280;
 const EDGE_MARGIN = 6;
 
@@ -55,6 +54,7 @@ export interface ModifierPopoverProps {
     run: (list: readonly StoredDataBlock[]) => SceneOpResult,
     coalesceKey?: string
   ): string | null;
+  onApplyModifier?(run: (list: readonly StoredDataBlock[]) => SceneOpResult): SceneOpResult;
   onClose(): void;
 }
 
@@ -74,6 +74,7 @@ export function ModifierPopover({
   stripRef,
   getAnchorEl,
   apply,
+  onApplyModifier,
   onClose,
 }: ModifierPopoverProps) {
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -143,8 +144,11 @@ export function ModifierPopover({
   const setParam = (key: string, value: unknown, coalesceKey?: string) =>
     runApply((list) => setModifierParam(list, objectId, id, key, value), coalesceKey);
 
-  const applyReason =
-    index > 0 ? APPLY_BELOW : modifier.mute ? 'Turn the modifier on to apply it.' : null;
+  const applyReason = modifier.mute ? 'Turn the modifier on to apply it.' : null;
+  const applyInfo =
+    index > 0
+      ? 'Bake this modifier (and any active modifiers before it) into a new Notes data-block; muted and downstream modifiers stay in the stack.'
+      : 'Bake this modifier into a new Notes data-block and remove it from the stack.';
   const leftReason = index === 0 ? 'It is already at the start of the chain.' : null;
   const rightReason = last ? 'It is already at the end of the chain.' : null;
   const displayProblem = problem || opError || '';
@@ -193,15 +197,19 @@ export function ModifierPopover({
           variant="default"
           aria-label={`Apply ${def.label}`}
           disabled={deskReason !== null || applyReason !== null}
-          data-info={
-            deskReason ??
-            applyReason ??
-            'Bake this modifier into a new Notes data-block and remove it from the stack.'
-          }
+          data-info={deskReason ?? applyReason ?? applyInfo}
           onClick={() => {
-            const err = runApply((list) =>
-              applyModifier(list, newSceneEnv(), objectId, id, context)
-            );
+            const run = (list: readonly StoredDataBlock[]) =>
+              applyModifier(list, newSceneEnv(), objectId, id, context);
+            if (onApplyModifier) {
+              const res = onApplyModifier(run);
+              setOpError(res.ok ? null : res.error);
+              if (res.ok) {
+                onClose();
+              }
+              return;
+            }
+            const err = runApply(run);
             if (err === null) {
               onClose();
             }

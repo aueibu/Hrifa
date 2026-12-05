@@ -87,6 +87,20 @@ function validateSolidifyParams(params: Record<string, unknown>): string | null 
   return null;
 }
 
+function uniqueExtrudedId(baseId: string, usedIds: Set<string>): string {
+  if (!usedIds.has(baseId)) {
+    usedIds.add(baseId);
+    return baseId;
+  }
+  let suffix = 2;
+  while (usedIds.has(`${baseId}_${suffix}`)) {
+    suffix += 1;
+  }
+  const unique = `${baseId}_${suffix}`;
+  usedIds.add(unique);
+  return unique;
+}
+
 function extrudeNoteItem(
   item: NoteItem,
   mode: SolidifyMode,
@@ -95,7 +109,8 @@ function extrudeNoteItem(
   stride: number,
   velocityTaper: number,
   strumSpan: number,
-  strumSkew: number
+  strumSkew: number,
+  usedIds: Set<string>
 ): NoteItem[] {
   const { pitches, onset, duration, velocity } = item.value;
   if (pitches.length === 0) {
@@ -147,9 +162,10 @@ function extrudeNoteItem(
         nextDuration = { quarterNotes: quantizeQuarters(nextDurationQ) };
       }
 
-      const id = multiPitch
+      const baseId = multiPitch
         ? `${item.id}:p${pitchIdx}:h${voice.voiceIdx}`
         : `${item.id}:h${voice.voiceIdx}`;
+      const id = uniqueExtrudedId(baseId, usedIds);
 
       const voicePitches = [voice.pitch];
       out.push({
@@ -273,13 +289,25 @@ export const harmonicSolidifyModifier: ModifierDef = {
     const strumSkew = params.strumSkew as number;
 
     const items: DataItem[] = [];
+    const usedIds = new Set<string>();
     for (const item of input.items) {
       if (!isNoteItem(item)) {
+        usedIds.add(item.id);
         items.push(item);
         continue;
       }
       items.push(
-        ...extrudeNoteItem(item, mode, anchor, count, stride, velocityTaper, strumSpan, strumSkew)
+        ...extrudeNoteItem(
+          item,
+          mode,
+          anchor,
+          count,
+          stride,
+          velocityTaper,
+          strumSpan,
+          strumSkew,
+          usedIds
+        )
       );
     }
 

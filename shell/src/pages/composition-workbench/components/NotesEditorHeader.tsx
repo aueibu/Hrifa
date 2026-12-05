@@ -1,18 +1,19 @@
 import { Fragment, memo } from 'react';
-import { Menu, Text, Title, VisuallyHidden } from '@mantine/core';
+import { Menu, Popover, Slider, Text, Title, VisuallyHidden } from '@mantine/core';
 import {
   NOTATION_ROOTS,
   NOTATION_SYSTEMS,
   type NotationId,
   type NotationRoot,
 } from '../../../lib/pitch-output/notation';
-import { Button } from '../../../ui';
+import { Button, SegmentedControl, Switch } from '../../../ui';
 import { PITCH_SET_TYPE_ID } from '../dataBlocks/types/pitchSet';
 import { useDeskSelector, type DeskSnapshot } from '../desk';
 import { GRID_OPTIONS, useNoteEditorPreferences } from '../noteEditorPreferences';
 import { MAX_RHYTHM_VOICE_COUNT, RATIO_GRID_PRESETS, parseRatioGrid } from '../rhythmRollModel';
 import type { LabActiveFieldSnapshot } from '../tuningRows';
 import { baseTools, pitchTools } from './notesEditorController';
+import type { NotesEditorModifierView } from './useModifierRollOverlay';
 import classes from './NotesEditor.module.css';
 
 type DeskBlocks = DeskSnapshot['dataBlocks'];
@@ -79,6 +80,7 @@ export interface NotesEditorHeaderProps {
   onCustomRatioTextChange: (text: string) => void;
   onUpdatePreferences: ReturnType<typeof useNoteEditorPreferences>[1];
   onToolChange: (id: string) => void;
+  modifierView?: NotesEditorModifierView;
 }
 
 export const NotesEditorHeader = memo(function NotesEditorHeader({
@@ -107,6 +109,7 @@ export const NotesEditorHeader = memo(function NotesEditorHeader({
   onCustomRatioTextChange,
   onUpdatePreferences,
   onToolChange,
+  modifierView,
 }: NotesEditorHeaderProps) {
   return (
     <div className={classes.header}>
@@ -368,6 +371,144 @@ export const NotesEditorHeader = memo(function NotesEditorHeader({
             ))}
           </Menu.Dropdown>
         </Menu>
+        {modifierView?.hasActiveModifiers && !isRhythmMode && (
+          <Popover position="bottom-end" withinPortal transitionProps={{ duration: 0 }}>
+            <Popover.Target>
+              <Button
+                variant={modifierView.showOutput ? 'light' : 'default'}
+                data-info="Configure modifier preview: edit source or inspect output, ghost visibility & opacity, and trail style & curve."
+              >
+                {modifierView.showOutput ? 'Preview: Output ▾' : 'Preview ▾'}
+              </Button>
+            </Popover.Target>
+            <Popover.Dropdown className={classes.previewDropdown}>
+              <div className={classes.previewSection}>
+                <div className={classes.previewRow}>
+                  <span>Roll view</span>
+                </div>
+                <SegmentedControl
+                  size="xs"
+                  fullWidth
+                  aria-label="Modifier roll view"
+                  value={modifierView.showOutput ? 'output' : 'source'}
+                  onChange={(value) => modifierView.onSetShowOutput(value === 'output')}
+                  data={[
+                    { value: 'source', label: 'Edit Source' },
+                    { value: 'output', label: 'Show Output' },
+                  ]}
+                />
+                <span className={classes.previewHint}>
+                  {modifierView.showOutput
+                    ? 'Output is solid (read-only); input notes show as ghosts.'
+                    : 'Source is solid (editable); modified output shows as ghosts.'}
+                </span>
+              </div>
+              <div className={classes.previewDivider} />
+              <div className={classes.previewSection}>
+                <div className={classes.previewRow}>
+                  <span>Ghosts</span>
+                  <Switch
+                    size="xs"
+                    aria-label="Show ghost notes"
+                    checked={modifierView.showGhosts}
+                    onChange={(event) => modifierView.onSetShowGhosts(event.currentTarget.checked)}
+                  />
+                </div>
+                <div className={classes.previewSubRow}>
+                  <span>Opacity</span>
+                  <span className={classes.previewValue}>
+                    {Math.round(preferences.ghostOpacity * 100)}%
+                  </span>
+                </div>
+                <Slider
+                  size="xs"
+                  min={15}
+                  max={95}
+                  step={5}
+                  label={null}
+                  disabled={!modifierView.showGhosts}
+                  thumbLabel="Ghost note opacity"
+                  aria-label="Ghost note opacity"
+                  value={Math.round(preferences.ghostOpacity * 100)}
+                  onChange={(pct) => onUpdatePreferences({ ghostOpacity: pct / 100 })}
+                />
+              </div>
+              <div className={classes.previewDivider} />
+              <div className={classes.previewSection}>
+                <div className={classes.previewRow}>
+                  <span>Trails</span>
+                  <SegmentedControl
+                    size="xs"
+                    aria-label="Trail visibility mode"
+                    value={preferences.trailMode}
+                    onChange={(value) =>
+                      onUpdatePreferences({
+                        trailMode: value === 'off' || value === 'all' ? value : 'focus',
+                      })
+                    }
+                    data={[
+                      { value: 'off', label: 'Off' },
+                      { value: 'focus', label: 'Focus' },
+                      { value: 'all', label: 'All' },
+                    ]}
+                  />
+                </div>
+                <div className={classes.previewSubRow}>
+                  <span>Style</span>
+                  <SegmentedControl
+                    size="xs"
+                    disabled={preferences.trailMode === 'off'}
+                    aria-label="Trail line style"
+                    value={preferences.trailStyle}
+                    onChange={(value) =>
+                      onUpdatePreferences({ trailStyle: value === 'dashed' ? 'dashed' : 'solid' })
+                    }
+                    data={[
+                      { value: 'solid', label: 'Solid' },
+                      { value: 'dashed', label: 'Dashed' },
+                    ]}
+                  />
+                </div>
+                <div className={classes.previewSubRow}>
+                  <span>Opacity</span>
+                  <span className={classes.previewValue}>
+                    {Math.round(preferences.trailOpacity * 100)}%
+                  </span>
+                </div>
+                <Slider
+                  size="xs"
+                  min={15}
+                  max={100}
+                  step={5}
+                  label={null}
+                  disabled={preferences.trailMode === 'off'}
+                  thumbLabel="Trail opacity"
+                  aria-label="Trail opacity"
+                  value={Math.round(preferences.trailOpacity * 100)}
+                  onChange={(pct) => onUpdatePreferences({ trailOpacity: pct / 100 })}
+                />
+                <div className={classes.previewSubRow}>
+                  <span>Curve</span>
+                  <span className={classes.previewValue}>
+                    {Math.round(preferences.trailCurvature * 100)}%
+                  </span>
+                </div>
+                <Slider
+                  size="xs"
+                  min={0}
+                  max={100}
+                  step={5}
+                  label={null}
+                  disabled={preferences.trailMode === 'off'}
+                  thumbLabel="Trail curvature"
+                  aria-label="Trail curvature"
+                  value={Math.round(preferences.trailCurvature * 100)}
+                  onChange={(pct) => onUpdatePreferences({ trailCurvature: pct / 100 })}
+                />
+              </div>
+            </Popover.Dropdown>
+          </Popover>
+        )}
       </div>
     </div>
   );

@@ -32,6 +32,9 @@ import {
   type PianoRollNewNote,
   type PianoRollNote,
   type PianoRollRange,
+  type PianoRollTrail,
+  type PianoRollTrailOptions,
+  type PianoRollTrailSweep,
   type PianoRollViewState,
 } from './model';
 import {
@@ -64,6 +67,7 @@ import {
   type RollLayerHandlers,
 } from './PianoRollLayers';
 import { PianoRollToolbar } from './PianoRollToolbar';
+import { PianoRollTrails } from './PianoRollTrails';
 import { DEFAULT_12EDO_ROWS, type RollRows } from './rollRows';
 import { isWrittenEcho } from './scrollSync';
 import {
@@ -357,6 +361,10 @@ export interface PianoRollProps {
    * pitch sits between rows. Without it nothing is drawn.
    */
   ghostNotes?: PianoRollGhostNote[];
+  /** Opt-in displacement trails SVG overlay. */
+  trails?: PianoRollTrail[];
+  trailSweeps?: readonly PianoRollTrailSweep[];
+  trailOptions?: PianoRollTrailOptions;
   /**
    * With the tool `chords` active (opt-in): a primary press on the roll (a note included) reports
    * the grid cell under it (`step` is one grid step), pitch snapped to the row as the pencil does and onset to the grid. It
@@ -467,6 +475,9 @@ export function PianoRoll({
   pickPitch,
   toolCursors: withToolCursors = false,
   ghostNotes: ghostOverlay,
+  trails,
+  trailSweeps,
+  trailOptions,
   onAnchorClick,
   onAnchorHover,
   rows,
@@ -1781,6 +1792,16 @@ export function PianoRoll({
                       className={classes.range}
                       data-testid="roll-range"
                       style={{ left: rangeSpan.left, width: rangeSpan.width }}
+                    />
+                  )}
+                  {((trails && trails.length > 0) || (trailSweeps && trailSweeps.length > 0)) && (
+                    <PianoRollTrails
+                      trails={trails}
+                      sweeps={trailSweeps}
+                      view={view}
+                      axis={axis}
+                      layout={layout}
+                      options={trailOptions}
                     />
                   )}
                   <NotesLayer

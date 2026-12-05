@@ -1,11 +1,18 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompositionSettingsProvider } from '../compositionSettings';
+import { DATA_BLOCK_SLOT, DataBlockEditorSession } from '../dataBlockEditorSession';
+import { DataBlockEditorSessionProvider } from '../DataBlockEditorSessionProvider';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import { DeskProvider, useDesk } from '../desk';
 import { seedDesk } from '../deskTestUtils';
 import { resetHistory } from '../history';
-import { HARMONIC_SOLIDIFY_ID, SNAP_TO_PITCH_SET_ID, TRANSPOSE_ID } from '../scene/modifiers';
+import {
+  HARMONIC_SOLIDIFY_ID,
+  SNAP_TO_PITCH_SET_ID,
+  STRUM_ID,
+  TRANSPOSE_ID,
+} from '../scene/modifiers';
 import { writeSceneSession } from '../scene/sceneSession';
 import {
   collectionBlock,
@@ -17,6 +24,7 @@ import {
 } from '../scene/sceneTestHelpers';
 import { objectDataOf } from '../scene/sceneTypes';
 import { ModifierChainStrip } from './ModifierChainStrip';
+import { OpenDataBlockContext } from './OpenDataBlockContext';
 
 let desk: ReturnType<typeof useDesk>;
 
@@ -287,5 +295,79 @@ describe('ModifierChainStrip & ModifierPopover', () => {
     expect(
       within(snapDialog).getByRole('button', { name: 'Pitch set of Snap to Pitch Set' })
     ).toBeInTheDocument();
+  });
+
+  it('bakes Harmonic Solidify notes into a new Notes block, carries over zoom/scroll/tool, and supports mid-stack Apply observing mute', async () => {
+    const notes = notesBlock('notes-1', [{ at: 0, pitches: [6000] }], 'Lead');
+    const obj = objectBlock(
+      'obj-1',
+      {
+        primaryDataRef: { id: 'notes-1' },
+        trackRef: { id: 'track-1' },
+        modifiers: [
+          modifierOf('mod-tr', TRANSPOSE_ID, {}, { steps: 5 }, true),
+          modifierOf('mod-hs', HARMONIC_SOLIDIFY_ID, {}, { anchor: 4, count: 3, stride: 1 }),
+          modifierOf('mod-st', STRUM_ID, {}, { direction: 'up', span: 0.25, skew: 0 }),
+        ],
+      },
+      'Lead Clip'
+    );
+    const track = trackBlock('track-1', false, 'Track 1');
+    const col = collectionBlock('col-1', ['track-1', 'obj-1']);
+    const scene = sceneBlock('scene-1', 'col-1');
+    const opened = vi.fn();
+    const session = new DataBlockEditorSession();
+    const savedView = {
+      pixelsPerQuarter: 128,
+      pixelsPerSemitone: 30,
+      scrollLeft: 240,
+      scrollTop: 512,
+      followPlayback: false,
+      framed: true,
+    };
+    session.write('notes-1', DATA_BLOCK_SLOT.view, () => savedView, savedView);
+    session.write('notes-1', DATA_BLOCK_SLOT.tool, () => 'pencil', 'pencil');
+
+    await seedDesk([scene, col, track, obj, notes]);
+    render(
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <DataBlockEditorSessionProvider session={session}>
+            <OpenDataBlockContext.Provider value={opened}>
+              <StripHarness dataBlockId="notes-1" />
+            </OpenDataBlockContext.Provider>
+          </DataBlockEditorSessionProvider>
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    );
+    await waitFor(() => expect(desk.loading).toBe(false));
+
+    // Open Harmonic Solidify (2nd modifier, after a muted Transpose) and click Apply directly.
+    await userEvent.click(await screen.findByRole('button', { name: /Harmonic Solidify/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Harmonic Solidify modifier' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Apply Harmonic Solidify' }));
+
+    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+    const bakedId = opened.mock.calls[0][0] as string;
+    expect(bakedId).not.toBe('notes-1');
+
+    // View zoom, row sizing, scroll position, and active tool are preserved on the baked block.
+    expect(session.get(bakedId, DATA_BLOCK_SLOT.view)).toEqual(savedView);
+    expect(session.get(bakedId, DATA_BLOCK_SLOT.tool)).toBe('pencil');
+
+    // Object now points to the baked block, keeps the muted upstream Transpose (still muted) and downstream Strum.
+    const updatedObj = objectDataOf(desk.allDataBlocks.find((b) => b.id === 'obj-1'));
+    expect(updatedObj?.primaryDataRef?.id).toBe(bakedId);
+    expect(updatedObj?.modifiers.map((m) => [m.id, m.mute])).toEqual([
+      ['mod-tr', true],
+      ['mod-st', false],
+    ]);
+
+    // The baked block holds all 3 extruded harmonic voices (untransposed because mod-tr was muted), while original is untouched.
+    const baked = desk.allDataBlocks.find((b) => b.id === bakedId);
+    expect(baked?.name).toBe('Lead (applied)');
+    expect(baked?.payload.kind === 'packet' ? baked.payload.packet.items : []).toHaveLength(3);
+    const orig = desk.allDataBlocks.find((b) => b.id === 'notes-1');
+    expect(orig?.payload.kind === 'packet' ? orig.payload.packet.items : []).toHaveLength(1);
   });
 });

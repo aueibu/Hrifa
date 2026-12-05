@@ -371,17 +371,19 @@ describe('the Modifiers section of Properties (O3-ii)', () => {
     await waitFor(() => expect(stack()).toEqual(['Remove Melodicize', 'Remove Harmonize']));
   });
 
-  it('Apply is enabled on the top card only, and the lower one says why', async () => {
+  it('Apply is enabled on any card (including lower cards) and shows mute guidance when muted', async () => {
     await renderObject([
       modifierOf('m1', MELODICIZE_ID, { pitches: 'P' }),
       modifierOf('m2', SNAP_TO_PITCH_SET_ID, { set: 'P' }),
+      modifierOf('m3', HARMONIZE_ID, { set: 'P' }, {}, true),
     ]);
     expect(screen.getByRole('button', { name: 'Apply Melodicize' })).toBeEnabled();
     const lower = screen.getByRole('button', { name: 'Apply Snap to Pitch Set' });
-    expect(lower).toBeDisabled();
-    expect(lower.getAttribute('data-info')).toBe('Apply the modifiers above it first.');
+    expect(lower).toBeEnabled();
+    const muted = screen.getByRole('button', { name: 'Apply Harmonize' });
+    expect(muted.getAttribute('data-info')).toBe('Turn the modifier on to apply it.');
     expect(screen.getByRole('button', { name: 'Move Melodicize Up' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move Snap to Pitch Set Down' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Harmonize Down' })).toBeDisabled();
   });
 
   it('Apply on the top card bakes a Notes block and the stack shrinks', async () => {

@@ -431,9 +431,13 @@
  * opacity and never interactive. The variants differ only by opacity and outline weight: hover is
  * lightest, pinned a little stronger, the anchor strongest.
  */
+:where(.note:not(.ghostOverlay, .ghost)) {
+  opacity: var(--roll-source-opacity, 1);
+}
+
 .ghostOverlay {
   justify-content: center;
-  opacity: 0.45;
+  opacity: var(--ghost-opacity, 0.45);
   pointer-events: none;
   z-index: 3;
 }
@@ -453,14 +457,74 @@
   transform: translateY(-50%);
 }
 
+.ghostOverlay[data-ghost-overlay='hover'] {
+  border-left: 2px dashed color-mix(in srgb, var(--text) 78%, transparent);
+}
+
 .ghostOverlay[data-ghost-overlay='pinned'] {
-  opacity: 0.55;
+  border-left: 2px solid var(--text);
+  opacity: var(--ghost-opacity-pinned, 0.55);
   outline: 1px solid color-mix(in srgb, var(--text) 60%, transparent);
 }
 
 .ghostOverlay[data-ghost-overlay='anchor'] {
   opacity: 0.7;
   outline: 2px solid var(--text);
+}
+
+.trailsOverlay {
+  inset: 0;
+  opacity: var(--trail-opacity, 0.85);
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  z-index: 4;
+}
+
+.trailPath {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 55%, var(--accent-line));
+  stroke-linecap: round;
+  stroke-width: 1.2;
+}
+
+.trailPath[data-trail-style='dashed'],
+.trailSweep[data-trail-style='dashed'] {
+  stroke-dasharray: 4 3;
+}
+
+.trailOrigin {
+  fill: var(--text-muted);
+  opacity: 0.75;
+}
+
+.trailDest {
+  fill: var(--accent-line);
+  opacity: 0.95;
+  stroke: var(--panel);
+  stroke-width: 0.8;
+}
+
+.trailSweepHalo {
+  fill: none;
+  stroke: color-mix(in srgb, var(--panel) 75%, transparent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+
+.trailSweep {
+  fill: none;
+  stroke: var(--accent-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.1;
+}
+
+.trailSweepTick {
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-width: 1.1;
 }
 
 .roll[data-tool='eraser'] {

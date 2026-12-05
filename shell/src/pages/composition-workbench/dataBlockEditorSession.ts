@@ -116,6 +116,31 @@ export class DataBlockEditorSession {
     };
   }
 
+  /**
+   * Copies transient view and tool slots (`view`, `tool`, `toolBeforeChords`) from `fromId` to `toId`
+   * so handoffs like baking a modifier keep the user's exact zoom, row sizing, and scroll position.
+   */
+  carryView(fromId: string, toId: string): void {
+    if (fromId === toId) {
+      return;
+    }
+    const source = this.states.get(fromId);
+    if (!source) {
+      return;
+    }
+    const target = this.stateOf(toId);
+    for (const key of [
+      DATA_BLOCK_SLOT.view,
+      DATA_BLOCK_SLOT.tool,
+      DATA_BLOCK_SLOT.toolBeforeChords,
+    ]) {
+      if (source.slots.has(key)) {
+        const val = source.slots.get(key);
+        target.slots.set(key, typeof val === 'object' && val !== null ? { ...val } : val);
+      }
+    }
+  }
+
   /** Registers cleanup that runs when the data-block's state is disposed. */
   onDispose(dataBlockId: string, run: () => void): () => void {
     const { disposers } = this.stateOf(dataBlockId);

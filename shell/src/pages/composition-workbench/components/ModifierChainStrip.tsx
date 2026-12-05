@@ -3,6 +3,7 @@ import { Menu } from '@mantine/core';
 import { listen } from '../../../lib/core';
 import { Button } from '../../../ui';
 import { useCompositionSettingsSelector } from '../compositionSettings';
+import { useOptionalDataBlockEditorSession } from '../DataBlockEditorSessionProvider';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import { useDeskActions, useDeskSelector, useDeskStatus } from '../desk';
 import { recordGroup } from '../history';
@@ -21,6 +22,7 @@ import { deepEqualData } from '../scene/sceneViews';
 import { layerSound } from '../sounds';
 import { effectiveControlValue } from './ModifierControlField';
 import { isModifierControlVisible, ModifierPopover } from './ModifierPopover';
+import { useOpenDataBlock } from './OpenDataBlockContext';
 import { NO_DESK, newSceneEnv } from './SceneEditorContext';
 import classes from './ModifierChainStrip.module.css';
 
@@ -30,12 +32,12 @@ export interface ModifierChainStripProps {
   onOpenModifierChange?: (id: string | null) => void;
 }
 
-interface ResolvedTarget {
+export interface ResolvedTarget {
   targetObjectId: string;
   modifiers: ModifierInstance[];
 }
 
-function resolveTargetObject(
+export function resolveTargetObject(
   allDataBlocks: readonly StoredDataBlock[],
   selectedId: string | null,
   dataBlockId: string
@@ -164,6 +166,8 @@ export function ModifierChainStrip({
   const allDataBlocks = useDeskSelector((snapshot) => snapshot.allDataBlocks);
   const { latestDataBlockList, applyDataBlockList } = useDeskActions();
   const { loading, locked } = useDeskStatus();
+  const openDataBlock = useOpenDataBlock();
+  const editorSession = useOptionalDataBlockEditorSession();
   const selectedId = useSceneSessionSelector((session) => session.selectedId);
   const pulseUnit = useCompositionSettingsSelector(
     (settings) => transportRhythmContext(settings.transport).pulseUnit,
@@ -272,6 +276,18 @@ export function ModifierChainStrip({
       return res.ok ? null : res.error;
     },
     [commit]
+  );
+
+  const handleApplyModifier = useCallback(
+    (run: (list: readonly StoredDataBlock[]) => SceneOpResult) => {
+      const res = commit(run);
+      if (res.ok && res.created[0]) {
+        editorSession?.carryView(dataBlockId, res.created[0]);
+        openDataBlock?.(res.created[0]);
+      }
+      return res;
+    },
+    [commit, editorSession, dataBlockId, openDataBlock]
   );
 
   if (!target || !targetObjectId) {
@@ -429,6 +445,7 @@ export function ModifierChainStrip({
           stripRef={stripRef}
           getAnchorEl={getActiveAnchorEl}
           apply={apply}
+          onApplyModifier={handleApplyModifier}
           onClose={handleClose}
         />
       )}
