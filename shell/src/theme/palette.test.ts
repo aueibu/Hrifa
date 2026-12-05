@@ -283,17 +283,18 @@ describe('WCAG 3 (APCA) studio palette guards', () => {
             `${scheme} ${step} ${hue} send bar`
           ).toBeGreaterThanOrEqual(4.5);
           if (scheme === 'light') {
-            // Light mode: airy tinted card (22% swatch / 78% white) + dark tinted MIDI hairlines.
+            // Light mode: airy tinted card (22% swatch / 78% white) + always-dark tinted MIDI bars (0.86 full-velocity opacity).
             const clipBg = mixSrgb(swatch, tokens.white, 0.22);
-            const noteInk = mixSrgb(swatch, tokens.black, 0.45);
+            const barStroke = mixSrgb(swatch, tokens.black, 0.35);
+            const noteInk = mixSrgb(barStroke, clipBg, 0.86);
             expect(
               contrast(noteInk, clipBg),
               `${scheme} ${step} ${hue} light clip preview`
             ).toBeGreaterThanOrEqual(4.5);
           } else {
-            // Dark mode: rich Bitwig clip body (84% swatch / 16% well) + ink-matched MIDI hairlines.
-            const clipBg = mixSrgb(swatch, well, 0.84);
-            const noteInk = mixSrgb(ink, clipBg, 0.74);
+            // Dark mode: Bitwig clip body with lightness floor (88% swatch / 12% dark-4) + always-dark MIDI bars (never white).
+            const clipBg = mixSrgb(swatch, tokens.dark[4], 0.88);
+            const noteInk = mixSrgb(tokens.black, clipBg, 0.86);
             expect(
               contrast(noteInk, clipBg),
               `${scheme} ${step} ${hue} dark clip preview`

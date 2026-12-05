@@ -103,7 +103,6 @@ const tabOr = (value: unknown, fallback: PropertiesTab): PropertiesTab =>
   PROPERTIES_TABS.find((tab) => tab === value) ?? fallback;
 
 export const ROW_HEIGHT_MIN_REM = 1.5;
-export const ROW_HEIGHT_MAX_REM = 8;
 export const ROW_HEIGHT_DEFAULT_REM = 2.5;
 
 const EMPTY: SceneSession = {
@@ -119,11 +118,11 @@ const EMPTY: SceneSession = {
   lastCollectionTab: 'collection',
 };
 
-/** A row's height in rem: the remembered one (kept within the limits) or the default. */
+/** A row's height in rem: the remembered one (at least `ROW_HEIGHT_MIN_REM`, no upper cap) or the default. */
 export function rowHeightRem(session: Pick<SceneSession, 'rowHeights'>, rowId: string): number {
   const value = session.rowHeights[rowId];
   return typeof value === 'number' && Number.isFinite(value)
-    ? Math.min(ROW_HEIGHT_MAX_REM, Math.max(ROW_HEIGHT_MIN_REM, value))
+    ? Math.max(ROW_HEIGHT_MIN_REM, value)
     : ROW_HEIGHT_DEFAULT_REM;
 }
 

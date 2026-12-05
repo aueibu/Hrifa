@@ -130,9 +130,11 @@ describe('the Arranger (O2b)', () => {
     await waitFor(() =>
       expect(within(block('Lead')).getByTestId('arranger-preview')).toBeInTheDocument()
     );
-    expect(
-      within(block('Lead')).getByTestId('arranger-preview').querySelector('path')
-    ).toHaveAttribute('d', expect.stringMatching(/^M/));
+    const leadPath = within(block('Lead')).getByTestId('arranger-preview').querySelector('path');
+    expect(leadPath).toHaveAttribute('d', expect.stringMatching(/^M/));
+    expect(leadPath).toHaveAttribute('vector-effect', 'non-scaling-stroke');
+    expect(leadPath).toHaveAttribute('stroke-width', '2');
+    expect(Number(leadPath?.getAttribute('stroke-opacity'))).toBeGreaterThan(0);
     expect(within(block('Echo')).queryByTestId('arranger-preview')).toBeNull();
     expect(within(block('Bass')).queryByTestId('arranger-preview')).toBeNull();
   });
@@ -486,7 +488,7 @@ describe('edge strips and row height (O2d)', () => {
     });
   });
 
-  it('a row height stays within its limits', async () => {
+  it('enforces the minimum row height floor without capping how tall a track lane can grow', async () => {
     await renderTwo();
     const row = screen.getAllByRole('row')[0];
     const grip = screen.getAllByTestId('arranger-row-grip')[0];
@@ -494,7 +496,7 @@ describe('edge strips and row height (O2d)', () => {
     fireEvent.pointerMove(grip, { clientY: -500, pointerId: 1 });
     expect(row.style.height).toBe('1.5rem');
     fireEvent.pointerMove(grip, { clientY: 900, pointerId: 1 });
-    expect(row.style.height).toBe('8rem');
+    expect(row.style.height).toBe('52.5rem');
     fireEvent.pointerCancel(grip, { pointerId: 1 });
     expect(row.style.height).toBe('2.5rem');
   });

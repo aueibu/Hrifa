@@ -16,7 +16,7 @@ export function useArrangerPlayStart(
   selectedId: string | null,
   placed: ReadonlyMap<string, { world: Rational }>,
   snappedQuartersAt: (clientX: number, shiftKey: boolean) => number,
-  /** Called on a plain click on empty lane space (the Time tool uses it to deselect). */
+  /** Called on a plain click on empty lane or background space (deselects in Arranger). */
   onEmptyClick?: () => void
 ) {
   const pressRef = useRef<{ x: number; y: number } | null>(null);
@@ -56,20 +56,26 @@ export function useArrangerPlayStart(
     onPointerDownCapture: (event: PointerEvent<HTMLElement>) => {
       pressRef.current = { x: event.clientX, y: event.clientY };
     },
-    /** Click on a lane cell itself (Master and returns included), not on a clip or a header. */
+    /** Click on a lane cell itself (Master and returns included) or empty background, not on a clip or a header. */
     onClick: (event: MouseEvent<HTMLElement>) => {
       const target = event.target;
       const cell = target instanceof Element ? target.closest('[role="gridcell"]') : null;
       const press = pressRef.current;
       pressRef.current = null;
-      if (!cell || cell !== event.target || event.button !== 0) {
+      if (event.button !== 0) {
         return;
       }
       if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= CLICK_SLOP_PX) {
         return;
       }
-      transportStore.requestPlayStart(snappedQuartersAt(event.clientX, event.shiftKey));
-      onEmptyClick?.();
+      if (cell && cell === event.target) {
+        transportStore.requestPlayStart(snappedQuartersAt(event.clientX, event.shiftKey));
+        onEmptyClick?.();
+        return;
+      }
+      if (event.target === event.currentTarget) {
+        onEmptyClick?.();
+      }
     },
     /**
      * A single click on a clip with the Time tool: the marker goes to the click, not to the clip's start,

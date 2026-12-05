@@ -2,7 +2,7 @@ import type { StoredDataBlock } from '../dataBlocks/registry';
 import { rationalToNumber, type Rational } from '../musicalTime';
 import type { DragResult, DragState } from '../scene/arrangerGeometry';
 import { buildLiveResizePreviewPath, computeLoopGuide } from '../scene/arrangerLoopSeams';
-import { PREVIEW_HEIGHT } from '../scene/arrangerPreview';
+import { BAR_HEIGHT_PX, PREVIEW_HEIGHT, type PreviewPathLayer } from '../scene/arrangerPreview';
 import { PREVIEW_PX_PER_QUARTER, type PlacedRowObject } from './arrangerController';
 import classes from './ArrangerPanel.module.css';
 
@@ -18,9 +18,11 @@ interface ArrangerBlockContentProps {
   pixelsPerQuarter: number;
   clipOffsetPx: number;
   clipWidthPx: number;
-  path: string | undefined;
+  path: readonly PreviewPathLayer[] | undefined;
   drag: DragState | null;
   live: DragResult | null;
+  /** True while dragging the bottom right-edge zone that resizes the primary data block's own loop length. */
+  resizingPrimaryLength?: boolean;
 }
 
 /**
@@ -42,11 +44,13 @@ export function ArrangerBlockContent({
   path,
   drag,
   live,
+  resizingPrimaryLength = false,
 }: ArrangerBlockContentProps) {
   const resizingThis = Boolean(
     drag !== null && drag.id === item.key && drag.kind !== 'move' && live
   );
   const resizingLeft = Boolean(resizingThis && drag?.kind === 'resize-left');
+  const extendingPrimary = Boolean(resizingThis && !resizingLeft && resizingPrimaryLength);
   const shownPath =
     resizingThis && live
       ? (buildLiveResizePreviewPath(
@@ -57,7 +61,8 @@ export function ArrangerBlockContent({
           live.duration,
           item.world,
           resizingLeft,
-          PREVIEW_PX_PER_QUARTER
+          PREVIEW_PX_PER_QUARTER,
+          extendingPrimary
         ) ?? path)
       : path;
   const clipStartQ = clipOffsetPx / pixelsPerQuarter;
@@ -66,11 +71,12 @@ export function ArrangerBlockContent({
   const extraOffsetQ =
     resizingLeft && live ? rationalToNumber(live.start) - rationalToNumber(item.relative) : 0;
 
+  const effectiveCycleLengthQ = extendingPrimary ? durationQ : cycleLengthQ;
   const guide =
-    looping && cycleLengthQ
+    looping && effectiveCycleLengthQ
       ? computeLoopGuide({
           durationQ,
-          cycleLengthQ,
+          cycleLengthQ: effectiveCycleLengthQ,
           offsetQ: (offset ? rationalToNumber(offset) : 0) + extraOffsetQ,
           pixelsPerQuarter,
           clipOffsetPx,
@@ -100,7 +106,7 @@ export function ArrangerBlockContent({
           ))}
         </div>
       )}
-      {shownPath !== undefined && (
+      {shownPath !== undefined && shownPath.length > 0 && (
         <svg
           className={`${classes.preview} ${muted ? classes.previewMuted : ''}`}
           data-testid="arranger-preview"
@@ -110,7 +116,17 @@ export function ArrangerBlockContent({
           viewBox={`${viewX} 0 ${Math.max(1, clipDurQ * PREVIEW_PX_PER_QUARTER)} ${PREVIEW_HEIGHT}`}
           preserveAspectRatio="none"
         >
-          <path d={shownPath} />
+          {shownPath.map((layer) => (
+            <path
+              key={layer.opacity}
+              d={layer.d}
+              fill="none"
+              strokeWidth={BAR_HEIGHT_PX}
+              strokeOpacity={layer.opacity}
+              strokeLinecap="butt"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
         </svg>
       )}
     </>

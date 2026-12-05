@@ -231,7 +231,7 @@ export function ArrangerLaneHeader({
 }: ArrangerLaneHeaderProps) {
   return (
     <div
-      className={classes.name}
+      className={`${classes.name} ${classes.nameTop}`}
       role="rowheader"
       data-drop-pos={dropPos}
       draggable={writable}
@@ -323,50 +323,52 @@ export function ArrangerLaneHeader({
           )}
         </Popover.Dropdown>
       </Popover>
-      <span className={classes.nameText}>{lane.name}</span>
-      <SoloButton
-        label={`${lane.solo ? 'Unsolo' : 'Solo'} ${lane.name}`}
-        pressed={lane.solo}
-        inherited={lane.inheritedSolo}
-        soloInFront={soloInFront}
-        info={
-          lane.inheritedSolo
-            ? 'Soloed via enclosing collection'
-            : lane.solo
-              ? 'Unsolo this track (Ctrl/Cmd+click additive, Alt+click solo in front)'
-              : 'Exclusive solo this track (Ctrl/Cmd+click additive, Alt+click solo in front)'
-        }
-        disabled={!writable}
-        onToggle={(_next, event) => {
-          onToggleSolo({
-            additive: event.ctrlKey || event.metaKey,
-            soloInFront: event.altKey,
-          });
-        }}
-      />
-      <MuteButton
-        label={`${lane.mute ? 'Unmute' : 'Mute'} ${lane.name}`}
-        pressed={lane.mute}
-        inherited={lane.inheritedMute}
-        info={
-          lane.inheritedMute
-            ? 'Muted via enclosing collection'
-            : lane.mute
-              ? 'Unmute this track'
-              : 'Mute this track'
-        }
-        disabled={!writable}
-        onToggle={onToggleMute}
-      />
-      <VuGainPill
-        busId={lane.id}
-        label={lane.name}
-        gainDb={gainDb !== undefined ? gainDb : lane.gainDb}
-        audible={!lane.muted}
-        disabled={!writable}
-        onPreview={onPreviewGainDb}
-        onChange={onChangeGainDb}
-      />
+      <div className={classes.nameRow}>
+        <span className={classes.nameText}>{lane.name}</span>
+        <SoloButton
+          label={`${lane.solo ? 'Unsolo' : 'Solo'} ${lane.name}`}
+          pressed={lane.solo}
+          inherited={lane.inheritedSolo}
+          soloInFront={soloInFront}
+          info={
+            lane.inheritedSolo
+              ? 'Soloed via enclosing collection'
+              : lane.solo
+                ? 'Unsolo this track (Ctrl/Cmd+click additive, Alt+click solo in front)'
+                : 'Exclusive solo this track (Ctrl/Cmd+click additive, Alt+click solo in front)'
+          }
+          disabled={!writable}
+          onToggle={(_next, event) => {
+            onToggleSolo({
+              additive: event.ctrlKey || event.metaKey,
+              soloInFront: event.altKey,
+            });
+          }}
+        />
+        <MuteButton
+          label={`${lane.mute ? 'Unmute' : 'Mute'} ${lane.name}`}
+          pressed={lane.mute}
+          inherited={lane.inheritedMute}
+          info={
+            lane.inheritedMute
+              ? 'Muted via enclosing collection'
+              : lane.mute
+                ? 'Unmute this track'
+                : 'Mute this track'
+          }
+          disabled={!writable}
+          onToggle={onToggleMute}
+        />
+        <VuGainPill
+          busId={lane.id}
+          label={lane.name}
+          gainDb={gainDb !== undefined ? gainDb : lane.gainDb}
+          audible={!lane.muted}
+          disabled={!writable}
+          onPreview={onPreviewGainDb}
+          onChange={onChangeGainDb}
+        />
+      </div>
     </div>
   );
 }

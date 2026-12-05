@@ -1,8 +1,18 @@
-import type { StoredDataBlock } from '../dataBlocks/registry';
+import { commitDataBlockEdit } from '../dataBlock';
+import { LOOP_LENGTH_OPERATION, loopLengthPacket } from '../dataBlocks/loopLength';
+import { isPacketBlock, type StoredDataBlock } from '../dataBlocks/registry';
+import { NOTES_TYPE_ID } from '../dataBlocks/types/notes';
+import { RHYTHM_TYPE_ID } from '../dataBlocks/types/rhythm';
 import { addRational, rationalToNumber, subtractRational, type Rational } from '../musicalTime';
-import { groupEventsByObject, previewRects, rectsToPath, toPreviewNotes } from './arrangerPreview';
+import {
+  groupEventsByObject,
+  previewSegments,
+  segmentsToLayers,
+  toPreviewNotes,
+  type PreviewPathLayer,
+} from './arrangerPreview';
 import { createSceneEvaluator } from './evaluateScene';
-import { objectDataOf } from './sceneTypes';
+import { objectDataOf, resolvedObjectFields } from './sceneTypes';
 
 /**
  * Pure geometry for Arranger loop-iteration visual guides (M2): computes visible cycle bands
@@ -117,21 +127,46 @@ export function buildLiveResizePreviewPath(
   liveDuration: Rational,
   worldStart: Rational,
   resizeLeft: boolean,
-  previewPxPerQuarter: number
-): string | undefined {
+  previewPxPerQuarter: number,
+  extendPrimaryLength = false
+): readonly PreviewPathLayer[] | undefined {
   if (!sceneId) {
     return undefined;
   }
-  const origBlock = blocks.find((b) => b.id === objectId);
+  const byId = new Map(blocks.map((block) => [block.id, block]));
+  const origBlock = byId.get(objectId);
   const origData = objectDataOf(origBlock);
-  if (!origBlock || !origData || !origData.primaryDataRef) {
+  const primaryId = origData
+    ? resolvedObjectFields(origData, byId).effective.primaryDataRef?.id
+    : undefined;
+  if (!origBlock || !origData || !primaryId) {
     return undefined;
+  }
+  let patchedPrimary: StoredDataBlock | null = null;
+  if (extendPrimaryLength) {
+    const primary = byId.get(primaryId);
+    if (
+      primary &&
+      isPacketBlock(primary) &&
+      (primary.typeId === NOTES_TYPE_ID || primary.typeId === RHYTHM_TYPE_ID)
+    ) {
+      const edit = loopLengthPacket(primary, liveDuration);
+      if (edit.ok) {
+        const committed = commitDataBlockEdit(primary, edit.packet, LOOP_LENGTH_OPERATION);
+        if (committed.ok) {
+          patchedPrimary = committed.dataBlock;
+        }
+      }
+    }
   }
   const deltaStart = subtractRational(liveStart, origData.timeSpan.start);
   const nextOffset = resizeLeft
     ? addRational(origData.contentOffset, deltaStart)
     : origData.contentOffset;
   const patchedBlocks: StoredDataBlock[] = blocks.map((b): StoredDataBlock => {
+    if (patchedPrimary && b.id === patchedPrimary.id) {
+      return patchedPrimary;
+    }
     if (b.id !== objectId || b.payload.kind !== 'record') {
       return b;
     }
@@ -161,8 +196,8 @@ export function buildLiveResizePreviewPath(
   }
   const effectiveWorldStart = addRational(worldStart, deltaStart);
   const notes = toPreviewNotes(events, rationalToNumber(effectiveWorldStart));
-  const path = rectsToPath(
-    previewRects(notes, rationalToNumber(liveDuration), previewPxPerQuarter)
+  const layers = segmentsToLayers(
+    previewSegments(notes, rationalToNumber(liveDuration), previewPxPerQuarter)
   );
-  return path === '' ? undefined : path;
+  return layers.length === 0 ? undefined : layers;
 }

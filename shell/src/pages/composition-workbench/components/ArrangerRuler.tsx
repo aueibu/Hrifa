@@ -104,13 +104,6 @@ export function ArrangerRuler({
         aria-hidden
         style={{ left: `${nameRem}rem`, width: layout.width }}
       >
-        {loopSpan && (
-          <span
-            className={classes.loopTint}
-            data-testid="arranger-loop-tint"
-            style={{ left: loopSpan.left, width: loopSpan.width }}
-          />
-        )}
         {barBands.map((band) => {
           const span = layerSpan(layout, band.start * pxPerQuarter, band.width * pxPerQuarter);
           if (!span) {

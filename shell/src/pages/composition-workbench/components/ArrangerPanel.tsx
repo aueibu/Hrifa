@@ -82,12 +82,7 @@ import {
   type SceneOpResult,
 } from '../scene/sceneOps';
 import { usePlaybackView } from '../scene/scenePlaybackStore';
-import {
-  ROW_HEIGHT_MAX_REM,
-  ROW_HEIGHT_MIN_REM,
-  rowHeightRem,
-  useArrangerSession,
-} from '../scene/sceneSession';
+import { ROW_HEIGHT_MIN_REM, rowHeightRem, useArrangerSession } from '../scene/sceneSession';
 import {
   collectionDataOf,
   objectDataOf,
@@ -182,6 +177,7 @@ function ArrangerBody() {
   const [colorTrackId, setColorTrackId] = useState<string | null>(null);
   const headerDragRef = useRef<string | null>(null);
   const loopEdgeRef = useRef(false);
+  const [resizingPrimaryLength, setResizingPrimaryLength] = useState(false);
   const [headerDrop, setHeaderDrop] = useState<{
     id: string;
     pos: 'before' | 'after' | 'into';
@@ -330,12 +326,11 @@ function ArrangerBody() {
   const placed = useMemo(() => buildPlacedObjects(lanes, structuralById), [lanes, structuralById]);
   const tools = useArrangerTools(snappedQuartersAt);
   const { tool } = tools;
-  const playStart = useArrangerPlayStart(
-    session.selectedId,
-    placed,
-    snappedQuartersAt,
-    tool === 'time' ? () => updateSession({ selectedId: null }) : undefined
-  );
+  const playStart = useArrangerPlayStart(session.selectedId, placed, snappedQuartersAt, () => {
+    if (session.selectedId !== null) {
+      updateSession({ selectedId: null });
+    }
+  });
 
   /**
    * Each object's note preview as one SVG path, from the committed placement. It reads the evaluation
@@ -526,7 +521,8 @@ function ArrangerBody() {
     event: PointerEvent<HTMLElement>,
     rowId: string,
     item: PlacedRowObject,
-    kind: DragKind
+    kind: DragKind,
+    resizePrimary = false
   ) {
     if (event.button !== 0 || tool === 'time') {
       return;
@@ -536,6 +532,8 @@ function ArrangerBody() {
     if (!writable) {
       return;
     }
+    loopEdgeRef.current = kind === 'resize' && resizePrimary;
+    setResizingPrimaryLength(kind === 'resize' && resizePrimary);
     event.currentTarget.setPointerCapture?.(event.pointerId);
     laneRectsRef.current =
       kind === 'move'
@@ -628,6 +626,9 @@ function ArrangerBody() {
       return;
     }
     const commit = dragRelease(current, event.clientX, event.shiftKey, meter, pxPerQuarter);
+    const resizePrimary = loopEdgeRef.current;
+    loopEdgeRef.current = false;
+    setResizingPrimaryLength(false);
     if (commit === null) {
       return;
     }
@@ -644,17 +645,18 @@ function ArrangerBody() {
     } else {
       report(
         editor.commit((list) =>
-          loopEdgeRef.current
+          resizePrimary
             ? resizeWithLoop(list, id, commit.duration)
             : setTimeSpan(list, id, { duration: commit.duration })
         )
       );
     }
-    loopEdgeRef.current = false;
   }
 
   function cancel() {
     laneRectsRef.current = null;
+    loopEdgeRef.current = false;
+    setResizingPrimaryLength(false);
     setDrag(dragCancel());
     setMoveExtra(null);
   }
@@ -943,10 +945,7 @@ function ArrangerBody() {
     if (rowDrag) {
       // The lane's bottom edge follows the pointer: the change is shared by its sub-lanes.
       const nextRem = rowDrag.startRem + (event.clientY - rowDrag.startY) / rem / rowDrag.count;
-      setRowDrag({
-        ...rowDrag,
-        rem: Math.min(ROW_HEIGHT_MAX_REM, Math.max(ROW_HEIGHT_MIN_REM, nextRem)),
-      });
+      setRowDrag({ ...rowDrag, rem: Math.max(ROW_HEIGHT_MIN_REM, nextRem) });
     }
   }
 
@@ -1328,6 +1327,7 @@ function ArrangerBody() {
                 aria-label={`Block ${object.name}`}
                 aria-pressed={selected}
                 data-colored={lane.color ? 'true' : undefined}
+                data-touch-right={rightTouched.has(object.id) ? 'true' : undefined}
                 data-muted={object.muted}
                 data-info="Drag to move, also to another track. Drag an edge to change the length. Hold Shift to turn snapping off."
                 style={{
@@ -1344,6 +1344,7 @@ function ArrangerBody() {
                 onPointerMove={move}
                 onPointerUp={end}
                 onPointerCancel={cancel}
+                onLostPointerCapture={cancel}
                 onClick={(event) => {
                   if (tool === 'pointer' || playStart.onBlockClick(event, object.id)) {
                     updateSession(selectWithTab(object.id, 'object'));
@@ -1401,6 +1402,7 @@ function ArrangerBody() {
                   path={path}
                   drag={drag}
                   live={live}
+                  resizingPrimaryLength={resizingPrimaryLength}
                 />
                 {sharersOfSelected.has(object.id) && (
                   <span
@@ -1418,10 +1420,8 @@ function ArrangerBody() {
                       data-testid="arranger-child-tick"
                       data-info={`Child starts here: ${tick.childName}`}
                       title={`Child starts here: ${tick.childName}`}
-                      // The block's 1 px border puts its absolute children 1 px right of the
-                      // block's outer left edge: pull the tick back so its line sits on the
-                      // child's first pixel column, where the dashed line also lands.
-                      style={{ left: tick.x - clipOffset - 1 }}
+                      // `.block` has no outer left border, so the tick aligns directly on the child's first pixel column.
+                      style={{ left: tick.x - clipOffset }}
                     />
                   ))}
                 {!leftTouched.has(object.id) && (
@@ -1446,8 +1446,7 @@ function ArrangerBody() {
                     data-info={edgeInfo}
                     onPointerDown={(event) => {
                       event.stopPropagation();
-                      loopEdgeRef.current = isLoopZone(event);
-                      begin(event, object.id, item, 'resize');
+                      begin(event, object.id, item, 'resize', isLoopZone(event));
                     }}
                   >
                     {loopPrimaryOf(byId, object.id) && (

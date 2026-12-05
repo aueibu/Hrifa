@@ -96,6 +96,15 @@ describe('M11 row 7: a plain click on empty lane space moves the play start', ()
     expect(startOf()).toBe(7);
   });
 
+  it('clicking empty lane space deselects the active object in Pointer mode', async () => {
+    await renderArranger();
+    fireEvent.pointerDown(block('A'), { button: 0, clientX: 100, clientY: 20, pointerId: 1 });
+    fireEvent.pointerUp(block('A'), { button: 0, clientX: 100, clientY: 20, pointerId: 1 });
+    await waitFor(() => expect(block('A')).toHaveAttribute('aria-pressed', 'true'));
+    laneClick(cellOf('te'), 2);
+    await waitFor(() => expect(block('A')).toHaveAttribute('aria-pressed', 'false'));
+  });
+
   it('a double-click on empty lane still creates a clip', async () => {
     await renderArranger();
     expect(within(laneRow('te')).queryAllByRole('button', { name: /^Block / })).toHaveLength(0);

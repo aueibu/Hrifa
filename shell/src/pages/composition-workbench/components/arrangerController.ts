@@ -11,9 +11,10 @@ import type { ArrangerLane } from '../scene/arrangerLanes';
 import {
   PREVIEW_HEIGHT,
   groupEventsByObject,
-  previewRects,
-  rectsToPath,
+  previewSegments,
+  segmentsToLayers,
   toPreviewNotes,
+  type PreviewPathLayer,
 } from '../scene/arrangerPreview';
 import { relationLinks, type RelationLink } from '../scene/arrangerRelations';
 import {
@@ -116,12 +117,12 @@ export function buildPlacedObjects(
   return out;
 }
 
-/** Build zoomed-invariant SVG paths for each placed object's note preview. */
+/** Build zoomed-invariant velocity-layered SVG paths for each placed object's note preview. */
 export function buildPreviewPaths(
   placed: ReadonlyMap<string, PlacedRowObject>,
   previewEvaluation: { plan: { events: readonly MusicalPerformanceEvent[] } } | null
-): Map<string, string> {
-  const out = new Map<string, string>();
+): Map<string, readonly PreviewPathLayer[]> {
+  const out = new Map<string, readonly PreviewPathLayer[]>();
   if (!previewEvaluation) {
     return out;
   }
@@ -132,11 +133,11 @@ export function buildPreviewPaths(
       continue;
     }
     const notes = toPreviewNotes(events, rationalToNumber(item.world));
-    const path = rectsToPath(
-      previewRects(notes, rationalToNumber(item.duration), PREVIEW_PX_PER_QUARTER)
+    const layers = segmentsToLayers(
+      previewSegments(notes, rationalToNumber(item.duration), PREVIEW_PX_PER_QUARTER)
     );
-    if (path !== '') {
-      out.set(item.key, path);
+    if (layers.length > 0) {
+      out.set(item.key, layers);
     }
   }
   return out;
@@ -147,9 +148,9 @@ export const selectPlanQuarters = (
   evaluation: { plan: { duration: { quarterNotes: Rational } } } | null
 ) => (evaluation ? rationalToNumber(evaluation.plan.duration.quarterNotes) : 0);
 
-/** What the lanes draw of the muted-included evaluation: each clip's note path and cycle length. */
+/** What the lanes draw of the muted-included evaluation: each clip's note path layers and cycle length. */
 export interface PreviewSlice {
-  paths: Map<string, string>;
+  paths: Map<string, readonly PreviewPathLayer[]>;
   cycles: Map<string, number | null | undefined>;
 }
 
@@ -175,9 +176,31 @@ function sameMap<V>(a: ReadonlyMap<string, V>, b: ReadonlyMap<string, V>): boole
   return a.size === b.size && [...a].every(([key, value]) => b.get(key) === value);
 }
 
-/** Equal while every path and cycle length is: a tempo change builds a new evaluation with the same ones. */
+function sameLayers(
+  a: readonly PreviewPathLayer[] | undefined,
+  b: readonly PreviewPathLayer[] | undefined
+): boolean {
+  if (a === b) {
+    return true;
+  }
+  if (!a || !b || a.length !== b.length) {
+    return false;
+  }
+  for (let idx = 0; idx < a.length; idx += 1) {
+    if (a[idx].d !== b[idx].d || a[idx].opacity !== b[idx].opacity) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Equal while every path layer and cycle length is: a tempo change builds a new evaluation with the same ones. */
 export function samePreviewSlice(a: PreviewSlice, b: PreviewSlice): boolean {
-  return sameMap(a.paths, b.paths) && sameMap(a.cycles, b.cycles);
+  return (
+    a.paths.size === b.paths.size &&
+    [...a.paths].every(([key, value]) => sameLayers(value, b.paths.get(key))) &&
+    sameMap(a.cycles, b.cycles)
+  );
 }
 
 export const PREVIEW_SVG_HEIGHT = PREVIEW_HEIGHT;

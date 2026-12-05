@@ -42,6 +42,24 @@ export const toolCursors = {
   ),
   // An I-beam with end ticks (a span), the hotspot at its middle.
   time: cursor('<path d="M9 4h6M9 20h6M12 4v16"/><path d="M4 9v6M20 9v6"/>', 12, 12, 'text'),
+  // Clip/data length extend (E2): bold unified horizontal double arrow, hotspot at center.
+  extend: cursor(
+    '<path d="M2.2 12L8.4 7.2v3.1h7.2V7.2L21.8 12l-6.2 4.8v-3.1H8.4v3.1z"/>',
+    12,
+    12,
+    'ew-resize'
+  ),
+  // Clip loop repeat (refined L3): double arrow above a seamless open oval track whose bottom arrow points left.
+  loop: cursor(
+    '<path d="M2.6 6.1L7.8 2.5v2.3h8.4V2.5l5.2 3.6-5.2 3.6V7.4H7.8v2.3z"/>' +
+      '<path d="M5.4 16A3.1 3.1 0 0 1 8.5 12.9h7a3.1 3.1 0 0 1 0 6.2H11.4" fill="none" stroke="black" stroke-width="4.4" stroke-linecap="round"/>' +
+      '<path d="M12.0 15.8L6.6 19.1l5.4 3.3z" fill="black" stroke="black" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M5.4 16A3.1 3.1 0 0 1 8.5 12.9h7a3.1 3.1 0 0 1 0 6.2H11.4" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="M12.0 15.8L6.6 19.1l5.4 3.3z" fill="white" stroke="none"/>',
+    12,
+    12,
+    'ew-resize'
+  ),
 };
 
 /** The custom properties to set on the element the cursor stylesheet rules are scoped to. */

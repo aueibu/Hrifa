@@ -55,9 +55,9 @@
 }
 
 .tool[data-active] {
-  background: var(--chrome);
-  border-color: var(--control-border);
-  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, var(--chrome));
+  border-color: var(--accent-border);
+  color: var(--accent-line);
 }
 
 .action {
