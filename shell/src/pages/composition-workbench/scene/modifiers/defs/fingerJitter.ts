@@ -1,4 +1,11 @@
-import { fingerJitterNotes, type JitterTiming, type JitterUnit } from '../../../notePerformOps';
+import {
+  HUMANIZE_CONTROLS,
+  HUMANIZE_LABEL,
+  HUMANIZE_MODIFIER_DEFAULTS,
+  fingerJitterNotes,
+  type JitterTiming,
+  type JitterUnit,
+} from '../../../notePerformOps';
 import { isNoteItem } from '../../../notesEdits';
 import type { ModifierDef, ModifierRunResult } from '../registry';
 import { appendProvenance } from './noteHelpers';
@@ -48,82 +55,12 @@ function validateFingerJitterParams(params: Record<string, unknown>): string | n
 
 export const fingerJitterModifier: ModifierDef = {
   id: FINGER_JITTER_ID,
-  label: 'Finger Jitter',
+  label: HUMANIZE_LABEL,
   input: 'notes',
   output: 'notes',
   refSlots: [],
-  controls: [
-    {
-      key: 'unit',
-      label: 'Unit',
-      kind: 'choice',
-      options: [
-        { value: 'beats', label: 'Beats' },
-        { value: 'ms', label: 'Milliseconds' },
-      ],
-      help: 'Measure timing jitter in quarter-note beats or milliseconds (at 120 BPM reference).',
-    },
-    {
-      key: 'spreadBeats',
-      label: 'Spread (Q)',
-      kind: 'number',
-      step: 0.01,
-      min: 0,
-      max: 0.5,
-      suffix: ' Q',
-      showWhen: { key: 'unit', equals: 'beats' },
-      help: 'Maximum onset offset in quarter notes.',
-    },
-    {
-      key: 'spreadMs',
-      label: 'Spread (ms)',
-      kind: 'number',
-      step: 1,
-      min: 0,
-      max: 150,
-      suffix: ' ms',
-      showWhen: { key: 'unit', equals: 'ms' },
-      help: 'Maximum onset offset in milliseconds.',
-    },
-    {
-      key: 'timing',
-      label: 'Timing',
-      kind: 'choice',
-      options: [
-        { value: 'centered', label: 'Centered' },
-        { value: 'early', label: 'Early' },
-        { value: 'late', label: 'Late' },
-      ],
-      help: 'Offset notes symmetrically around the beat, strictly early, or strictly late.',
-    },
-    {
-      key: 'velocityPct',
-      label: 'Velocity',
-      kind: 'number',
-      step: 1,
-      min: 0,
-      max: 50,
-      suffix: '%',
-      help: 'Symmetric percentage jitter applied around each note velocity.',
-    },
-    {
-      key: 'seed',
-      label: 'Seed',
-      kind: 'number',
-      step: 1,
-      min: 1,
-      max: 999,
-      help: 'Deterministic seed so the same pattern produces identical humanization.',
-    },
-  ],
-  defaults: () => ({
-    unit: 'beats',
-    spreadBeats: 0,
-    spreadMs: 0,
-    timing: 'centered',
-    velocityPct: 0,
-    seed: 1,
-  }),
+  controls: HUMANIZE_CONTROLS,
+  defaults: () => ({ ...HUMANIZE_MODIFIER_DEFAULTS }),
   validateParams: validateFingerJitterParams,
   run: (input, params, _refs, context): ModifierRunResult => {
     if (input.kind !== 'events' || input.domain !== 'note') {

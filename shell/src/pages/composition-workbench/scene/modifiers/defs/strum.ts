@@ -1,4 +1,10 @@
-import { strumNotes, type StrumDirection } from '../../../notePerformOps';
+import {
+  STRUM_CONTROLS,
+  STRUM_LABEL,
+  STRUM_MODIFIER_DEFAULTS,
+  strumNotes,
+  type StrumDirection,
+} from '../../../notePerformOps';
 import { isNoteItem } from '../../../notesEdits';
 import type { ModifierDef, ModifierRunResult } from '../registry';
 import { appendProvenance } from './noteHelpers';
@@ -26,54 +32,12 @@ function validateStrumParams(params: Record<string, unknown>): string | null {
 
 export const strumModifier: ModifierDef = {
   id: STRUM_ID,
-  label: 'Strum',
+  label: STRUM_LABEL,
   input: 'notes',
   output: 'notes',
   refSlots: [],
-  controls: [
-    {
-      key: 'direction',
-      label: 'Direction',
-      kind: 'choice',
-      options: [
-        { value: 'up', label: 'Up' },
-        { value: 'down', label: 'Down' },
-        { value: 'alternate', label: 'Alternate' },
-      ],
-      help: 'Order voices from low to high, high to low, or alternate across consecutive chords.',
-    },
-    {
-      key: 'span',
-      label: 'Span',
-      kind: 'number',
-      step: 0.05,
-      min: -2,
-      max: 2,
-      suffix: ' Q',
-      help: 'Roll span across each chord in quarter notes; negative values roll before the beat.',
-    },
-    {
-      key: 'skew',
-      label: 'Skew',
-      kind: 'number',
-      step: 0.1,
-      min: -1,
-      max: 1,
-      help: 'Curve the strum timing from -1 to 1 (0 spreads voices linearly).',
-    },
-    {
-      key: 'preserveEnd',
-      label: 'Preserve end',
-      kind: 'toggle',
-      help: 'Keep each voice ending at its original release time instead of shifting the end.',
-    },
-  ],
-  defaults: () => ({
-    direction: 'up',
-    span: 0,
-    skew: 0,
-    preserveEnd: true,
-  }),
+  controls: STRUM_CONTROLS,
+  defaults: () => ({ ...STRUM_MODIFIER_DEFAULTS }),
   validateParams: validateStrumParams,
   run: (input, params, _refs, context): ModifierRunResult => {
     if (input.kind !== 'events' || input.domain !== 'note') {

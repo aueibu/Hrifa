@@ -1,13 +1,13 @@
-import { Row, ScrubNumber, Select, Switch } from '../../../ui';
-import type { ModifierControl } from '../scene/modifiers';
+import { Button, Row, ScrubNumber, Select, Switch } from '../../../ui';
+import { rollSeedInRange, type ModifierControl } from '../scene/modifiers';
 import { CommitField } from './PropertiesShared';
 import classes from './ScenePanels.module.css';
 
 export interface ModifierControlFieldProps {
   control: ModifierControl;
   modifierLabel: string;
-  objectId: string;
-  modifierId: string;
+  objectId?: string;
+  modifierId?: string;
   params: Record<string, unknown>;
   defaults: Record<string, unknown>;
   deskReason: string | null;
@@ -64,21 +64,41 @@ export function ModifierControlField({
   if (control.kind === 'number') {
     const fallback = Number(defaults[control.key]);
     const numeric = effectiveControlValue(control, params, defaults) as number;
+    const range: [number, number] | undefined =
+      control.min !== undefined && control.max !== undefined
+        ? [control.min, control.max]
+        : undefined;
+    const coalesceKey =
+      objectId !== undefined && modifierId !== undefined
+        ? `${objectId}:mod:${modifierId}:${control.key}`
+        : undefined;
     return (
       <Row name={control.label}>
         <div className={classes.grow} data-info={info}>
           <ScrubNumber
             aria-label={ariaLabel}
             value={numeric}
+            range={range}
             step={control.step}
             defaultValue={fallback}
             suffix={control.suffix}
             disabled={disabled}
-            onChange={(value) =>
-              setParam(control.key, value, `${objectId}:mod:${modifierId}:${control.key}`)
-            }
+            onChange={(value) => setParam(control.key, value, coalesceKey)}
           />
         </div>
+        {control.reroll && (
+          <Button
+            size="compact-xs"
+            variant="default"
+            disabled={disabled}
+            data-info={deskReason ?? 'Roll a new random seed.'}
+            onClick={() =>
+              setParam(control.key, rollSeedInRange(control.min ?? 1, control.max ?? 999, numeric))
+            }
+          >
+            Re-roll
+          </Button>
+        )}
       </Row>
     );
   }

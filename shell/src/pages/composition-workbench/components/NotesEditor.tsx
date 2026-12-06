@@ -129,10 +129,12 @@ import {
 } from './notesEditorController';
 import { NotesEditorHeader } from './NotesEditorHeader';
 import { RadialRatioMenu } from './RadialRatioMenu';
+import { SelectionQuickBar } from './SelectionQuickBar';
 import { useModifierRollOverlay } from './useModifierRollOverlay';
 import { useNotesEditorKeyboard } from './useNotesEditorKeyboard';
 import { useNotesLoopBand } from './useNotesLoopBand';
 import { useRadialRatioSession } from './useRadialRatioSession';
+import { useSelectionQuickBar } from './useSelectionQuickBar';
 import classes from './NotesEditor.module.css';
 
 export { gridSourceFor, NOTE_EDITOR_ID, NOTE_EDITOR_TIME_ZOOM, noteAtCell };
@@ -737,6 +739,13 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
     }));
     return { base, committed: result.dataBlock.payload.packet, selection: nextSelection };
   }
+  const quickBar = useSelectionQuickBar({
+    packet,
+    selectedIds: selection.ids,
+    disabled: isRhythmMode || modOverlay.readOnlyOutput || refusal !== null,
+    toRollNotes,
+    onCommit: commit,
+  });
 
   function enrichRhythmInput(note: PianoRollNewNote): NewNoteInput {
     if (!rhythm) {
@@ -1233,7 +1242,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
     <div
       ref={rollAreaRef}
       className={classes.rollArea}
-      style={modOverlay.rollStyle}
+      style={quickBar.rollStyle ?? modOverlay.rollStyle}
       role="presentation"
       onFocusCapture={onRollFocusCapture}
       onBlurCapture={onRollBlurCapture}
@@ -1346,10 +1355,12 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
         }
         reveal={reveal}
         ghostNotes={
-          radialPreview?.ghosts ?? chordGhosts ?? selectionGhosts ?? modOverlay.ghostNotes
+          quickBar.activeOp !== null
+            ? quickBar.ghostNotes
+            : (radialPreview?.ghosts ?? chordGhosts ?? selectionGhosts ?? modOverlay.ghostNotes)
         }
-        trails={modOverlay.trails}
-        trailSweeps={modOverlay.trailSweeps}
+        trails={quickBar.activeOp !== null ? quickBar.trails : modOverlay.trails}
+        trailSweeps={quickBar.activeOp !== null ? quickBar.trailSweeps : modOverlay.trailSweeps}
         trailOptions={modOverlay.trailOptions}
         onAnchorHover={session.hoverFromRoll}
         onAnchorClick={(anchor) => {
@@ -1481,6 +1492,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
           onClose={clearRadialSession}
         />
       )}
+      {quickBar.visible && <SelectionQuickBar quickBar={quickBar} />}
     </div>
   );
   return (

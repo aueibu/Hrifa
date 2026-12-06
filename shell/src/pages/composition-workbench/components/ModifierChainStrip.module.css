@@ -107,10 +107,29 @@
   display: flex;
   flex-direction: column;
   max-width: calc(100% - 12px);
+  opacity: 0.34;
   overflow: visible;
   position: absolute;
+  transition: opacity 160ms ease;
   width: 17.5rem;
   z-index: 30;
+}
+
+.popover::after {
+  bottom: -8px;
+  content: '';
+  height: 8px;
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+.strip:hover .popover,
+.popover:hover,
+.popover:has(input:not([readonly]):focus),
+.popover:has([role='combobox'][aria-expanded='true']),
+.popover:has(button[aria-expanded='true']) {
+  opacity: 1;
 }
 
 .popoverHead {

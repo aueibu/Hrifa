@@ -997,7 +997,7 @@ describe('velocity editing in the Notes editor', () => {
     const c = screen.getByTitle(/^C4 · 0\.000 qn/);
     const e = screen.getByTitle(/^E4 · 2\.000 qn/);
     expect(c).toHaveAttribute('data-colored');
-    expect(c.style.getPropertyValue('--note-color')).toMatch(/^var\(--mark-/);
+    expect(c.style.getPropertyValue('--note-color')).toMatch(/^var\(--roll-degree-/);
     expect(c.style.getPropertyValue('--note-color')).not.toBe(
       e.style.getPropertyValue('--note-color')
     );
@@ -1105,12 +1105,14 @@ describe('the note editor as one panel', () => {
     // 64 px per quarter: press on C4, then sweep to E4.
     fireEvent.pointerDown(roll, { clientX: 430, clientY: rowY(60), pointerId: 1 });
     const c4 = preview()[0].style.getPropertyValue('--note-color');
-    expect(c4).toMatch(/^var\(--mark-/);
+    expect(c4).toMatch(/^var\(--roll-degree-/);
     expect(preview()[0]).toHaveAttribute('data-velocity-fill');
     fireEvent.pointerMove(roll, { clientX: 500, clientY: rowY(64), pointerId: 1 });
     const colors = preview().map((element) => element.style.getPropertyValue('--note-color'));
     expect(colors).toContain(c4);
-    expect(colors.some((color) => color !== c4 && color.startsWith('var(--mark-'))).toBe(true);
+    expect(colors.some((color) => color !== c4 && color.startsWith('var(--roll-degree-'))).toBe(
+      true
+    );
     fireEvent.pointerCancel(roll, { pointerId: 1 });
 
     // A move ghost takes the new pitch's color; the original note keeps its own.
@@ -1122,7 +1124,7 @@ describe('the note editor as one panel', () => {
     const ghost = document.querySelector('[data-ghost]') as HTMLElement;
     const ghostColor = ghost.style.getPropertyValue('--ghost-fill');
     expect(ghostColor).not.toContain(own);
-    expect(ghostColor).toContain('var(--mark-');
+    expect(ghostColor).toContain('var(--roll-degree-');
     fireEvent.pointerCancel(roll, { pointerId: 1 });
   });
 
@@ -1654,7 +1656,7 @@ describe('moving the content of a time selection', () => {
     act(() => tool('Pointer').click());
     fireEvent.pointerDown(roll, { clientX: 200, clientY: 5, pointerId: 3 });
     fireEvent.pointerMove(roll, { clientX: 264, clientY: 5, pointerId: 3 });
-    expect(ghost('w')!.style.getPropertyValue('--ghost-fill')).toContain('var(--mark-');
+    expect(ghost('w')!.style.getPropertyValue('--ghost-fill')).toContain('var(--roll-degree-');
     fireEvent.pointerUp(roll, { clientX: 264, clientY: 5, pointerId: 3 });
     expect(ids()).toHaveLength(3);
     expect(onsetOf(ids()[1])).toEqual({ numerator: 4, denominator: 1 });

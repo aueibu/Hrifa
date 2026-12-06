@@ -1,7 +1,10 @@
 import { registerBuiltinModifiers } from './builtins';
 
 /** Registers the built-in modifiers once, when this module is first imported. */
-registerBuiltinModifiers();
+const unregisterBuiltins = registerBuiltinModifiers();
+if (import.meta.hot) {
+  import.meta.hot.dispose(unregisterBuiltins);
+}
 
 export {
   FINGER_JITTER_ID,
@@ -16,7 +19,13 @@ export {
   STRUM_ID,
   TRANSPOSE_ID,
 } from './builtins';
-export { getModifierDef, modifierDefs, registerModifier } from './registry';
+export {
+  getModifierDef,
+  modifierDefs,
+  registerModifier,
+  rollSeedInRange,
+  withFreshSeeds,
+} from './registry';
 export type {
   ModifierControl,
   ModifierControlBase,

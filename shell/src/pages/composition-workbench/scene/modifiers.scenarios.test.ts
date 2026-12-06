@@ -124,7 +124,7 @@ describe('the registry', () => {
       [ROTATE_ID, 'Rotate', 'notes', 'notes'],
       [REVERSE_ID, 'Reverse', 'notes', 'notes'],
       [STRUM_ID, 'Strum', 'notes', 'notes'],
-      [FINGER_JITTER_ID, 'Finger Jitter', 'notes', 'notes'],
+      [FINGER_JITTER_ID, 'Humanize', 'notes', 'notes'],
     ]);
     expect(getModifierDef(MELODICIZE_ID)?.refSlots).toEqual([
       { slot: 'pitches', label: 'Pitch set', accepts: ['pitch-set', 'pitch-classes'] },
@@ -527,6 +527,13 @@ describe('the modifier ops', () => {
       ok: false,
       error: 'That modifier does not exist.',
     });
+    // Seeded modifiers (reroll: true) receive a fresh random seed in [1, 999] on add.
+    const h = ok(addModifier(start(), e, 'o', FINGER_JITTER_ID));
+    const seed = objectOf(h.blocks).modifiers[0].params.seed as number;
+    expect(Number.isSafeInteger(seed)).toBe(true);
+    expect(seed).toBeGreaterThanOrEqual(1);
+    expect(seed).toBeLessThanOrEqual(999);
+    expect(seed).not.toBe(1);
   });
 
   it('move, mute and remove', () => {

@@ -49,6 +49,8 @@ export type ModifierControl =
       min?: number;
       max?: number;
       suffix?: string;
+      /** Shows a Re-roll action beside the number control and rolls a fresh seed on open/add. */
+      reroll?: boolean;
     })
   | (ModifierControlBase & {
       kind: 'choice';
@@ -99,4 +101,42 @@ export function modifierDefs(): readonly ModifierDef[] {
 
 export function getModifierDef(id: string): ModifierDef | undefined {
   return defs.get(id);
+}
+
+/** Rolls a random integer in `[min, max]`, avoiding `exclude` when the range has 2+ integers. */
+export function rollSeedInRange(min: number, max: number, exclude?: number): number {
+  const lo = Math.ceil(min);
+  const hi = Math.floor(max);
+  if (hi <= lo) {
+    return lo;
+  }
+  const span = hi - lo + 1;
+  if (exclude !== undefined && Number.isSafeInteger(exclude) && exclude >= lo && exclude <= hi) {
+    const candidate = lo + Math.floor(Math.random() * (span - 1));
+    return candidate >= exclude ? candidate + 1 : candidate;
+  }
+  return lo + Math.floor(Math.random() * span);
+}
+
+/** Returns a shallow copy of `base` with every `reroll: true` numeric control rolled to a fresh seed. */
+export function withFreshSeeds<T extends Record<string, unknown>>(
+  controls: readonly ModifierControl[],
+  base: T,
+  previous?: Record<string, unknown>
+): T {
+  let next: Record<string, unknown> | null = null;
+  for (const control of controls) {
+    if (control.kind !== 'number' || !control.reroll) {
+      continue;
+    }
+    const min = control.min ?? 1;
+    const max = control.max ?? 999;
+    const prevRaw = previous ? previous[control.key] : base[control.key];
+    const exclude = typeof prevRaw === 'number' ? prevRaw : undefined;
+    if (!next) {
+      next = { ...base };
+    }
+    next[control.key] = rollSeedInRange(min, max, exclude);
+  }
+  return (next ?? base) as T;
 }

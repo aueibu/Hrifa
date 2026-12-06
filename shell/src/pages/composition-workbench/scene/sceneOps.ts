@@ -29,7 +29,7 @@ import {
   subtractRational,
   type Rational,
 } from '../musicalTime';
-import { getModifierDef, runModifierStack } from './modifiers';
+import { getModifierDef, runModifierStack, withFreshSeeds } from './modifiers';
 import {
   OBJECT_TYPE_ID,
   TRACK_TYPE_ID,
@@ -900,7 +900,7 @@ export function addModifier(
     id,
     type,
     mute: false,
-    params: def.defaults(),
+    params: withFreshSeeds(def.controls, def.defaults()),
     refs: Object.fromEntries(def.refSlots.map((slot) => [slot.slot, null])),
   };
   const result = editObject(blocks, objectId, (object) => ({

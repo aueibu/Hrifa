@@ -22,7 +22,7 @@ Modifiers transform an object's primary data-block non-destructively in the Comp
 | **Rotate** | `rotate` | `Notes -> Notes` | [rotate.md](./rotate.md) |
 | **Reverse** | `reverse` | `Notes -> Notes` | [reverse.md](./reverse.md) |
 | **Strum** | `strum` | `Notes -> Notes` | [strum.md](./strum.md) |
-| **Finger Jitter** | `finger-jitter` | `Notes -> Notes` | [finger-jitter.md](./finger-jitter.md) |
+| **Humanize** | `finger-jitter` | `Notes -> Notes` | [finger-jitter.md](./finger-jitter.md) |
 
 ## Adding a Modifier
 

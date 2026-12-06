@@ -3,6 +3,7 @@ import type { NoteEventValue } from './melodicization';
 import type { DataItem, DataPacket } from './model';
 import { rationalFromNumber, rationalToNumber, type Rational } from './musicalTime';
 import { isNoteItem, noteLabel, type NoteItem } from './notesEdits';
+import type { ModifierControl } from './scene/modifiers/registry';
 
 /** Minimum note duration enforced when preserving note ends (1/32 of a quarter note). */
 export const MIN_NOTE_QUARTERS = 1 / 32;
@@ -21,6 +22,172 @@ export type StrumDirection = 'up' | 'down' | 'alternate';
 export type StrumScope = 'chords' | 'group';
 export type JitterUnit = 'beats' | 'ms';
 export type JitterTiming = 'centered' | 'early' | 'late';
+
+/** Canonical user-facing labels shared by the modifier registry and the Selection Quick-Bar. */
+export const STRUM_LABEL = 'Strum';
+export const HUMANIZE_LABEL = 'Humanize';
+
+export const STRUM_DIRECTION_OPTIONS: ReadonlyArray<{ value: StrumDirection; label: string }> = [
+  { value: 'up', label: 'Up' },
+  { value: 'down', label: 'Down' },
+  { value: 'alternate', label: 'Alternate' },
+];
+
+export const STRUM_SCOPE_OPTIONS: ReadonlyArray<{ value: StrumScope; label: string }> = [
+  { value: 'chords', label: 'Each chord' },
+  { value: 'group', label: 'Whole selection' },
+];
+
+export const JITTER_UNIT_OPTIONS: ReadonlyArray<{ value: JitterUnit; label: string }> = [
+  { value: 'beats', label: 'Beats' },
+  { value: 'ms', label: 'Milliseconds' },
+];
+
+export const JITTER_TIMING_OPTIONS: ReadonlyArray<{ value: JitterTiming; label: string }> = [
+  { value: 'centered', label: 'Centered' },
+  { value: 'early', label: 'Early' },
+  { value: 'late', label: 'Late' },
+];
+
+/** Canonical Strum parameter controls shared by the Strum modifier and Selection Quick-Bar. */
+export const STRUM_CONTROLS: readonly ModifierControl[] = [
+  {
+    key: 'direction',
+    label: 'Direction',
+    kind: 'choice',
+    options: STRUM_DIRECTION_OPTIONS,
+    help: 'Order voices from low to high, high to low, or alternate across consecutive chords.',
+  },
+  {
+    key: 'span',
+    label: 'Span',
+    kind: 'number',
+    step: 0.05,
+    min: -2,
+    max: 2,
+    suffix: ' Q',
+    help: 'Roll span across each chord in quarter notes; negative values roll before the beat.',
+  },
+  {
+    key: 'skew',
+    label: 'Skew',
+    kind: 'number',
+    step: 0.1,
+    min: -1,
+    max: 1,
+    help: 'Curve the strum timing from -1 to 1 (0 spreads voices linearly).',
+  },
+  {
+    key: 'preserveEnd',
+    label: 'Preserve end',
+    kind: 'toggle',
+    help: 'Keep each voice ending at its original release time instead of shifting the end.',
+  },
+];
+
+/** Selection-only scope control inserted into the Strum Quick-Bar schema. */
+export const STRUM_SCOPE_CONTROL: ModifierControl = {
+  key: 'scope',
+  label: 'Scope',
+  kind: 'choice',
+  options: STRUM_SCOPE_OPTIONS,
+  help: 'Strum each chord separately or sweep across the entire selection as one gesture.',
+};
+
+export const STRUM_QUICK_CONTROLS: readonly ModifierControl[] = [
+  STRUM_CONTROLS[0],
+  STRUM_SCOPE_CONTROL,
+  ...STRUM_CONTROLS.slice(1),
+];
+
+/** Canonical Humanize parameter controls shared by the Humanize modifier and Selection Quick-Bar. */
+export const HUMANIZE_CONTROLS: readonly ModifierControl[] = [
+  {
+    key: 'unit',
+    label: 'Unit',
+    kind: 'choice',
+    options: JITTER_UNIT_OPTIONS,
+    help: 'Measure timing jitter in quarter-note beats or milliseconds.',
+  },
+  {
+    key: 'spreadBeats',
+    label: 'Spread (Q)',
+    kind: 'number',
+    step: 0.01,
+    min: 0,
+    max: 0.5,
+    suffix: ' Q',
+    showWhen: { key: 'unit', equals: 'beats' },
+    help: 'Maximum onset offset in quarter notes.',
+  },
+  {
+    key: 'spreadMs',
+    label: 'Spread (ms)',
+    kind: 'number',
+    step: 1,
+    min: 0,
+    max: 150,
+    suffix: ' ms',
+    showWhen: { key: 'unit', equals: 'ms' },
+    help: 'Maximum onset offset in milliseconds.',
+  },
+  {
+    key: 'timing',
+    label: 'Timing',
+    kind: 'choice',
+    options: JITTER_TIMING_OPTIONS,
+    help: 'Offset notes symmetrically around the beat, strictly early, or strictly late.',
+  },
+  {
+    key: 'velocityPct',
+    label: 'Velocity',
+    kind: 'number',
+    step: 1,
+    min: 0,
+    max: 50,
+    suffix: '%',
+    help: 'Symmetric percentage jitter applied around each note velocity.',
+  },
+  {
+    key: 'seed',
+    label: 'Seed',
+    kind: 'number',
+    step: 1,
+    min: 1,
+    max: 999,
+    reroll: true,
+    help: 'Deterministic seed so the same pattern produces identical humanization.',
+  },
+];
+
+export const STRUM_MODIFIER_DEFAULTS = {
+  direction: 'up' as StrumDirection,
+  span: 0,
+  skew: 0,
+  preserveEnd: true,
+};
+
+export const HUMANIZE_MODIFIER_DEFAULTS = {
+  unit: 'beats' as JitterUnit,
+  spreadBeats: 0,
+  spreadMs: 0,
+  timing: 'centered' as JitterTiming,
+  velocityPct: 0,
+  seed: 1,
+};
+
+export const STRUM_QUICK_DEFAULTS = {
+  ...STRUM_MODIFIER_DEFAULTS,
+  scope: 'chords' as StrumScope,
+  span: 0.125,
+};
+
+export const HUMANIZE_QUICK_DEFAULTS = {
+  ...HUMANIZE_MODIFIER_DEFAULTS,
+  spreadBeats: 0.03,
+  spreadMs: 12,
+  velocityPct: 12,
+};
 
 export interface StrumOptions {
   direction: StrumDirection;

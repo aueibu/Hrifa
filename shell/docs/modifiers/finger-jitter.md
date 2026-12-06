@@ -1,4 +1,4 @@
-# Finger Jitter
+# Humanize
 
 **ID:** `finger-jitter` · **Flow:** `notes -> notes` (`Notes` -> `Notes`)
 

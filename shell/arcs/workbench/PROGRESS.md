@@ -2,8 +2,8 @@
 
 ## Status
 - Arc: workbench — Visual Modifiers & Live Roll Popovers (`arcs/workbench`)
-- Current milestone: M3 + `W-169` color pass done; next: M4 (Contextual Selection Quick-Bar)
-- State: committing `W-169`, ready for M4
+- Current milestone: M4 done (Carbon reviewed & all 7 findings fixed); next: M5 (Shared PitchRing Promotion & Pitch Set Ring Popover)
+- State: M4 ready to commit, proceeding to M5
 
 ## C0 Context Scan (2026-12-04)
 - **Other arcs:** `foundation`, `stage`, `structure` closed; `pitch-output` paused; `interval-placement` at M3; `ratio-rhythm` at D1/M3; no active `harmonic-field-lab` arc.
@@ -18,13 +18,16 @@
 | M1 | done | 48/48 targeted + 15/15 `ModifierControlField` + `typecheck`/`oxfmt`/`oxlint` | `W-167`; `traceModifierStack`, `notePerformOps.ts`, `harmonicSolidify`/`strum`/`fingerJitter`; commit `467ee1b`; reviewed by: antigravity (Carbon PASS) |
 | M2 | done | 7/7 `ModifierChainStrip` + 2/2 guard + 116/116 `NotesEditor` + `typecheck`/`stylelint`/`oxfmt`/`oxlint` | Left-pinned `Add Modifier ▾`, anchored `ModifierPopover` with `<KitScope propertySplit>`; commit `5492491`; human approved; reviewed by: antigravity (Carbon PASS) |
 | M3 | done | 147/147 targeted + `typecheck`/`stylelint`/`oxfmt`/`oxlint`/`check:boundaries` | `W-168`; opt-in `PianoRollTrails` + chord sweeps, unified `Preview ▾` popover (`Off \| Focus \| All`), auto-dim, mid-stack `applyModifier` observing mute, `carryView` on Apply; commit `79a56da`; human approved; reviewed by: antigravity (Carbon findings fixed) |
-| W-169 | done | 194/194 theme/roll/velocity/arranger tests + `typecheck`/`stylelint`/`oxfmt`/`oxlint`/`check:boundaries` | Bitwig-vibrant decoupled color planes, WCAG-true `trackPaletteInk`, linked `VelocityLane` pitch-sorted stems, thin Arranger MIDI hairlines, airy Light Mode clips; human approved; reviewed by: antigravity (Carbon findings fixed) |
+| W-169 | done | 194/194 theme/roll/velocity/arranger tests + `typecheck`/`stylelint`/`oxfmt`/`oxlint`/`check:boundaries` | Bitwig-vibrant decoupled color planes, WCAG-true `trackPaletteInk`, linked `VelocityLane` pitch-sorted stems, thin Arranger MIDI hairlines, airy Light Mode clips; commit `ed21594`; human approved; reviewed by: antigravity (Carbon findings fixed) |
+| W-170 / W-171 | done | 126/126 palette/arranger/preview/seams tests + `typecheck`/`stylelint`/`oxfmt`/`oxlint`/`check:boundaries` | Studio Hardware Icon & Cursor Spec, dark clip lightness floor, 2px velocity-layered MIDI hairlines, unlimited track height, lower-ruler loop bar, topmost sticky headers, click-off deselect; commit `7247ac6`; human approved; reviewed by: antigravity (Carbon findings fixed) |
+| W-172 | done | 16/16 `arrangerEditOps` + 13/13 `ArrangerPanel.tools` + 61/61 existing Arranger suites | Arranger tools parity: non-destructive shared-data clip split, Pointer marquee & multi-clip drag, track-scoped Time Selection + Ctrl/Cmd+click track toggle, Knife split, 1px `data-touch-left` grid-aligned join; commit `8db5a64`; human approved; reviewed by: antigravity (Carbon 10 findings fixed) |
+| M4 | done | 12/12 `SelectionQuickBar` + 116/116 `NotesEditor` + 8/8 `ModifierChainStrip` + 49/49 `modifiers.scenarios` + 12/12 `notePerformOps` + 2/2 guard | Draggable contextual Selection Quick-Bar (`Strum...` / `Humanize...`) with live ghosts/sweeps/trails, auto-flip, single-undo Apply, unified single-source labels/options in `notePerformOps.ts`, HMR disposal on `scene/modifiers/index.ts`; human approved; reviewed by: antigravity (Carbon 7 findings fixed) |
 
 ## Shared touches (locks taken)
-- `src/theme/`, `src/components/PianoRoll/` (`W-169`, releasing right after commit).
+- None (next: M5 locks on `src/components/` and `src/pages/harmonic-field-lab/`).
 
 ## Open questions for human
 - None.
 
 ## Next action
-Commit `W-169`, release `src/theme/` and `src/components/PianoRoll/` locks, then start M4 (Contextual Selection Quick-Bar for one-shot live-preview `Strum...` and `Finger Jitter...`).
+Commit M4, take M5 locks on `src/components/` and `src/pages/harmonic-field-lab/`, promote `PitchRing` to `src/components/PitchRing/`, and build `PitchSetRingPopover.tsx`.
