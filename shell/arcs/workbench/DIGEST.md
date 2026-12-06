@@ -18,7 +18,7 @@ Overwritten by the orchestrator at each milestone end. Cap 100 lines. Locks: see
 - File-size cap (`GOVERNANCE-15`): non-test `.ts`/`.tsx` capped at `40 KiB` (or +1 KiB per commit if already over, e.g. `noteTransforms.ts` at 63 KiB — do not grow it; `audioGraph.ts` is ~39 KiB).
 - NO node work (`components/*Node.tsx` or node registries). Never edit `redrawGuard.page.test.tsx` tables.
 - Tests (`shell/CLAUDE.md` hard rule): run ONLY the named test file(s) in the brief via `corepack yarn vitest <file>` (never pass `audioGraph.ts`, `noteTransforms.ts`, or barrels to `check:fast` / `vitest related`). Check format/lint by named files (`oxfmt -c oxfmt.config.mjs --check <files>`, `oxlint -c oxlint.config.mjs <files>`) + `corepack yarn typecheck`. Never run `check:workbench` or `check:foundation` (`GOVERNANCE-14`).
-- Environment: `$env:PATH="C:\Users\apoor\tools\node-v24.18.1-win-x64;$env:PATH"` before any yarn/vitest run. LF line endings. Never run `oxfmt` in write mode or `--fix`. Never trigger audio playback without asking.
+- Environment: system Node 26 (`shell/.nvmrc`), never prefix commands with `$env:PATH` or `$env:VITEST_MAX_WORKERS`. LF line endings. Never run `oxfmt` in write mode or `--fix`. Never trigger audio playback without asking.
 - American spelling everywhere. Plain words in UI text.
 
 ## Key files

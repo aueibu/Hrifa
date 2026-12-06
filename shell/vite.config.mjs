@@ -1,4 +1,5 @@
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -65,6 +66,12 @@ const DOM_TESTS = [
   'src/pages/scale-explorer/useSoundfont.test.ts',
 ];
 
+const envWorkers = Number(process.env.VITEST_MAX_WORKERS);
+const defaultMaxWorkers =
+  Number.isInteger(envWorkers) && envWorkers > 0
+    ? envWorkers
+    : Math.min(6, Math.max(1, availableParallelism() - 1));
+
 export default defineConfig({
   base: '/Hrifa/',
   // Dev server only: lets a Cloudflare quick tunnel (`cloudflared tunnel --url http://localhost:5173`) reach it.
@@ -72,6 +79,9 @@ export default defineConfig({
   plugins: [react(), localSoundfonts()],
   test: {
     globals: true,
+    // Cap workers to physical cores (6 on this 12-thread machine) without needing $env:VITEST_MAX_WORKERS;
+    // still honors VITEST_MAX_WORKERS when explicitly set and stays conservative on smaller CI runners.
+    maxWorkers: defaultMaxWorkers,
     // Node 25+ ships an experimental global localStorage that shadows jsdom's.
     execArgv: ['--no-experimental-webstorage'],
     // Two projects: pure-logic `*.test.ts` run in plain Node (no jsdom, no setup file: about 3x faster),

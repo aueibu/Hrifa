@@ -91,12 +91,12 @@ fi
 
 # Redraw guard (M4d, human 2026-12-01: "I want a guarantee that this will be flagged"): a staged change
 # to the workbench, the shared store hooks, the dock or the PianoRoll runs the real-page redraw test.
-# Any panel redrawing outside its allowed set refuses the commit. Needs Node 24 (vitest breaks on 26).
+# Any panel redrawing outside its allowed set refuses the commit.
 if [ "$redraw_count" -gt 0 ] && [ "$in_merge" -eq 0 ]; then
   cd shell || exit 1
   if ! node .yarn/releases/yarn-4.18.0.cjs vitest src/pages/composition-workbench/redrawGuard.page.test.tsx > "$list.redraw" 2>&1; then
     tail -n 60 "$list.redraw" >&2
-    echo "pre-commit: refused, the redraw guard failed: a panel redraws for data it does not show (output above). Node 24 is required: $(node -v)." >&2
+    echo "pre-commit: refused, the redraw guard failed: a panel redraws for data it does not show (output above). Node: $(node -v)." >&2
     status=1
   fi
   rm -f "$list.redraw"

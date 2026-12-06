@@ -82,6 +82,7 @@ jobs:
       - name: Build Mantine shell
         working-directory: shell
         run: |
+          npm install -g corepack
           corepack enable
           yarn install --immutable
           yarn build

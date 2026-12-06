@@ -80,8 +80,11 @@ jobs:
         with:
           node-version-file: shell/.nvmrc
 
-      - name: Enable corepack
-        run: corepack enable
+      # Node 25+ no longer bundles corepack; install it into the active Node bin dir first.
+      - name: Install and enable corepack
+        run: |
+          npm install -g corepack
+          corepack enable
 
       - name: Install dependencies
         run: yarn install --immutable

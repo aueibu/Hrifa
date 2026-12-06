@@ -13,7 +13,7 @@ All active work happens in `shell/` (React + Vite + Mantine, TypeScript, Yarn Be
 - Count with `git grep -c` (PowerShell `Select-String -Path "src\**\*.ts"` does not recurse), and check any count you report a second way.
 
 ## Safety rules
-- Node 24, not the system Node 26: prepend `C:\Users\apoor\tools\node-v24.18.1-win-x64` to `PATH` and check `node -v` before any `corepack yarn`, vitest or build run.
+- Node 26 (pinned in `shell/.nvmrc`): use the system Node directly; never prefix commands with `$env:PATH` or `$env:VITEST_MAX_WORKERS` (`vite.config.mjs` caps workers by default).
 - Never bulk-format: no bare `oxfmt`, `format:write` or `--fix`. Fix format by hand in the files you changed; check with `oxfmt -c oxfmt.config.mjs --check <file>`.
 - Never write or read files with PowerShell 5.1 `Set-Content`, `Get-Content` or `WriteAllText`: they corrupt UTF-8. Use your editor tools.
 - Never play audio (Play buttons, previews) without asking: it sounds on the user's real machine.

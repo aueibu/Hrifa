@@ -42,7 +42,7 @@ Bring the Ratio rhythm lab into `shell/` at `/ratio-rhythm`, replacing the claud
 
 ## Preconditions
 - `check:ratio-rhythm` exists (created under a `package.json` lock at setup, before C0) and is green before M1. Its `tsc --noEmit` step is project-wide: red only because of other arcs' files is not this arc's to fix (rule 14).
-- Node 24 on PATH for every run (`shell/CLAUDE.md`, Environment notes).
+- Node 26 on PATH for every run (`shell/.nvmrc`; see `shell/CLAUDE.md`, Environment notes).
 
 ## Non-goals
 - No changes to `src/lib/harmonic-field/`, `src/pages/harmonic-field-lab/`, `src/pages/composition-workbench/`, the shared components or the theme.
