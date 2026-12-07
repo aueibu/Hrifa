@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
   type ComponentPropsWithoutRef,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import {
@@ -636,23 +637,26 @@ export function ScrubNumber({
   const displayValue = previewValue ?? value;
   let fillStyle: { left: string; width: string } | null = null;
   let fillDir: 'left' | 'right' = 'right';
+  let zeroPct: number | null = null;
+  let valPct = 0;
   if (displayValue !== null && range !== undefined && range[1] > range[0]) {
     const [rMin, rMax] = range;
     const span = rMax - rMin;
     const clamped = Math.max(rMin, Math.min(rMax, displayValue));
     if (!isLog && rMin < 0 && rMax > 0) {
       // Bipolar: grow left or right from zero so 0 reads empty.
-      const zeroPct = ((0 - rMin) / span) * 100;
-      const valPct = ((clamped - rMin) / span) * 100;
+      zeroPct = ((0 - rMin) / span) * 100;
+      valPct = ((clamped - rMin) / span) * 100;
       fillDir = valPct < zeroPct ? 'left' : 'right';
       fillStyle = {
         left: `${Math.min(zeroPct, valPct)}%`,
         width: `${Math.abs(valPct - zeroPct)}%`,
       };
     } else {
+      valPct = valueToNorm(clamped) * 100;
       fillStyle = {
         left: '0%',
-        width: `${valueToNorm(clamped) * 100}%`,
+        width: `${valPct}%`,
       };
     }
   }
@@ -896,12 +900,28 @@ export function ScrubNumber({
       {...labelProps}
     >
       {fillStyle !== null && (
-        <span
-          className={classes.scrubFill}
-          data-dir={fillDir}
-          style={fillStyle}
-          aria-hidden="true"
-        />
+        <>
+          <span
+            className={classes.scrubFill}
+            data-dir={fillDir}
+            style={fillStyle}
+            aria-hidden="true"
+          />
+          <span className={classes.scrubTrack} aria-hidden="true" />
+          <span className={classes.scrubWash} style={fillStyle} aria-hidden="true" />
+          {zeroPct !== null && (
+            <span
+              className={classes.scrubZero}
+              style={{ left: `${zeroPct}%` }}
+              aria-hidden="true"
+            />
+          )}
+          <span
+            className={classes.scrubTick}
+            style={{ '--scrub-pos': `${valPct}%` } as CSSProperties}
+            aria-hidden="true"
+          />
+        </>
       )}
       <span className={classes.scrubValue}>
         {displayValue === null ? (

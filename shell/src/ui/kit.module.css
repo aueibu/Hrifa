@@ -327,24 +327,97 @@
  * it back to the press point on release; a web page cannot, so a hidden pointer leaves the user lost.
  */
 
-.scrubFill {
-  background: var(--scrub-fill);
+/*
+ * Flush 2px bottom-rail macro strip with subtle groove, 10% ambient wash, bipolar 0-tick,
+ * 2x4px rising needle tip, and hover/drag brighten (zero vertical text shift).
+ */
+.scrubTrack {
+  background: color-mix(in srgb, var(--panel-well) 52%, var(--panel-slot));
   bottom: 0;
-  box-shadow: inset -1.5px 0 0 var(--scrub-fill-edge);
+  height: 2px;
   left: 0;
   pointer-events: none;
   position: absolute;
-  top: 0;
+  right: 0;
+  z-index: 1;
 }
 
-.scrubFill[data-dir="left"] {
-  box-shadow: inset 1.5px 0 0 var(--scrub-fill-edge);
+.scrubWash {
+  background: color-mix(in srgb, var(--accent-border) 14%, transparent);
+  bottom: 2px;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  z-index: 1;
+}
+
+.scrubFill {
+  background: color-mix(in srgb, var(--accent-border) 80%, var(--accent-line));
+  bottom: 0;
+  height: 2px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  transition: background-color 70ms ease;
+  z-index: 2;
+}
+
+.scrub:hover:not([data-disabled='true']) .scrubFill,
+.scrub[data-dragging='true'] .scrubFill {
+  background: var(--accent-line);
+}
+
+.scrubZero {
+  background: color-mix(in srgb, var(--text-subtle) 55%, transparent);
+  bottom: 0;
+  height: 4px;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-0.5px);
+  width: 1px;
+  z-index: 2;
+}
+
+.scrubTick {
+  background: color-mix(in srgb, var(--accent-line) 55%, var(--text));
+  bottom: 0;
+  height: 4px;
+  left: clamp(0px, calc(var(--scrub-pos, 0%) - 1px), calc(100% - 2px));
+  pointer-events: none;
+  position: absolute;
+  width: 2px;
+  z-index: 3;
+}
+
+:global([data-mantine-color-scheme='light']) .scrubTrack {
+  background: color-mix(in srgb, var(--seam) 38%, var(--panel-slot));
+}
+
+:global([data-mantine-color-scheme='light']) .scrubWash {
+  background: color-mix(in srgb, var(--accent-border) 12%, transparent);
+}
+
+:global([data-mantine-color-scheme='light']) .scrubFill {
+  background: var(--accent);
+}
+
+:global([data-mantine-color-scheme='light']) .scrub:hover:not([data-disabled='true']) .scrubFill,
+:global([data-mantine-color-scheme='light']) .scrub[data-dragging='true'] .scrubFill {
+  background: color-mix(in srgb, var(--accent) 82%, var(--text));
+}
+
+:global([data-mantine-color-scheme='light']) .scrubZero {
+  background: color-mix(in srgb, var(--text-muted) 52%, transparent);
+}
+
+:global([data-mantine-color-scheme='light']) .scrubTick {
+  background: color-mix(in srgb, var(--accent) 70%, var(--text));
 }
 
 .scrubValue {
   line-height: var(--mantine-line-height-md);
   position: relative;
-  z-index: 1;
+  z-index: 4;
 }
 
 .scrubPlaceholder {
