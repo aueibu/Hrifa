@@ -17,5 +17,3 @@ Adding or removing your own row needs no lock on this file; any session may `git
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
-| src/components/ | workbench | 2026-12-05 | M5: promote Harmonic Field Lab PitchRing + ringMarks + labelLayout into shared src/components/PitchRing/ |
-| src/pages/harmonic-field-lab/ | workbench | 2026-12-05 | M5: thin adapter in RingStats.tsx + re-export shims delegating to shared src/components/PitchRing/ |
