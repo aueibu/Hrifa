@@ -1,7 +1,7 @@
 # DIGEST: test-speed Wave 2 (`arcs/test-speed/`)
 
 ## 1. Current contracts & shapes
-- **DECISIONS prefix:** `TESTSPEED` (`TESTSPEED-1` M1 lazy `LabTooltip` + `test-utils`, `TESTSPEED-2` M3a synchronous `DeskProvider initialDataBlocks`; Wave 2 adds `TESTSPEED-3`+ for Vitest `isolate: false` and shared-worker hygiene).
+- **DECISIONS prefix:** `TESTSPEED` (`TESTSPEED-1` M1 lazy `LabTooltip` + `test-utils`, `TESTSPEED-2` M3a synchronous `DeskProvider initialDataBlocks`, `TESTSPEED-3` Wave 2 M1 `node` project `isolate: false`, `TESTSPEED-4` Wave 2 M4b `dom` project `isolate: false` + 17-file `dom-isolated` project + `vitest.setup.mjs` shared-worker hygiene).
 - **Consolidation rule (human 2026-12-07):** Preserving 100% behavior coverage is required, NOT identical `it(...)` counts — single-mount loops & test consolidations that keep every assertion covered are encouraged. NEVER widen any `redrawGuard.page.test.tsx` allowed-panel set (`THE SETS ARE THE CONTRACT`).
 - **Wave 1 full-gate baselines (`6f10725`):**
   - `check:test-speed`: 19 files, 363 tests, 75.4 s wall.

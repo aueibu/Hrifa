@@ -1,18 +1,42 @@
 import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
 import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
-import { beforeEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, vi } from 'vitest';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // A fresh in-memory IndexedDB per test, so a desk saved by one test never loads in the next.
+// Under isolate: false, @testing-library/react only auto-registers cleanup/act-env for the first file
+// per worker, so we register them explicitly here.
 beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   globalThis.indexedDB = new IDBFactory();
 });
 
-const { getComputedStyle } = window;
-window.getComputedStyle = (elt) => getComputedStyle(elt);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+afterAll(() => {
+  window.localStorage.clear();
+  window.sessionStorage?.clear();
+  window.innerWidth = 1024;
+  vi.restoreAllMocks();
+});
+
+const GET_COMPUTED_STYLE_WRAPPED = Symbol.for('hrifa.vitest.getComputedStyleWrapped');
+if (!window.getComputedStyle[GET_COMPUTED_STYLE_WRAPPED]) {
+  const { getComputedStyle } = window;
+  const wrapped = (elt) => getComputedStyle(elt);
+  wrapped[GET_COMPUTED_STYLE_WRAPPED] = true;
+  window.getComputedStyle = wrapped;
+}
 window.HTMLElement.prototype.scrollIntoView = () => {};
 
 Object.defineProperty(window, 'matchMedia', {
+  configurable: true,
   writable: true,
   value: vi.fn().mockImplementation((query) => ({
     matches: false,

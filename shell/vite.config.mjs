@@ -66,6 +66,37 @@ const DOM_TESTS = [
   'src/pages/scale-explorer/useSoundfont.test.ts',
 ];
 
+/** DOM tests that use module-level `vi.mock(...)` or singletons requiring worker isolation. */
+const ISOLATED_DOM_TESTS = [
+  'src/pages/composition-workbench/chordPanel.page.test.tsx',
+  'src/pages/composition-workbench/components/ArrangerPanel.tools.test.tsx',
+  'src/pages/composition-workbench/components/DataBlockUsage.test.tsx',
+  'src/pages/composition-workbench/components/DeskView.memo.test.tsx',
+  'src/pages/composition-workbench/components/NotesEditor.reveal.test.tsx',
+  'src/pages/composition-workbench/components/m1c.stereoMetering.test.tsx',
+  'src/pages/composition-workbench/dataBlockEditorSession.test.tsx',
+  'src/pages/composition-workbench/dataBlockOperatorsPanel.test.tsx',
+  'src/pages/composition-workbench/notesPanel.page.test.tsx',
+  'src/pages/composition-workbench/redrawGuard.page.test.tsx',
+  'src/pages/composition-workbench/runtime/nodeRuntime.page.test.tsx',
+  'src/pages/composition-workbench/scene/SceneAudioSyncHost.panels.test.tsx',
+  'src/pages/composition-workbench/scene/SceneAudioSyncHost.test.tsx',
+  'src/pages/composition-workbench/workbenchSessions.page.test.tsx',
+  'src/pages/harmonic-field-lab/HarmonicFieldLab.monzoPerf.test.tsx',
+  'src/pages/harmonic-field-lab/HarmonicFieldLab.webgl.test.tsx',
+  'src/pages/scale-explorer/useSoundfont.test.ts',
+];
+
+const domProjectBase = {
+  environment: 'jsdom',
+  setupFiles: './vitest.setup.mjs',
+  // Some chord-input tests drive many keystrokes (about 2 s alone) and take over 5 s when the whole suite runs
+  // in parallel; the 5 s default made them fail in full runs only.
+  testTimeout: 20000,
+  // React Flow is inlined so the d3-drag stub in vitest.setup.mjs reaches it.
+  server: { deps: { inline: [/@xyflow/, /jest-dom/] } },
+};
+
 const envWorkers = Number(process.env.VITEST_MAX_WORKERS);
 const defaultMaxWorkers =
   Number.isInteger(envWorkers) && envWorkers > 0
@@ -84,8 +115,9 @@ export default defineConfig({
     maxWorkers: defaultMaxWorkers,
     // Node 25+ ships an experimental global localStorage that shadows jsdom's.
     execArgv: ['--no-experimental-webstorage'],
-    // Two projects: pure-logic `*.test.ts` run in plain Node (no jsdom, no setup file: about 3x faster),
-    // every `*.test.tsx` and the `.test.ts` files that touch the DOM keep jsdom + vitest.setup.mjs.
+    // Three projects: pure-logic `*.test.ts` run in plain Node (no jsdom, no setup file: about 3x faster),
+    // shared-worker `dom` runs `*.test.tsx` + `DOM_TESTS` with `isolate: false` (`TESTSPEED-4`),
+    // and `dom-isolated` runs the explicit `ISOLATED_DOM_TESTS` allowlist with `isolate: true`.
     // A new `.test.ts` runs in Node by default; if it needs window/document/localStorage, add it to
     // DOM_TESTS below (or write it as `.test.tsx`).
     projects: [
@@ -104,14 +136,19 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'dom',
-          environment: 'jsdom',
-          setupFiles: './vitest.setup.mjs',
-          // Some chord-input tests drive many keystrokes (about 2 s alone) and take over 5 s when the whole suite runs
-          // in parallel; the 5 s default made them fail in full runs only.
-          testTimeout: 20000,
+          ...domProjectBase,
+          isolate: false,
           include: ['src/**/*.test.tsx', ...DOM_TESTS],
-          // React Flow is inlined so the d3-drag stub in vitest.setup.mjs reaches it.
-          server: { deps: { inline: [/@xyflow/, /jest-dom/] } },
+          exclude: ISOLATED_DOM_TESTS,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom-isolated',
+          ...domProjectBase,
+          isolate: true,
+          include: ISOLATED_DOM_TESTS,
         },
       },
     ],
