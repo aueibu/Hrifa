@@ -34,29 +34,29 @@ Checkbox rule (GOVERNANCE-8, GOVERNANCE-13): tick `[x]` only when `PROGRESS.md` 
 ### C0: Context scan (orchestrator)
 - Commit Wave 1 archive (`old/*.wave-1.md`) + approved Wave 2 `ARC.md`/`PROGRESS.md`, check `LOCKS.md` & active arcs, catalog exact `vi.mock` targets across HFL & Workbench, and write Wave 2 `DIGEST.md` with exact Wave 1 full-gate baselines.
 - Acceptance:
-  - [ ] `PROGRESS.md` records Wave 2 C0 scan and `DIGEST.md` exists.
+  - [x] `PROGRESS.md` records Wave 2 C0 scan and `DIGEST.md` exists.
 - Human checkpoint after: no
 
 ### M1: Pure-logic `node` project worker reuse (`isolate: false`, builder, 80k tokens, target 30 calls)
 - Scope: Fix the single shared-worker registry ordering leak in `src/pages/composition-workbench/dataBlocks/registry.test.ts:103`, enable `isolate: false` on the `node` project in `vite.config.mjs`, and log `TESTSPEED-3` in `DECISIONS.md`.
 - Acceptance:
-  - [ ] `npx vitest run --project node` passes 100% across HFL + Workbench + shared libs (~10–15 s total) with `isolate: false`.
-  - [ ] `TESTSPEED-3` appended to `DECISIONS.md`.
-  - [ ] `check:test-speed` passes (at arc close).
+  - [x] `npx vitest run --project node` passes 100% across HFL + Workbench + shared libs (~10–15 s total) with `isolate: false`.
+  - [x] `TESTSPEED-3` appended to `DECISIONS.md`.
+  - [x] `check:test-speed` passes (at arc close).
 - Human checkpoint after: no
 
 ### M2a: `LibraryRing` (152 s) split & `ChordLibrary` (76 s) seeding (builder, 100k tokens, target 50 calls)
 - Scope: Split `src/pages/harmonic-field-lab/components/LibraryRing.test.tsx` (60 tests, 152 s on 1 worker!) into pure `LibraryRing.math.test.ts` (Node project, ~5 ms), `LibraryRing.panel.test.tsx` (mounts `<LibraryRingPanel>` directly without the 376-row table), and `LibraryRing.dialog.test.tsx` (seeded `makeLabState` initial state & single-mount consolidation for read-only dialog queries where safe). Seed `ChordLibrary.test.tsx` with `initial={makeLabState(...)}` to remove extra renders.
 - Acceptance:
-  - [ ] All `LibraryRing*` and `ChordLibrary` assertions pass with substantial wall-clock drop vs. Wave 1 (152 s / 76 s).
-  - [ ] `check:test-speed` passes (at arc close).
+  - [x] All `LibraryRing*` and `ChordLibrary` assertions pass with substantial wall-clock drop vs. Wave 1 (152 s / 76 s).
+  - [x] `check:test-speed` passes (at arc close).
 - Human checkpoint after: no
 
 ### M2b: Remaining top un-seeded HFL full-page suites (2 focused builder runs <= 100k tokens each)
 - Scope: Convert the next heaviest un-seeded HFL suites (`live`, `library`, `page`, `audio`, `m6`, `monzoPress`, `followups`, `chipaudition`, `shelf`) to `seedLabState` / `makeLabState` and panel-scoped mounts where page chrome isn't under test, preserving every assertion.
 - Acceptance:
-  - [ ] All converted HFL suites pass with identical coverage and measurable speedup vs. Wave 1 timings.
-  - [ ] `check:test-speed` passes (at arc close).
+  - [x] All converted HFL suites pass with identical coverage and measurable speedup vs. Wave 1 timings.
+  - [x] `check:test-speed` passes (at arc close).
 - Human checkpoint after: no
 
 ### M3: Workbench `redrawGuard` (65 s pre-commit!) & `ScenePanels` / `ArrangerPanel` fast desk seeding (builder, 100k tokens, target 45 calls)
@@ -64,24 +64,24 @@ Checkbox rule (GOVERNANCE-8, GOVERNANCE-13): tick `[x]` only when `PROGRESS.md` 
   - `src/pages/composition-workbench/redrawGuard.page.test.tsx`: keep EVERY allowed-panel/node/editor redraw contract identical while eliminating unnecessary real-timer `settle(30ms)` waits and redundant full-canvas work during the 3 editor-kind loops (64.9 s -> target < 25 s, speeding up every Workbench pre-commit!).
   - Adopt synchronous `DeskProvider initialDataBlocks` (`TESTSPEED-2`) in `ScenePanels.test.tsx` (51.5 s), `ArrangerPanel.test.tsx` (47.9 s), and `ScenePanels.redraw.test.tsx` (26.5 s).
 - Acceptance:
-  - [ ] `redrawGuard.page.test.tsx` passes with 100% identical panel/node/editor redraw sets and substantial speedup.
-  - [ ] `ScenePanels.test.tsx`, `ScenePanels.redraw.test.tsx`, and `ArrangerPanel.test.tsx` pass with identical assertions and faster runtime.
-  - [ ] `check:test-speed` passes (at arc close).
+  - [x] `redrawGuard.page.test.tsx` passes with 100% identical panel/node/editor redraw sets and substantial speedup.
+  - [x] `ScenePanels.test.tsx`, `ScenePanels.redraw.test.tsx`, and `ArrangerPanel.test.tsx` pass with identical assertions and faster runtime.
+  - [x] `check:test-speed` passes (at arc close).
 - Human checkpoint after: no
 
 ### M4a: Replace global `vi.mock('./audio/AudioEngineProvider')` with `<AudioEngineProvider engine={silentAudioEngine()}>` (2–3 focused builder batches <= 100k tokens each)
 - Scope: Add shared `silentAudioEngine(overrides?)` helper in `src/pages/composition-workbench/audio/audioTestUtils.ts` and migrate Workbench UI test files off global `vi.mock('./audio/AudioEngineProvider')` onto the existing `<AudioEngineProvider engine={...}>` prop (`AudioEngineProvider.tsx:15-21`).
 - Acceptance:
-  - [ ] Every migrated test file passes with zero assertion changes and zero `vi.mock('./audio/AudioEngineProvider')` calls remaining in migrated files.
-  - [ ] `check:test-speed` passes (at arc close).
+  - [x] Every migrated test file passes with zero assertion changes and zero `vi.mock('./audio/AudioEngineProvider')` calls remaining in migrated files.
+  - [x] `check:test-speed` passes (at arc close).
 - Human checkpoint after: no
 
 ### M4b: Shared-worker `dom` reuse (`isolate: false`) with explicit `ISOLATED_DOM_TESTS` allowlist (builder, 100k tokens, target 45 calls)
 - Scope: Enable `isolate: false` on the default `dom` project in `vite.config.mjs` (moving ONLY the small explicit set of files that mock non-audio modules — e.g. `monzoPerf`, `webgl`, `dataBlock`, `ScenePlaybackHost`, `deskStore` — into a dedicated `dom-isolated` project), add clean per-test reset hygiene in `vitest.setup.mjs` (e.g. `localStorage.clear()` / `vi.useRealTimers()` guard if safe), and record `TESTSPEED-4` in `DECISIONS.md`.
 - Acceptance:
-  - [ ] All HFL and Workbench `dom` tests pass cleanly under shared workers with zero cross-file flakiness.
-  - [ ] `TESTSPEED-4` appended to `DECISIONS.md`.
-  - [ ] `check:test-speed` passes (at arc close).
+  - [x] All HFL and Workbench `dom` tests pass cleanly under shared workers with zero cross-file flakiness.
+  - [x] `TESTSPEED-4` appended to `DECISIONS.md`.
+  - [x] `check:test-speed` passes (at arc close).
 - Human checkpoint after: no
 
 ### Close (orchestrator, requires human permission per GOVERNANCE-14)

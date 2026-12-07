@@ -2,8 +2,8 @@
 
 ## Status
 - Arc: test-speed Wave 2 (`arcs/test-speed`, Wave 1 archived in `old/*.wave-1.md`)
-- Current milestone: Close (awaiting human permission for final gates per GOVERNANCE-14)
-- State: awaiting human
+- Current milestone: Closed
+- State: closed
 
 ## Log
 | Milestone | Result | Test status | Notes / decisions made |
@@ -14,7 +14,8 @@
 | M2b | Done (`bf0f0f1`, reviewed by: antigravity Carbon, PASS) | 9 HFL files 113/113 tests green | Seeded/panel-scoped/consolidated 9 top HFL suites (531.9s -> 161.7s CPU, **-370s saved!**). |
 | M3 | Done (`7ff474e`, reviewed by: antigravity Carbon, PASS) | 4 WB files 64 passed + 1 skipped | `redrawGuard.page` 64.9s -> **6.5s** tests (13.4s wall, settings 6.3x faster); `ScenePanels` 9.3s, `ScenePanels.redraw` 5.3s, `ArrangerPanel` 9.2s. |
 | M4a | Done (`83b5746`, reviewed by: antigravity Carbon, PASS) | 60 migrated WB test files green (0 audio-only `vi.mock` left) | Added `audio/audioTestUtils.ts` (`silentAudioEngine` preserving getters) and migrated all 60 audio-only `vi.mock` tests + 2 harnesses onto `<AudioEngineProvider engine={...}>`. |
-| M4b | Done (`ec76968`, reviewed by: antigravity Carbon, PASS) | Disjoint partition (`node`: 336, `dom`: 188, `dom-isolated`: 17); all subset `dom` & `dom-isolated` runs green (`components/ui` 22 files / 10.76s, Workbench `dom` 96 files / 44.90s, HFL `dom` 63 files / 111.28s, top-level/remaining `dom` 7 files, `dom-isolated` 17 files / 32.41s); full gates deferred to Close | Enabled `isolate: false` on `dom` in `vite.config.mjs`, added `dom-isolated` (`ISOLATED_DOM_TESTS`, 17 files, `isolate: true`), added shared-worker hygiene in `vitest.setup.mjs` (`IS_REACT_ACT_ENVIRONMENT`, `IDBFactory`, `cleanup`, `vi.useRealTimers`, `afterAll` resets, `matchMedia` `configurable: true`, guarded `getComputedStyle`), and logged `TESTSPEED-4` in `DECISIONS.md`. |
+| M4b | Done (`ec76968`, `2066b72`, reviewed by: antigravity Carbon, PASS) | Disjoint partition (`node`: 336, `dom`: 188, `dom-isolated`: 17) | Enabled `isolate: false` on `dom` in `vite.config.mjs`, added `dom-isolated` (`ISOLATED_DOM_TESTS`, 17 files, `isolate: true`), added shared-worker hygiene in `vitest.setup.mjs`, and logged `TESTSPEED-4` in `DECISIONS.md`. |
+| Close | Done (human approved final gates 2026-12-07) | `node scripts/gate-receipt.mjs check:test-speed --arc test-speed`: 19/19 files, 351/351 passed (**64.2s** wall / 57.0s Vitest, receipt `e3b0c44298fc1c14`); `corepack yarn check:hfl`: 161/161 files, 2407/2407 passed (**125.2s** wall / 117.5s Vitest vs 325.5s Wave 1, **2.6x faster**); `corepack yarn check:workbench`: 274/274 files, 3238 passed + 1 skipped (**88.4s** wall / 80.5s Vitest vs 331.3s Wave 1, **3.75x faster**); `corepack yarn check:stage`: 23/23 files, 270/270 passed (**17.1s** wall / 9.4s Vitest) | All four full gates green on first run; combined `check:hfl` + `check:workbench` dropped from **656.8 s -> 213.5 s** (**443.3 s / ~7.4 min saved**). All `ARC.md` boxes ticked with `RECEIPTS.md`; zero `test-speed` locks remaining. |
 
 ## Shared touches (locks taken)
 - M1 (`vite.config.mjs`, `dataBlocks/registry.test.ts`): taken & released 2026-12-07 (`ba022e9`, `TESTSPEED-3`).
@@ -22,10 +23,10 @@
 - M2b (9 HFL test files): taken & released 2026-12-07 (`bf0f0f1`).
 - M3 (4 WB test files): taken & released 2026-12-07 (`7ff474e`).
 - M4a (`src/pages/composition-workbench/`): taken & released 2026-12-07 (`83b5746`).
-- M4b (`vite.config.mjs`, `vitest.setup.mjs`): taken & released 2026-12-07 (`TESTSPEED-4`).
+- M4b (`vite.config.mjs`, `vitest.setup.mjs`): taken & released 2026-12-07 (`ec76968`, `2066b72`, `TESTSPEED-4`).
 
 ## Open questions for human
-- Permission requested (GOVERNANCE-14) to run final arc-close gates: `node scripts/gate-receipt.mjs check:test-speed --arc test-speed`, `corepack yarn check:hfl`, `corepack yarn check:workbench`, and `corepack yarn check:stage`.
+- None.
 
 ## Next action
-Await human permission to run the final arc-close gates (`check:test-speed` via `gate-receipt.mjs`, `check:hfl`, `check:workbench`, `check:stage`), record verified full-gate wall-clock savings vs. Wave 1 (`325.5 s` Lab, `331.3 s` Workbench), tick `ARC.md` boxes with `RECEIPTS.md`, and close Wave 2.
+Wave 2 closed.
