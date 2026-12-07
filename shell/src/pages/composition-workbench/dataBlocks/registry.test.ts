@@ -87,6 +87,19 @@ describe('R1: a new type is one registration', () => {
   it('the type is stored: a later registration never changes an existing block', () => {
     const ring = pitchSetTestType.createBlank(blankRequest);
     expect(ring.typeId).toBe('pitch-set-test');
+    const raw = packet('list', 'pitch', []);
+    const firstMatch = chooseTypeId(raw);
+    expect(firstMatch).toBeTruthy();
+    register({
+      id: 'curve-first-test',
+      label: 'First curve',
+      container: 'curve',
+      family: 'pitch',
+      channels: [],
+      payload: 'packet',
+      accepts: (p) => p.kind === 'curve',
+      createBlank: pitchSetTestType.createBlank,
+    });
     register({
       id: 'pitch-wide-test',
       label: 'Wide',
@@ -98,9 +111,10 @@ describe('R1: a new type is one registration', () => {
       createBlank: pitchSetTestType.createBlank,
     });
     expect(dataBlockTypeOf(ring)?.id).toBe('pitch-set-test');
-    // accepts only chooses a type when a packet is saved: the first registered match.
-    const raw = packet('list', 'pitch', []);
-    expect(chooseTypeId(raw)).toBe('pitch-set-test');
+    // accepts only chooses a type when a packet is saved: the first registered match wins over a later catch-all.
+    expect(chooseTypeId(raw)).toBe(firstMatch);
+    expect(chooseTypeId(raw)).not.toBe('pitch-wide-test');
+    expect(chooseTypeId(packet('curve', 'rational', []))).toBe('curve-first-test');
   });
 
   it('validates a block against its stored type, and refuses a payload of the wrong kind', () => {

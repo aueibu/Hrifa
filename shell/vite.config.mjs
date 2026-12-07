@@ -94,6 +94,8 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
+          // Pure-logic tests share workers cleanly (`TESTSPEED-3`), avoiding 250+ module-graph reloads.
+          isolate: false,
           include: ['src/**/*.test.ts'],
           exclude: DOM_TESTS,
         },
