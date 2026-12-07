@@ -42,5 +42,9 @@ export function hasOpenOverlay(doc?: Document): boolean {
   if (!targetDoc || typeof targetDoc.querySelector !== 'function') {
     return false;
   }
-  return targetDoc.querySelector('[role="menu"], [role="dialog"]') !== null;
+  return (
+    targetDoc.querySelector(
+      '[role="menu"], [role="dialog"]:not([data-non-modal-overlay="true"])'
+    ) !== null
+  );
 }

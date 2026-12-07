@@ -348,23 +348,31 @@ describe('Option B: Floating draggable PitchRingRadar in NotesEditor', () => {
     expect(readNoteEditorPreferences().tuningRowSource).toBe('project-edo');
     expect(localStorage.getItem(NOTE_EDITOR_PREFERENCES_KEY)).toContain('project-edo');
 
-    // Escape does not steal Escape from a sibling open dialog when focus is outside the radar
-    const siblingDialog = document.createElement('div');
-    siblingDialog.setAttribute('role', 'dialog');
-    siblingDialog.setAttribute('aria-label', 'Sibling popover');
-    const siblingBtn = document.createElement('button');
-    siblingDialog.appendChild(siblingBtn);
-    document.body.appendChild(siblingDialog);
-    siblingBtn.focus();
+    // Escape when focus is outside the radar (e.g. on Piano Roll or a sibling overlay) does NOT close the radar
+    const outsideBtn = document.createElement('button');
+    document.body.appendChild(outsideBtn);
+    outsideBtn.focus();
     act(() => {
-      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyDown(outsideBtn, { key: 'Escape' });
     });
     expect(screen.getByRole('dialog', { name: 'Pitch Ring radar' })).toBeInTheDocument();
-    siblingDialog.remove();
+    outsideBtn.remove();
 
-    // Escape closes cleanly when no sibling dialog is open
+    // Escape while a docker is maximized yields to fullscreen restore even when focus is inside the radar
+    const maximizedHost = document.createElement('div');
+    maximizedHost.setAttribute('data-maximized', 'true');
+    document.body.appendChild(maximizedHost);
+    radar.focus();
     act(() => {
-      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.keyDown(radar, { key: 'Escape' });
+    });
+    expect(screen.getByRole('dialog', { name: 'Pitch Ring radar' })).toBeInTheDocument();
+    maximizedHost.remove();
+
+    // Escape when focus is inside the radar (and not maximized) closes cleanly
+    radar.focus();
+    act(() => {
+      fireEvent.keyDown(radar, { key: 'Escape' });
     });
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Pitch Ring radar' })).toBeNull();

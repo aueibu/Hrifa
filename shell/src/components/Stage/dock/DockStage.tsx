@@ -1026,9 +1026,9 @@ export function DockStage({
         chords: [{ key: 'Escape' }],
         allowInInputs: true,
         when: () => !hasOpenOverlay(),
-        run: () => {
+        run: (event) => {
+          event.stopPropagation();
           setMaximizedId(null);
-          return false;
         },
       })
     );

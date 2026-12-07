@@ -623,4 +623,39 @@ describe('maximize (U4)', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Restore / }));
     expect(document.querySelector('[data-maximized="true"]')).toBeNull();
   });
+
+  it('Esc restores fullscreen before non-modal panel overlays and consumes the event, while modal dialogs still take Esc first', async () => {
+    render(<Harness initial={A()} />);
+    await userEvent.click(screen.getAllByRole('button', { name: /^Maximize / })[0]);
+    expect(document.querySelector('[data-maximized="true"]')).not.toBeNull();
+
+    // A non-modal panel overlay (e.g. Pitch Ring radar or Modifier popover) does NOT block Esc
+    // from restoring fullscreen, and its own Esc handler is NOT triggered on that same keypress.
+    const nonModal = document.createElement('div');
+    nonModal.setAttribute('role', 'dialog');
+    nonModal.setAttribute('data-non-modal-overlay', 'true');
+    nonModal.tabIndex = -1;
+    let overlayEscCount = 0;
+    nonModal.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        overlayEscCount += 1;
+      }
+    });
+    document.body.appendChild(nonModal);
+    nonModal.focus();
+
+    await userEvent.keyboard('{Escape}');
+    expect(document.querySelector('[data-maximized="true"]')).toBeNull();
+    expect(overlayEscCount).toBe(0);
+    nonModal.remove();
+
+    // A true modal dialog still blocks Esc from restoring fullscreen until closed.
+    await userEvent.click(screen.getAllByRole('button', { name: /^Maximize / })[0]);
+    const modal = document.createElement('div');
+    modal.setAttribute('role', 'dialog');
+    document.body.appendChild(modal);
+    await userEvent.keyboard('{Escape}');
+    expect(document.querySelector('[data-maximized="true"]')).not.toBeNull();
+    modal.remove();
+  });
 });

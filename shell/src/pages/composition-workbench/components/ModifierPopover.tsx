@@ -135,6 +135,8 @@ export function ModifierPopover({
       if (hasOpenDropdown) {
         return;
       }
+      keyEvent.preventDefault();
+      keyEvent.stopPropagation();
       onClose();
     });
     return () => sub.terminate();
@@ -193,6 +195,7 @@ export function ModifierPopover({
       ref={popoverRef}
       role="dialog"
       aria-label={`${def.label} modifier`}
+      data-non-modal-overlay="true"
       className={hasInlineRing ? `${classes.popover} ${classes.popoverWithRing}` : classes.popover}
       style={{ left: `${leftPx}px` }}
     >

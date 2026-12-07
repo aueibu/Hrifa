@@ -286,7 +286,7 @@ export function SelectionQuickBar({ quickBar }: SelectionQuickBarProps) {
         ) {
           return;
         }
-        if (hasVisibleMantineDropdown()) {
+        if (hasVisibleMantineDropdown() || document.querySelector('[data-maximized="true"]')) {
           return;
         }
         keyEvent.preventDefault();
@@ -340,6 +340,7 @@ export function SelectionQuickBar({ quickBar }: SelectionQuickBarProps) {
           ref={popoverRef}
           role="dialog"
           aria-label={`${activeLabel} selection`}
+          data-non-modal-overlay="true"
           className={popoverBelow ? `${classes.popover} ${classes.popoverBelow}` : classes.popover}
           data-placement={popoverBelow ? 'below' : 'above'}
           style={popoverStyle}

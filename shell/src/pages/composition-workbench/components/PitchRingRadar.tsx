@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
@@ -217,6 +218,7 @@ export function PitchRingRadar({
     }
     event.preventDefault();
     event.stopPropagation();
+    rootEl.focus({ preventScroll: true });
     titleWheelArmedRef.current = true;
     const containerRect = container.getBoundingClientRect();
     const rootRect = rootEl.getBoundingClientRect();
@@ -244,6 +246,7 @@ export function PitchRingRadar({
     }
     event.preventDefault();
     event.stopPropagation();
+    rootEl.focus({ preventScroll: true });
     const containerRect = container.getBoundingClientRect();
     const rootRect = rootEl.getBoundingClientRect();
     const origLeft = rootRect.left - containerRect.left;
@@ -448,39 +451,41 @@ export function PitchRingRadar({
   }, []);
 
   useEffect(() => {
-    const keySub = listen(
-      window,
-      'keydown',
-      (event) => {
-        const keyEvent = event as KeyboardEvent;
-        if (
-          keyEvent.key !== 'Escape' ||
-          keyEvent.defaultPrevented ||
-          shouldYieldSpaceToControl(keyEvent.target)
-        ) {
-          return;
-        }
-        if (hasVisibleMantineDropdown()) {
-          return;
-        }
-        const rootEl = rootRef.current;
-        const activeEl = document.activeElement;
-        const focusInsideRadar =
-          rootEl !== null && activeEl instanceof Node && rootEl.contains(activeEl);
-        const hasOtherDialog = Array.from(document.querySelectorAll('[role="dialog"]')).some(
-          (dialog) => dialog !== rootEl
-        );
-        if (!focusInsideRadar && hasOtherDialog) {
-          return;
-        }
-        keyEvent.preventDefault();
-        keyEvent.stopPropagation();
-        onClose();
-      },
-      true
-    );
-    return () => keySub.terminate();
-  }, [onClose]);
+    rootRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const handleKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        shouldYieldSpaceToControl(event.target) ||
+        hasVisibleMantineDropdown() ||
+        document.querySelector('[data-maximized="true"]') !== null
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (dragRef.current) {
+        const drag = dragRef.current;
+        dragRef.current = null;
+        titleWheelArmedRef.current = false;
+        setDragging(false);
+        setPosition({ left: Math.round(drag.origLeft), top: Math.round(drag.origTop) });
+        return;
+      }
+      if (resizeRef.current) {
+        const resize = resizeRef.current;
+        resizeRef.current = null;
+        setResizing(false);
+        setWidthPx(Math.round(resize.origWidth));
+        return;
+      }
+      onClose();
+    },
+    [onClose]
+  );
 
   const selectValue = activeBlock ? activeBlock.id : NONE_BLOCK_VALUE;
   const selectOptions = [
@@ -522,12 +527,23 @@ export function PitchRingRadar({
       ref={rootRef}
       role="dialog"
       aria-label="Pitch Ring radar"
+      data-non-modal-overlay="true"
+      tabIndex={-1}
       className={classes.radarShell}
       style={radarStyle}
       data-dragging={dragging ? 'true' : undefined}
       data-resizing={resizing ? 'true' : undefined}
       data-opacity-preview={opacityPopupVisible ? 'true' : undefined}
-      onPointerDown={(event) => event.stopPropagation()}
+      onKeyDown={handleKeyDown}
+      onPointerDown={(event) => {
+        event.stopPropagation();
+        const target = event.target instanceof Element ? event.target : null;
+        if (
+          !target?.closest('button, input, select, textarea, [role="button"], [role="combobox"]')
+        ) {
+          rootRef.current?.focus({ preventScroll: true });
+        }
+      }}
     >
       {opacityPopupVisible && (
         <div
