@@ -2,8 +2,8 @@
 
 ## Status
 - Arc: workbench — Visual Modifiers & Live Roll Popovers (`arcs/workbench`)
-- Current milestone: M5 done (Shared PitchRing promotion + Unified Pitch Set Ring A/B/C; human approved; Carbon reviewed & all 9 findings fixed)
-- State: Ready to run arc-end gates (pending human permission per GOVERNANCE-14) and close arc
+- Current milestone: CLOSED (2026-12-06)
+- State: All milestones (`M1`–`M5` + `W-169..W-174` + `GOVERNANCE-21..22`) shipped and verified across all 4 gates; archiving to `old/`.
 
 ## C0 Context Scan (2026-12-04)
 - **Other arcs:** `foundation`, `stage`, `structure` closed; `pitch-output` paused; `interval-placement` at M3; `ratio-rhythm` at D1/M3; no active `harmonic-field-lab` arc.
@@ -23,12 +23,14 @@
 | W-172 | done | 16/16 `arrangerEditOps` + 13/13 `ArrangerPanel.tools` + 61/61 existing Arranger suites | Arranger tools parity: non-destructive shared-data clip split, Pointer marquee & multi-clip drag, track-scoped Time Selection + Ctrl/Cmd+click track toggle, Knife split, 1px `data-touch-left` grid-aligned join; commit `8db5a64`; human approved; reviewed by: antigravity (Carbon 10 findings fixed) |
 | M4 | done | 12/12 `SelectionQuickBar` + 116/116 `NotesEditor` + 8/8 `ModifierChainStrip` + 49/49 `modifiers.scenarios` + 12/12 `notePerformOps` + 2/2 guard | Draggable contextual Selection Quick-Bar (`Strum...` / `Humanize...`) with live ghosts/sweeps/trails, auto-flip, single-undo Apply, unified single-source labels/options in `notePerformOps.ts`, HMR disposal on `scene/modifiers/index.ts`; commit `524290c`; human approved; reviewed by: antigravity (Carbon 7 findings fixed) |
 | M5 | done | 8/8 `PitchRing` + 5/5 `PitchSetRing` + 8/8 `ModifierChainStrip` + 2/2 guard + 4/4 `redrawGuard` + 13/13 `ArrangerPanel.tools` + 14/14 `ringMarks` + 60/60 `LibraryRing` + `typecheck`/`stylelint`/`oxfmt`/`oxlint`/`check:boundaries` | `W-173`; promoted HFL `PitchRing` + `ringMarks` + `labelLayout` to `src/components/PitchRing/` with `--ring-highlight` defaulting to `--accent-line`; unified `pitchSetRingModel` + `PitchSetRingControl` powering ModifierPopover inline ring (A), draggable/corner-resizable/click+wheel-opacity `PitchRingRadar` (B), and split `SequenceEditor` (C); fixed 5 pre-existing `ArrangerPanel`/`ArrangerTools` TS errors (`9a72d3f`); commit `c6a4d1b`; human approved; reviewed by: antigravity (Carbon 9 findings fixed) |
+| W-174 / GOV-22 | done | 102/102 Escape suites + 20/20 `boundaries.test.ts` + 39/39 `ArrangerTools`/redraw/overlay | `W-174` (`7df7eb3`): maximized `DockStage` exits fullscreen on `Escape` before `data-non-modal-overlay="true"` panels and `PitchRingRadar` uses focus-scoped `Escape`; `GOVERNANCE-22` (`8b1c4f2`): `check-boundaries` catches global `listen(..., 'keydown')` + unclassified JSX `role="dialog"`, plus no self-certifying `FAIL` reviews; `531595f`: derived `ArrangerTools` `selectedIds` in render |
+| Arc Close | done | `check:workbench` 270/270 (3,260 passed, 1 skipped); `check:stage` 23/23 (270); `check:foundation` 26/26 (985); `check:hfl` 158/158 (2,508) | All 4 gates exited 0 (`RECEIPTS.md` updated); `DIGEST.md` refreshed; archived to `old/ARC.visual-modifiers.md` & `old/PROGRESS.visual-modifiers.md` |
 
 ## Shared touches (locks taken)
-- None (released `src/components/` and `src/pages/harmonic-field-lab/` locks after M5 commit `c6a4d1b`).
+- None (all locks released).
 
 ## Open questions for human
-- Permission to run arc-end gates (`check:workbench` with receipt, `check:stage`, `check:hfl`) before ticking `ARC.md` acceptance boxes and closing the arc (`GOVERNANCE-14`).
+- None.
 
 ## Next action
-Await human permission to run arc-end gates (`node scripts/gate-receipt.mjs check:workbench --arc workbench`, `check:stage`, `check:hfl`), tick `ARC.md` acceptance boxes with `RECEIPTS.md`, refresh `DIGEST.md` & `docs/`, and archive `ARC.md`/`PROGRESS.md`.
+Arc closed and archived. Start the next workbench arc from `BACKLOG.md` when ready.

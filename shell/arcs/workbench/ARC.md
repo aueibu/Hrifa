@@ -31,40 +31,30 @@ Make clip modifiers and expressive note gestures immediately visible and tactile
 ### C0: Context scan
 - Read `shell/ARCHITECTURE.md` (headings touching `PianoRoll` and `composition-workbench`), `arcs/workbench/DIGEST.md`, `arcs/LOCKS.md`, `BACKLOG.md`, and grep `DECISIONS.md` for `Modifier`, `NotesEditor`, `PianoRoll`, and `Pitch set`. Note cross-arc consumers of `src/components/PianoRoll/`.
 - Acceptance:
-  - [ ] `PROGRESS.md` records scan results (other arcs, locks, relevant decisions/backlog, `PianoRoll` consumers)
+  - [x] `PROGRESS.md` records scan results (other arcs, locks, relevant decisions/backlog, `PianoRoll` consumers)
 - Human checkpoint after: no
 
-### M1: Stage trace, shared Strum/Jitter math & 3 new modifiers: DONE 2026-12-04, W-167, commit in PROGRESS (`traceModifierStack`, `notePerformOps.ts`, `harmonicSolidify.ts`, `strum.ts`, `fingerJitter.ts`, `docs/modifiers/*`; pre-beat offsets, velocity taper 0.8 default, beats/ms unit toggle; reviewed by Carbon PASS)
+### M1: Stage trace, shared Strum/Jitter math & 3 new modifiers: DONE 2026-12-04, W-167, commit `467ee1b` (`traceModifierStack`, `notePerformOps.ts`, `harmonicSolidify.ts`, `strum.ts`, `fingerJitter.ts`, `docs/modifiers/*`; pre-beat offsets, velocity taper 0.8 default, beats/ms unit toggle; reviewed by Carbon PASS)
 
-### M2: Bottom Modifier Chain Strip & Anchored Popovers: DONE 2026-12-04, commit in PROGRESS (`ModifierChainStrip.tsx`, `ModifierPopover.tsx`, `ModifierChainStrip.module.css`, `ModifierChainStrip.test.tsx`, `NotesEditor.tsx` +2 lines; left-pinned `Add Modifier ▾`, `<KitScope propertySplit>`, Carbon review PASS, human approved "Yes! Onto m3")
+### M2: Bottom Modifier Chain Strip & Anchored Popovers: DONE 2026-12-04, commit `5492491` (`ModifierChainStrip.tsx`, `ModifierPopover.tsx`, `ModifierChainStrip.module.css`, `ModifierChainStrip.test.tsx`, `NotesEditor.tsx` +2 lines; left-pinned `Add Modifier ▾`, `<KitScope propertySplit>`, Carbon review PASS, human approved "Yes! Onto m3")
 
-### M3: Live Ghosts, Displacement Trails & "Show Output" Toggle: DONE 2026-12-04, W-168, commit in PROGRESS (`PianoRollTrails.tsx`, `useModifierRollOverlay.ts`, unified `Preview ▾` popover with `Off | Focus | All` trails, chord strum sweeps, auto-dim, mid-stack `applyModifier` observing mute, view-preserving `carryView` on Apply; human approved, Carbon review fixes verified)
+### M3: Live Ghosts, Displacement Trails & "Show Output" Toggle: DONE 2026-12-04, W-168, commit `79a56da` (`PianoRollTrails.tsx`, `useModifierRollOverlay.ts`, unified `Preview ▾` popover with `Off | Focus | All` trails, chord strum sweeps, auto-dim, mid-stack `applyModifier` observing mute, view-preserving `carryView` on Apply; human approved, Carbon review fixes verified). Plus `W-169` (`ed21594`), `W-170`/`W-171` (`7247ac6`), and `W-172` Arranger Tools Parity (`8db5a64`, `9a72d3f`, `531595f`).
 
-### M4: Contextual Selection Quick-Bar (`Strum...` & `Finger Jitter...`)
-- Scope:
-  - New `components/SelectionQuickBar.tsx` + CSS, minimal wiring in `NotesEditor.tsx`.
-  - Appears near selected notes when 2+ notes are selected (`N selected · Strum... · Finger Jitter... · ×`).
-  - Clicking an operator opens an anchored live-preview popover; scrubbing previews displaced notes via ghosts + trails on the roll; **Apply** commits one undo step via `notePerformOps.ts`; **Cancel / Esc** reverts cleanly without dirtying history.
+### M4: Contextual Selection Quick-Bar (`Strum...` & `Humanize...`): DONE 2026-12-05, commit `524290c`
 - Acceptance:
-  - [ ] Thin slice approved by eye/interaction by the human
-  - [ ] `vitest` passes on new `SelectionQuickBar.test.tsx`
-  - [ ] `corepack yarn typecheck` and `stylelint` pass
-- Human checkpoint after: yes
+  - [x] Thin slice approved by eye/interaction by the human
+  - [x] `vitest` passes on new `SelectionQuickBar.test.tsx` (12/12)
+  - [x] `corepack yarn typecheck` and `stylelint` pass
 
-### M5: Shared PitchRing Promotion & Pitch Set Ring Popover
-- Scope:
-  - Shared (locks on `src/components/`, `src/pages/harmonic-field-lab/`): promote Harmonic Field Lab's `PitchRing` (`RingStats.tsx` / `ringMarks.tsx`) into `src/components/PitchRing/` so both Harmonic Field Lab and Composition Workbench render the exact same ring component with zero duplication.
-  - Workbench-local: new `components/PitchSetRingPopover.tsx` (+ CSS) wrapping the shared `PitchRing` with text entry (`1/1, 9/8, 5/4...`, note names, or cents), quick presets, and click-to-toggle/add pitch dots committing one undo step to the Pitch Set data-block.
-  - Opens from the Note Editor header Pitch Set button and from Pitch Set reference slots inside `ModifierPopover`.
+### M5: Shared PitchRing Promotion & Unified Pitch Set Ring (A + B + C): DONE 2026-12-06, W-173 / W-174 / GOVERNANCE-22, commits `c6a4d1b`, `7df7eb3`, `8b1c4f2`
 - Acceptance:
-  - [ ] Thin slice approved by eye/interaction by the human (JI ratios + 12-EDO + Dark/Light, and Harmonic Field Lab ring visually unchanged)
-  - [ ] `vitest` passes on new `PitchSetRingPopover.test.tsx`, `src/components/PitchRing/` tests, and Harmonic Field Lab ring tests (`LibraryRing.test.tsx`, `HarmonicFieldLab.moderoot.test.tsx`)
-  - [ ] `corepack yarn typecheck` and `stylelint` pass
-  - [ ] `DECISIONS.md` records `W-` row for shared `src/components/PitchRing/` promotion
-- Human checkpoint after: yes
+  - [x] Thin slice approved by eye/interaction by the human (JI ratios + 12-EDO + Dark/Light, and Harmonic Field Lab ring visually unchanged)
+  - [x] `vitest` passes on `PitchSetRing.test.tsx` (5/5), `src/components/PitchRing/PitchRing.test.tsx` (8/8), and Harmonic Field Lab ring tests (`LibraryRing.test.tsx`, `HarmonicFieldLab.moderoot.test.tsx`, `ringMarks.test.tsx`)
+  - [x] `corepack yarn typecheck` and `stylelint` pass
+  - [x] `DECISIONS.md` records `W-173` row for shared `src/components/PitchRing/` promotion (plus `W-174` fullscreen Escape priority & `GOVERNANCE-22` boundary/review guards)
 
-### Close
-- Ask human permission for arc-end gates (`node scripts/gate-receipt.mjs check:workbench --arc workbench`, plus `check:stage` for shared `PianoRoll` and `check:hfl` for shared `PitchRing`), refresh `DIGEST.md` and `docs/`, and archive as `old/ARC.visual-modifiers.md` / `old/PROGRESS.visual-modifiers.md`.
+### Close: DONE 2026-12-06
+- Gates passed (human-authorized per `GOVERNANCE-14`): `check:workbench` (270/270 files, 3,260 tests passed, 1 skipped, receipt in `RECEIPTS.md`), `check:stage` (23/23 files, 270 tests), `check:foundation` (26/26 files, 985 tests), `check:hfl` (158/158 files, 2,508 tests). `DIGEST.md` refreshed; archived to `old/ARC.visual-modifiers.md` / `old/PROGRESS.visual-modifiers.md`.
 
 ## Stop-and-ask conditions
 - A criterion cannot be met after 2 builder attempts.
