@@ -268,22 +268,6 @@ function resolvePlacementEngine(
   return engines.prefixSlack;
 }
 
-export function placementEngineLabel(id: string | null | undefined): string {
-  if (id === 'v1') {
-    return 'uniform-centers';
-  }
-  if (id === 'repulse') {
-    return 'repulsion-centers';
-  }
-  if (id === 'prefixDominance') {
-    return 'prefix-dominance';
-  }
-  if (id === 'v2') {
-    return 'prefix-slack';
-  }
-  return id || '';
-}
-
 export function uniquePermutations(values: number[]): number[][] {
   const counts = new Map<number, number>();
   values.forEach((v) => counts.set(v, (counts.get(v) || 0) + 1));

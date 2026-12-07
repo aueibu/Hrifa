@@ -23,7 +23,3 @@ export function chakraOf(mela: number): number {
 export function chakraName(chakra: number): string {
   return CHAKRA_NAMES[chakra - 1] ?? `Chakra ${chakra}`;
 }
-
-export function positionInChakra(mela: number): number {
-  return ((mela - 1) % 6) + 1;
-}

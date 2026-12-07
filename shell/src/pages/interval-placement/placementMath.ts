@@ -7,12 +7,6 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-export function rhoPlace(anchor: number, length: number, rho: number): [number, number] {
-  const lowStar = anchor - rho * length;
-  const highStar = anchor + (1 - rho) * length;
-  return [lowStar, highStar];
-}
-
 export function quantizedSplit(
   length: number,
   rho: number,

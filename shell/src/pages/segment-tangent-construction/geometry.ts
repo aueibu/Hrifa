@@ -305,21 +305,3 @@ export function triangleBoundaryCrossingCount(
   }
   return count;
 }
-
-export function evaluateBoundaryCombo(
-  n: number,
-  angles: readonly number[],
-  radii: readonly number[],
-  bits: readonly number[]
-): BoundaryCombo {
-  const pts = boundaryComboPoints(n, angles, radii, bits);
-  const selfIntersecting = isSelfIntersecting(pts);
-  return {
-    bits: [...bits],
-    pts,
-    area: polygonArea(pts),
-    perimeter: polygonPerimeter(pts),
-    selfIntersecting,
-    convex: !selfIntersecting && isConvex(pts),
-  };
-}

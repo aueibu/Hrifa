@@ -1,4 +1,4 @@
-import { label as theoryLabel, mod12, toks, type TokenMap } from '../theory';
+import { label as theoryLabel, mod12, type TokenMap } from '../theory';
 import type { PlayingNote } from '../useRagaAudio';
 
 /** Which of the ladder's 13 rungs (0 = Sa .. 12 = upper Sa) a canonical-chain position belongs on. A plain mod12
@@ -167,8 +167,4 @@ export function LadderDiagram({
       </text>
     </svg>
   );
-}
-
-export function tokensOf(text: string): string[] {
-  return toks(text);
 }

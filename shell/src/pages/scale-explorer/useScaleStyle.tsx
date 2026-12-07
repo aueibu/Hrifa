@@ -16,8 +16,6 @@ import type { ChordFamily } from './chords';
 /** Comparison slots: 'L' is the loaded set, 0-3 the comparison sets. */
 export type Slot = 'L' | number;
 
-export const SLOT_COUNT = 4;
-
 /** Theme roles for chart neutrals, as CSS values usable directly in SVG attributes. */
 export const ROLE = {
   panel: 'var(--panel)',

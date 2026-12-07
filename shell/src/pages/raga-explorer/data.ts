@@ -129,10 +129,6 @@ export function multiParentSiblings(index: RagaIndex, raga: RagaVariant): RagaVa
   return out;
 }
 
-export function melaOf(index: RagaIndex, mela: number): MelaRef | undefined {
-  return index.melas.find((m) => m.number === mela);
-}
-
 /** The melakarta's own row for a given mela number (its parent scale, playable the same way as any janya). */
 export function melakartaRaga(index: RagaIndex, mela: number): RagaVariant | undefined {
   return (index.byMela.get(mela) ?? []).find((r) => r.type === 'Melakarta');

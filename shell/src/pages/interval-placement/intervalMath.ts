@@ -281,13 +281,6 @@ function dyadPenalty(lo: number, hi: number, params: DissonanceParams, L: number
   return dyadPenaltyDetails(lo, hi, params, L).g;
 }
 
-export function computeReferenceG(params: DissonanceParams): number {
-  const LRef = 36;
-  const loRef = Math.floor(LRef / 2);
-  const hiRef = loRef + 1;
-  return dyadPenaltyDetails(loRef, hiRef, params, LRef).g;
-}
-
 export function sonorityPenalty(pitches: number[], params: DissonanceParams, L: number): number {
   let total = 0;
   for (let i = 0; i < pitches.length; i++) {

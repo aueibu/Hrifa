@@ -43,8 +43,6 @@ export const METRICS: Metric[] = [
   { k: 'rp5', label: 'Modes with a P5 on the Root', format: plain },
 ];
 
-export const metricValue = (row: CatalogRow, k: MetricKey): number | null => row[k];
-
 export interface Bar {
   lo: number;
   hi: number;
