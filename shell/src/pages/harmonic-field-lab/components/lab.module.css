@@ -1216,7 +1216,7 @@
   font-size: var(--mantine-font-size-xs);
 }
 
-/* sounding: green tint with a green base bar; a chord member also gets the blue outline */
+/* sounding: green tint with a green base bar; a chord member also gets the accent outline */
 .key[data-lit='true'] {
   background: var(--tint-green-bg);
   border-bottom-color: var(--mark-green);
@@ -1224,7 +1224,7 @@
 }
 
 .key[data-chord='true'] {
-  outline: 2px solid var(--mark-blue);
+  outline: 2px solid var(--accent-line);
   outline-offset: -2px;
 }
 

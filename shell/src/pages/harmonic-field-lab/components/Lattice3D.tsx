@@ -31,7 +31,7 @@ const VARS: Record<keyof Palette, string> = {
   subtle: '--text-subtle',
   grid: '--grid',
   lit: '--mark-green',
-  chord: '--mark-blue',
+  chord: '--accent-line',
   pin: '--mark-yellow',
 };
 

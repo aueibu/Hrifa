@@ -707,7 +707,7 @@
 }
 
 .edgeChord {
-  stroke: var(--mark-blue);
+  stroke: var(--accent-line);
   stroke-width: 3;
 }
 
@@ -1277,7 +1277,7 @@
 }
 
 .isoHex[data-chord='true'] {
-  stroke: var(--mark-blue);
+  stroke: var(--accent-line);
   stroke-width: 3;
 }
 
@@ -1424,7 +1424,7 @@
 
 .bigKeyChord {
   fill: none;
-  stroke: var(--mark-blue);
+  stroke: var(--accent-line);
   stroke-width: 2.5;
 }
 
@@ -1722,14 +1722,14 @@
 }
 
 .drawingShape {
-  fill: var(--mark-blue);
+  fill: var(--accent-line);
   fill-opacity: 0.2;
-  stroke: var(--mark-blue);
+  stroke: var(--accent-line);
   stroke-width: calc(0.0356 / var(--drawing-k, 1));
 }
 
 .drawingDot {
-  fill: var(--mark-blue);
+  fill: var(--accent-line);
 }
 
 /* a source note left out of the product: dimmed solid (UI-CONVENTIONS 5) */
@@ -2482,7 +2482,7 @@
 }
 
 .liveMark[data-chord='true'] {
-  stroke: var(--mark-blue);
+  stroke: var(--accent-line);
 }
 
 /* Live roughness: placeholders and hint overlay keep every block the same size from 0 to many notes */
@@ -2528,12 +2528,12 @@
 
 /* Live roughness sources: hover draws in the highlighted-chord color, the lingering chord is dimmed then fades */
 .liveRough[data-source='hover'] .liveBar {
-  background: var(--mark-blue);
+  background: var(--accent-line);
 }
 
 .liveRough[data-source='hover'] .liveMark,
 .liveRough[data-source='note'] .liveMark {
-  stroke: var(--mark-blue);
+  stroke: var(--accent-line);
 }
 
 /* a pinned note is a quiet source: neutral, not the hover color */
@@ -2818,7 +2818,7 @@
 
 /* the chord under the pointer elsewhere (ring, chord chips, a pointed cell) */
 .mxCell[data-chord='true'] {
-  outline: 2px solid var(--mark-blue);
+  outline: 2px solid var(--accent-line);
   outline-offset: -2px;
 }
 
