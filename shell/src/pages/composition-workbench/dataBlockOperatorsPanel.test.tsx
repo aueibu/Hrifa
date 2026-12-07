@@ -188,16 +188,11 @@ describe('the operators panel', () => {
     expect(noteValue('n1').duration.quarterNotes).toEqual({ numerator: 1, denominator: 1 });
   });
 
-  it('each transform is one version and one undo step', async () => {
+  it('chained transforms create one version and one undo step each', async () => {
     await open(oldDataBlock());
     const clicks: [string, string][] = [
       ['Scale by 2', 'transform-scale'],
       ['Reverse in time', 'transform-reverse-time'],
-      ['Reverse order', 'transform-reverse-order'],
-      ['Rotate values', 'transform-rotate-values'],
-      ['Rotate in time', 'transform-rotate-time'],
-      ['Legato', 'transform-legato'],
-      ['Octave up', 'transform-transpose'],
       ['Duplicate selection', 'transform-duplicate'],
     ];
     let before = versions().length;

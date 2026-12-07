@@ -242,19 +242,20 @@ describe('pick-pitch mode (Invert and Make all pitches equal)', () => {
 });
 
 describe('the end-to-end path of every existing action button (real editor, real panel)', () => {
-  it.each([
-    ['Scale by 2', 'transform-scale'],
-    ['Reverse in time', 'transform-reverse-time'],
-    ['Reverse order', 'transform-reverse-order'],
-    ['Rotate values', 'transform-rotate-values'],
-    ['Rotate durations', 'transform-rotate-durations'],
-    ['Rotate in time', 'transform-rotate-time'],
-    ['Legato', 'transform-legato'],
-    ['Octave up', 'transform-transpose'],
-    ['Quantize', 'transform-quantize'],
-    ['Duplicate selection', 'transform-duplicate'],
-    ['Invert', 'transform-invert'],
-  ])('%s changes the packet, is one version and one undo step', async (name, operation) => {
+  it('each of the 11 action buttons changes the packet, creates one version and undoes cleanly', async () => {
+    const actions: [string, string][] = [
+      ['Scale by 2', 'transform-scale'],
+      ['Reverse in time', 'transform-reverse-time'],
+      ['Reverse order', 'transform-reverse-order'],
+      ['Rotate values', 'transform-rotate-values'],
+      ['Rotate durations', 'transform-rotate-durations'],
+      ['Rotate in time', 'transform-rotate-time'],
+      ['Legato', 'transform-legato'],
+      ['Octave up', 'transform-transpose'],
+      ['Quantize', 'transform-quantize'],
+      ['Duplicate selection', 'transform-duplicate'],
+      ['Invert', 'transform-invert'],
+    ];
     const roll = await open(
       oldDataBlock([
         seedNote('n1', 0.1, 6000, 0.5),
@@ -262,24 +263,33 @@ describe('the end-to-end path of every existing action button (real editor, real
         seedNote('n3', 4.3, 6700, 2),
       ])
     );
-    selectNote(roll, /^E4 · 2\.200 qn/, 160, 64);
-    fireEvent.pointerDown(screen.getByTitle(/^C4 · 0\.100 qn/), {
-      clientX: 20,
-      clientY: rowY(60),
-      pointerId: 1,
-      shiftKey: true,
-    });
-    fireEvent.pointerUp(roll, { clientX: 20, clientY: rowY(60), pointerId: 1 });
+    const selectPair = () => {
+      selectNote(roll, /^E4 · 2\.200 qn/, 160, 64);
+      fireEvent.pointerDown(screen.getByTitle(/^C4 · 0\.100 qn/), {
+        clientX: 20,
+        clientY: rowY(60),
+        pointerId: 1,
+        shiftKey: true,
+      });
+      fireEvent.pointerUp(roll, { clientX: 20, clientY: rowY(60), pointerId: 1 });
+    };
     const before = getDesk().dataBlocks[0].payload.packet;
-    await userEvent.click(button(name));
-    if (name === 'Invert') {
-      fireEvent.keyDown(roll, { key: 'Enter' });
+    selectPair();
+    for (const [name, operation] of actions) {
+      await userEvent.click(button(name));
+      if (name === 'Invert') {
+        fireEvent.keyDown(roll, { key: 'Enter' });
+      }
+      const after = getDesk().dataBlocks[0].payload.packet;
+      expect(after.items).not.toEqual(before.items);
+      expect(versions().map((version) => version.operation)).toEqual(['original', operation]);
+      act(() => undo());
+      expect(getDesk().dataBlocks[0].payload.packet).toEqual(before);
+      // Duplicate changes the selection to the copies; re-select the original pair for subsequent checks.
+      if (name === 'Duplicate selection') {
+        selectPair();
+      }
     }
-    const after = getDesk().dataBlocks[0].payload.packet;
-    expect(after.items).not.toEqual(before.items);
-    expect(versions().map((version) => version.operation)).toEqual(['original', operation]);
-    act(() => undo());
-    expect(getDesk().dataBlocks[0].payload.packet).toEqual(before);
   });
 });
 
