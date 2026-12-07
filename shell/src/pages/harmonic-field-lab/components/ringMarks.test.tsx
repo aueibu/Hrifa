@@ -158,7 +158,7 @@ describe('the marks scale (a ring larger than the main ring)', () => {
 
   it('strokes and dashes do not scale: plain numbers in units, the main ring values', () => {
     const css = readFileSync(
-      resolve(process.cwd(), 'src/pages/harmonic-field-lab/components/ringMarks.module.css'),
+      resolve(process.cwd(), 'src/components/PitchRing/ringMarks.module.css'),
       'utf8'
     );
     expect(css).not.toContain('--ring-k');

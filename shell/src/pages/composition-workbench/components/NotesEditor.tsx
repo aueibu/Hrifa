@@ -128,6 +128,7 @@ import {
   type SelectionState,
 } from './notesEditorController';
 import { NotesEditorHeader } from './NotesEditorHeader';
+import { PitchRingRadar } from './PitchRingRadar';
 import { RadialRatioMenu } from './RadialRatioMenu';
 import { SelectionQuickBar } from './SelectionQuickBar';
 import { useModifierRollOverlay } from './useModifierRollOverlay';
@@ -229,6 +230,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
     DATA_BLOCK_SLOT.rotation,
     () => null
   );
+  const [ringRadarOpen, setRingRadarOpen] = useState(false);
   const session = useChordSession();
   const clearRadialSessionRef = useRef<() => void>(() => undefined);
   // The chord session (page level, or private when no WorkbenchSessions is above): the anchor, the
@@ -1493,6 +1495,14 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
         />
       )}
       {quickBar.visible && <SelectionQuickBar quickBar={quickBar} />}
+      {ringRadarOpen && !isRhythmMode && (
+        <PitchRingRadar
+          sourcePacket={packet}
+          outputPacket={modOverlay.outputPacket}
+          selectedIds={selection.ids}
+          onClose={() => setRingRadarOpen(false)}
+        />
+      )}
     </div>
   );
   return (
@@ -1539,6 +1549,8 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
         onUpdatePreferences={updatePreferences}
         onToolChange={setTool}
         modifierView={modOverlay.modifierView}
+        ringRadarOpen={ringRadarOpen}
+        onToggleRingRadar={() => setRingRadarOpen((v) => !v)}
       />
       <div className={classes.work}>{rollNode}</div>
       <ModifierChainStrip

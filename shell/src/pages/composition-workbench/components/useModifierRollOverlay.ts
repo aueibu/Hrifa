@@ -74,6 +74,7 @@ export interface BuildModifierOverlayParams {
 export interface ModifierOverlayResult {
   active: boolean;
   displayNotes: PianoRollNote[] | null;
+  outputPacket: DataPacket | null;
   ghostNotes: PianoRollGhostNote[] | undefined;
   trails: PianoRollTrail[] | undefined;
   trailSweeps: PianoRollTrailSweep[] | undefined;
@@ -450,6 +451,7 @@ export function buildModifierOverlay({
     return {
       active: false,
       displayNotes: null,
+      outputPacket: null,
       ghostNotes: undefined,
       trails: undefined,
       trailSweeps: undefined,
@@ -516,6 +518,7 @@ export function buildModifierOverlay({
     return {
       active: true,
       displayNotes,
+      outputPacket: afterPacket,
       ghostNotes,
       trails,
       trailSweeps,
@@ -531,6 +534,7 @@ export function buildModifierOverlay({
   return {
     active: true,
     displayNotes: null,
+    outputPacket: afterPacket,
     ghostNotes,
     trails,
     trailSweeps,
@@ -692,6 +696,7 @@ export function useModifierRollOverlay({
     showOutput: effectiveShowOutput,
     setShowOutput,
     displayNotes: overlay.displayNotes,
+    outputPacket: overlay.outputPacket,
     ghostNotes: overlay.ghostNotes,
     trails: overlay.trails,
     trailSweeps: overlay.trailSweeps,

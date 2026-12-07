@@ -342,7 +342,7 @@ describe('the ring drawing (the main ring component at a larger radius)', () => 
 
   it('only radii scale: the strokes and dashes are the main ring values (no --ring-k, no calc)', () => {
     const css = readFileSync(
-      resolve(process.cwd(), 'src/pages/harmonic-field-lab/components/ringMarks.module.css'),
+      resolve(process.cwd(), 'src/components/PitchRing/ringMarks.module.css'),
       'utf8'
     );
     expect(css).not.toContain('--ring-k');

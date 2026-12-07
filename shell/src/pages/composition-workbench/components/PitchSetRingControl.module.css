@@ -1,0 +1,143 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ringWell {
+  --ring-gap: var(--panel-slot);
+  align-items: center;
+  background: var(--panel-slot);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius-control);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+}
+
+.ringReadOnly {
+  --ring-cursor: auto;
+}
+
+.ringTopRow {
+  align-items: center;
+  color: var(--text-muted);
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.countText {
+  color: var(--text-muted);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ringSvg {
+  display: block;
+  height: 196px;
+  max-width: 100%;
+  user-select: none;
+  width: 196px;
+}
+
+.ringSvgCompact {
+  display: block;
+  height: 164px;
+  max-width: 100%;
+  user-select: none;
+  width: 164px;
+}
+
+.ringSvgFluid {
+  aspect-ratio: 1;
+  display: block;
+  height: auto;
+  max-width: 100%;
+  user-select: none;
+  width: 100%;
+}
+
+.snapLine {
+  opacity: 0.7;
+  pointer-events: none;
+  stroke: var(--accent-line);
+  stroke-dasharray: 2px 2px;
+  stroke-width: 1.25px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Clip/output note ticks: outward dashed stem + open pinhead in theme accent (matching ChangeTicks proportions). */
+.clipTickLine {
+  pointer-events: none;
+  stroke: var(--accent-line);
+  stroke-dasharray: 3px 2px;
+  stroke-linecap: butt;
+  stroke-width: 1.6875px;
+  vector-effect: non-scaling-stroke;
+}
+
+.clipTickHead {
+  fill: none;
+  pointer-events: none;
+  stroke: var(--accent-line);
+  stroke-width: 1.6875px;
+  vector-effect: non-scaling-stroke;
+}
+
+.legend {
+  align-items: center;
+  color: var(--text-muted);
+  display: flex;
+  font-size: var(--mantine-font-size-sm);
+  gap: 10px;
+  justify-content: center;
+  width: 100%;
+}
+
+.legendItem {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.swatchSolid {
+  background: var(--text);
+  border-radius: 50%;
+  display: inline-block;
+  height: 7px;
+  width: 7px;
+}
+
+.swatchClip {
+  color: var(--accent-line);
+  display: block;
+  flex: none;
+}
+
+.controlRow {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.monoInput input {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.errorLine {
+  color: var(--text-danger);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.3;
+}

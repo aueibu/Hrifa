@@ -6,29 +6,31 @@ import {
   useMemo,
   useRef,
   useState,
-  type ComponentPropsWithoutRef,
   type CSSProperties,
   type ReactNode,
 } from 'react';
 import { Popover, VisuallyHidden } from '@mantine/core';
 import {
-  landingPitch,
-  landingReadout,
-  noteText,
-  parseInterval,
-  type FifthsLayout,
-} from '../../../lib/harmonic-field';
+  PitchRing as SharedPitchRing,
+  RING_BOX_REM,
+  RING_R as R,
+  RING_SIZE as SIZE,
+  type PitchRingGhost,
+  type PitchRingNote,
+  type PitchRingTick,
+  type RingDotExtra,
+  type RingOverlayArgs,
+} from '../../../components/PitchRing';
+import { landingPitch, landingReadout, noteText, parseInterval } from '../../../lib/harmonic-field';
 import { NativeSelect, SegmentedControl, TextInput, ActionIcon } from '../../../ui';
 import { fieldRowsOf, fifthsFor, periodText, spectrumOf } from '../state/derive';
 import { useLabDeveloperOptions } from '../state/developerOptions';
 import { ghostsOf, type Ghost } from '../state/ghosts';
-import { chevronBox, fitView, layoutLabels, leaderEnds, type Box } from '../state/labelLayout';
 import type { RingView } from '../state/labState';
-import { SVG_FS_LABEL, SVG_FS_SMALL } from '../state/typeScale';
 import { FieldCompact } from './FieldPanel';
 import { OutsideCount, useGhosts } from './GhostMarks';
 import { GearIcon } from './icons';
-import { RING_GAP, RingChevron, rootLabel, useModeRoot } from './ModeRoot';
+import { rootLabel, useModeRoot } from './ModeRoot';
 import type { MonzoView } from './MonzoPanel';
 import {
   META_SETS_DEFAULTS,
@@ -39,123 +41,16 @@ import {
   type RelativeHover,
   type RelativeMode,
 } from './RelativeMenu';
-import {
-  RING_BOX_REM,
-  RING_OFF_CHAIN_R,
-  RING_PAD as PAD,
-  RING_R as R,
-  RING_SIZE as SIZE,
-  RingCircle,
-  RingDot,
-  RingLabel,
-  RingOutline,
-  haloRadius,
-  RingPolygon,
-  dotReach,
-  markScaleFor,
-} from './ringMarks';
 import { Num, Row, Tip, noteHandlers, signed, useLab } from './ui';
 import classes from './lab.module.css';
 
+export type { RingDotExtra, RingOverlayArgs };
+
 /** Ring radius in the Fifths view (smaller: it carries step names, ratios and offsets outside). Not scaled by `radius`. */
 const RF = 92;
-/** The yellow ring round a pinned note (at the main ring's scale). */
-const RING_PIN_R = 12;
 const CHAINS = ['12', '17', '19', '31'];
 /** Note names for the 12-step chain with 3/2, D-flat to F-sharp (steps -5 to +6); other lengths show the step number. */
 const CHAIN12 = ['D♭', 'A♭', 'E♭', 'B♭', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F♯'];
-
-/** Marks of one note on the ring: where, how big, and the label lines. */
-interface Mark {
-  x: number;
-  y: number;
-  lx: number;
-  ly: number;
-  /** Position round the ring as a fraction of a turn (clockwise from the top), for the subset polygon's order. */
-  turn: number;
-  offset?: number;
-  offChain?: boolean;
-}
-
-/** The drawing's geometry for a ring line of radius `R` (in the Chromatic view; the Fifths view keeps its own `RF`). */
-interface Geo {
-  /** The ring line's radius. */
-  R: number;
-  /** The drawing is a square of this many units, the ring in its middle at (C, C). */
-  size: number;
-  C: number;
-  /** The marks' scale (1 for the main ring). */
-  k: number;
-}
-
-/** The main ring has radius `RING_R` in a drawing of `RING_SIZE`: the room round the ring line (46 units) stays when the radius changes. */
-function geoFor(radius: number): Geo {
-  const size = SIZE + 2 * (radius - R);
-  return { R: radius, size, C: size / 2, k: markScaleFor(radius) };
-}
-
-/** A point at pitch `c` of a repeat `repC` on the circle of radius `r` round the ring's center. */
-function polarAt(g: Geo, c: number, repC: number, r: number) {
-  const a = (c / repC) * 2 * Math.PI - Math.PI / 2;
-  return { x: g.C + r * Math.cos(a), y: g.C + r * Math.sin(a) };
-}
-
-/** A pitch folded into [0, repeat). */
-const foldInto = (c: number, repC: number) => (repC > 0 ? ((c % repC) + repC) % repC : c);
-
-function marksFor(
-  view: RingView,
-  cents: readonly number[],
-  repC: number,
-  L: FifthsLayout | null,
-  g: Geo
-): Mark[] {
-  if (view === 'chromatic' || !L) {
-    return cents.map((c) => {
-      const p = polarAt(g, c, repC, g.R);
-      const l = polarAt(g, c, repC, g.R + 30);
-      return { x: p.x, y: p.y, lx: l.x, ly: l.y, turn: c / repC };
-    });
-  }
-  return L.notes.map((p) => {
-    const a = p.turn * 2 * Math.PI - Math.PI / 2;
-    const r = p.offChain ? RF - 30 : RF - 20 * p.stack;
-    const rl = RF + 32;
-    return {
-      x: g.C + r * Math.cos(a),
-      y: g.C + r * Math.sin(a),
-      lx: g.C + rl * Math.cos(a),
-      ly: g.C + rl * Math.sin(a),
-      turn: p.turn,
-      offset: p.offset,
-      offChain: p.offChain,
-    };
-  });
-}
-
-/** What the `overlay` render prop gets: where things are on this ring. */
-export interface RingOverlayArgs {
-  /** The point at pitch `c` (cents above 1/1, folded or not) on the circle of radius `r` (default: the ring line). */
-  at: (c: number, r?: number) => { x: number; y: number };
-  /** The ring's center (x and y). */
-  C: number;
-  /** The ring line's radius. */
-  R: number;
-  /** The repeat in cents: one full turn. */
-  turn: number;
-  /** The marks' scale (`radius / RING_R`): offsets of marks the overlay draws next to a dot should follow it. */
-  k: number;
-  /** Where the field dots are, by field index. */
-  dots: readonly { x: number; y: number }[];
-  /** The boxes of the field labels as placed (a label an overlay mark must not cover). */
-  labels: readonly Box[];
-}
-
-/** Props a host may give a field dot: the circle's own (not its place, size or class) and any `data-*`. */
-type CircleExtra = Omit<ComponentPropsWithoutRef<'circle'>, 'cx' | 'cy' | 'r' | 'className'>;
-export type RingDotExtra = CircleExtra & {
-  [attr: `data-${string}`]: string | number | boolean | undefined;
-};
 
 export interface PitchRingProps {
   view: RingView;
@@ -212,284 +107,132 @@ export function PitchRing({
   const hoverIdx = hoverProp !== undefined ? hoverProp : lab.hover;
   const { field, repC, ratios } = base;
   const modeRoot = useModeRoot();
-  const g = useMemo(() => geoFor(radius), [radius]);
-  const { C, k } = g;
+  const center = (SIZE + 2 * (radius - R)) / 2;
+
   const L = useMemo(
     () => (view === 'fifths' ? fifthsFor(field, repC, state.ui.ringGen, steps) : null),
     [view, field, repC, state.ui.ringGen, steps]
   );
-  const marks = useMemo(
-    () =>
-      marksFor(
-        view,
-        field.map((n) => n.c),
-        repC,
-        L,
-        g
-      ),
-    [view, field, repC, L, g]
-  );
-  // label places: the root first (it must clear its chevron), then the rest; none overlap another or the chevron
-  const places = useMemo(() => {
-    const order = field
-      .map((_, i) => i)
-      .sort((a, b) => (a === modeRoot ? -1 : b === modeRoot ? 1 : a - b));
-    const obstacles: Box[] =
-      modeRoot !== null && marks[modeRoot]
-        ? [chevronBox(C, C, marks[modeRoot].x, marks[modeRoot].y, RING_GAP * k, k)]
-        : [];
-    const out = layoutLabels(
-      order.map((i) => ({
-        x: marks[i].lx,
-        y: marks[i].ly,
-        text: ratios[i],
-        sub:
-          marks[i].offset === undefined
-            ? undefined
-            : marks[i].offChain
-              ? 'off'
-              : signed(marks[i].offset as number),
-      })),
-      {
-        cx: C,
-        cy: C,
-        laneStep: 22,
-        lanes: 3,
-        advance: 6.6,
-        subAdvance: 5.4,
-        lineH: 12,
-        subH: 10,
-        subDy: 10,
-        pad: 5.5,
-        obstacles,
-        bounds: { x0: -PAD, y0: -PAD, x1: g.size + PAD, y1: g.size + PAD },
-      }
-    );
-    const byNote = new Map(order.map((i, n) => [i, out[n]]));
-    const list = field.map((_, i) => byNote.get(i)!);
-    // fit the drawing to the ring, the chevron and the labels actually placed (no room kept for unused lanes)
-    const view = fitView(C, C, g.R + 10, [...obstacles, ...out.map((p) => p.box)]);
-    return { list, view };
-  }, [field, marks, ratios, modeRoot, g, C, k]);
-  // how far field dot i's mark reaches from its center (its radius times the marks' scale plus half its stroke): where a trimmed polygon edge stops
-  const reachOf = (i: number) =>
-    dotReach(sounding.has(i) ? 'lit' : solidAll || selected.has(i) ? 'on' : 'off', {
-      chord: chord.has(i),
-      r: !sounding.has(i) && marks[i].offChain ? RING_OFF_CHAIN_R : undefined,
-      scale: k,
+
+  const notes = useMemo<PitchRingNote[]>(() => {
+    if (view === 'chromatic' || !L) {
+      return field.map((n, i) => ({
+        cents: n.c,
+        label: ratios[i],
+      }));
+    }
+    return field.map((n, i) => {
+      const p = L.notes[i];
+      const a = p.turn * 2 * Math.PI - Math.PI / 2;
+      const r = p.offChain ? RF - 30 : RF - 20 * p.stack;
+      const rl = RF + 32;
+      const on = selected.has(i);
+      const isLit = sounding.has(i);
+      const extra = `, step ${p.step}, ${p.offset >= 0 ? '+' : ''}${p.offset.toFixed(1)} cents${p.offChain ? ', off the chain' : ''}`;
+      return {
+        cents: n.c,
+        label: ratios[i],
+        subLabel: p.offChain ? 'off' : signed(p.offset),
+        offChain: p.offChain,
+        position: {
+          x: center + r * Math.cos(a),
+          y: center + r * Math.sin(a),
+          lx: center + rl * Math.cos(a),
+          ly: center + rl * Math.sin(a),
+          turn: p.turn,
+        },
+        ariaLabel: `${ratios[i]}, ${n.c.toFixed(1)} cents${on ? ', in subset' : ''}${lab.pin === i ? ', pinned' : ''}${isLit ? ', sounding' : ''}${rootLabel(modeRoot, i)}${extra}`,
+      };
     });
-  // the blue polygon: through the exact pitches when they are given (a pitch that is no field note has its corner), else through the chord's field notes
-  let chordPts: { x: number; y: number }[];
-  let chordReach: number[];
-  if (chordCents && view === 'chromatic') {
-    const corners = chordCents
-      .map((c) => foldInto(c, repC))
-      .sort((a, b) => a - b)
-      .map((c) => {
-        // a corner on a field dot of the chord is that dot's mark; any other pitch (it matches no field note) has no mark of its own, only the library's flag pole
-        const near = [...chord].find((i) => {
-          const d = Math.abs(foldInto(field[i]?.c ?? NaN, repC) - c);
-          return Math.min(d, repC - d) < 1;
-        });
-        return {
-          pt: polarAt(g, c, repC, g.R),
-          reach: near !== undefined ? reachOf(near) : 0,
-        };
-      });
-    chordPts = corners.map((c) => c.pt);
-    chordReach = corners.map((c) => c.reach);
-  } else {
-    const idx = [...chord].filter((i) => i < field.length).sort((a, b) => a - b);
-    chordPts = idx.map((i) => marks[i]);
-    chordReach = idx.map(reachOf);
-  }
-  const subsetIdx = [...selected]
-    .filter((i) => i < field.length)
-    .sort((a, b) => marks[a].turn - marks[b].turn || a - b);
-  const subsetPts = subsetIdx.map((i) => marks[i]);
-  const lit = [...sounding].filter((i) => i < field.length).sort((a, b) => a - b);
+  }, [view, L, field, ratios, center, selected, sounding, lab.pin, modeRoot]);
+
+  const ticks = useMemo<PitchRingTick[] | undefined>(() => {
+    if (!L) {
+      return undefined;
+    }
+    return L.positions.map((p) => ({
+      key: p.step,
+      turn: p.turn,
+      label: steps <= 19 ? (steps === 12 ? CHAIN12[p.step - L.lo] : String(p.step)) : undefined,
+    }));
+  }, [L, steps]);
+
   const labGhosts = useGhosts();
   const ghosts = ghostsProp ?? labGhosts;
-  // the sounding pitches that are no field note: under the polygons and dots on the main ring; over an overlay's marks when there is one
-  const ghostMarks =
-    view === 'chromatic' &&
-    ghosts.map((gh) => {
-      const a = gh.turn * 2 * Math.PI - Math.PI / 2;
-      return (
-        <RingDot
-          key={gh.c}
-          kind="ghost"
-          scale={k}
-          data-testid="ring-ghost"
-          cx={C + g.R * Math.cos(a)}
-          cy={C + g.R * Math.sin(a)}
-          role="img"
-          aria-label={`Ghost: ${gh.text}`}
-        >
-          <title>{gh.text}</title>
-        </RingDot>
-      );
-    });
+  const sharedGhosts = useMemo<PitchRingGhost[] | undefined>(() => {
+    if (view !== 'chromatic') {
+      return undefined;
+    }
+    return ghosts.map((gh) => ({
+      key: gh.c,
+      turn: gh.turn,
+      testId: 'ring-ghost',
+      ariaLabel: `Ghost: ${gh.text}`,
+      title: gh.text,
+    }));
+  }, [view, ghosts]);
+
   // M8g: the Product dialog's preview (products not yet in the field), on the main ring only (a host that passes its own ghosts gets none)
   const productCents = ghostsProp === undefined ? lab.state.relative.productGhosts : null;
-  const productMarks =
-    view === 'chromatic' && productCents?.length
-      ? ghostsOf(field, repC, productCents).map((gh) => {
-          const a = gh.turn * 2 * Math.PI - Math.PI / 2;
-          return (
-            <RingDot
-              key={`product-${gh.c}`}
-              kind="ghost"
-              tone="above"
-              scale={k}
-              data-testid="ring-product-ghost"
-              cx={C + g.R * Math.cos(a)}
-              cy={C + g.R * Math.sin(a)}
-              role="img"
-              aria-label={`Product preview: ${gh.c.toFixed(1)} c`}
-            />
-          );
-        })
-      : null;
-  const svgStyle: CSSProperties | undefined =
-    pxPerUnit !== undefined ? { width: Number(places.view.split(' ')[2]) * pxPerUnit } : undefined;
+  const afterOverlayGhosts = useMemo<PitchRingGhost[] | undefined>(() => {
+    if (view !== 'chromatic' || !productCents?.length) {
+      return undefined;
+    }
+    return ghostsOf(field, repC, productCents).map((gh) => ({
+      key: `product-${gh.c}`,
+      turn: gh.turn,
+      tone: 'above',
+      testId: 'ring-product-ghost',
+      ariaLabel: `Product preview: ${gh.c.toFixed(1)} c`,
+    }));
+  }, [view, productCents, field, repC]);
+
+  const resolvedDotProps = useCallback(
+    (i: number): RingDotExtra =>
+      dotProps
+        ? dotProps(i)
+        : {
+            onMouseEnter: () => lab.setHover(i),
+            onMouseLeave: () => lab.setHover(null),
+            onFocus: () => lab.setHover(i),
+            onBlur: () => lab.setHover(null),
+            ...noteHandlers(lab, i),
+          },
+    [dotProps, lab]
+  );
+
+  const lit = [...sounding].filter((i) => i < field.length).sort((a, b) => a - b);
+
   return (
-    <svg
-      viewBox={places.view}
-      className={className ? `${classes.ringSvg} ${className}` : classes.ringSvg}
-      style={svgStyle}
-      role="group"
-      aria-label={
+    <SharedPitchRing
+      notes={notes}
+      periodCents={repC}
+      radius={radius}
+      ringLineRadius={view === 'fifths' ? RF : undefined}
+      tickRadius={view === 'fifths' ? RF : undefined}
+      selected={selected}
+      solidAll={solidAll}
+      trimPolygons={trimPolygons}
+      chord={chord}
+      chordCents={view === 'chromatic' ? chordCents : undefined}
+      sounding={sounding}
+      hover={hoverIdx}
+      pin={lab.pin}
+      modeRoot={modeRoot}
+      ghosts={sharedGhosts}
+      afterOverlayGhosts={afterOverlayGhosts}
+      ticks={ticks}
+      dotProps={resolvedDotProps}
+      overlay={overlay}
+      pxPerUnit={pxPerUnit}
+      className={className}
+      ariaLabel={
         ariaLabel ??
         `Pitch circle, ${view} view: ${selected.size} of ${field.length} notes selected${
           lit.length ? `; ${lit.map((i) => ratios[i]).join(', ')} sounding` : ''
         }`
       }
-    >
-      <RingCircle cx={C} cy={C} r={view === 'fifths' ? RF : g.R} />
-      {L?.positions.map((p) => {
-        const a = p.turn * 2 * Math.PI - Math.PI / 2;
-        const name = steps === 12 ? CHAIN12[p.step - L.lo] : String(p.step);
-        return (
-          <g key={p.step} aria-hidden="true">
-            <line
-              className={classes.tickLine}
-              x1={C + (RF - 3) * Math.cos(a)}
-              y1={C + (RF - 3) * Math.sin(a)}
-              x2={C + (RF + 3) * Math.cos(a)}
-              y2={C + (RF + 3) * Math.sin(a)}
-            />
-            {steps <= 19 && (
-              <text
-                className={classes.chainLabel}
-                x={C + (RF - 12) * Math.cos(a)}
-                y={C + (RF - 12) * Math.sin(a)}
-                textAnchor="middle"
-                dominantBaseline="middle"
-              >
-                {name}
-              </text>
-            )}
-          </g>
-        );
-      })}
-      {!overlay && ghostMarks}
-      <RingPolygon
-        kind="subset"
-        data-testid="subset-polygon"
-        points={subsetPts}
-        trim={trimPolygons ? subsetIdx.map(reachOf) : undefined}
-      />
-      <RingPolygon kind="chord" points={chordPts} trim={trimPolygons ? chordReach : undefined} />
-      {field.map((n, i) => {
-        const m = marks[i];
-        const isLit = sounding.has(i);
-        const on = selected.has(i);
-        // the dot is solid when it is in the subset, or for every note when `solidAll`
-        const solid = solidAll || on;
-        const inChord = chord.has(i);
-        const extra =
-          m.offset !== undefined && L
-            ? `, step ${L.notes[i].step}, ${m.offset >= 0 ? '+' : ''}${m.offset.toFixed(1)} cents${m.offChain ? ', off the chain' : ''}`
-            : '';
-        const label = places.list[i];
-        return (
-          <g key={i} data-root={modeRoot === i ? 'true' : undefined}>
-            {lab.pin === i && (
-              <circle className={classes.pinRing} cx={m.x} cy={m.y} r={haloRadius(RING_PIN_R, k)} />
-            )}
-            {hoverIdx === i && <RingOutline cx={m.x} cy={m.y} scale={k} />}
-            {modeRoot === i && (
-              <RingChevron cx={C} cy={C} x={m.x} y={m.y} gap={RING_GAP * k} scale={k} />
-            )}
-            <RingDot
-              kind={isLit ? 'lit' : solid ? 'on' : 'off'}
-              data-chord={inChord ? 'true' : undefined}
-              data-off={m.offChain ? 'true' : undefined}
-              cx={m.x}
-              cy={m.y}
-              r={!isLit && m.offChain ? RING_OFF_CHAIN_R : undefined}
-              tabIndex={0}
-              role="button"
-              aria-label={`${ratios[i]}, ${n.c.toFixed(1)} cents${on ? ', in subset' : ''}${lab.pin === i ? ', pinned' : ''}${isLit ? ', sounding' : ''}${rootLabel(modeRoot, i)}${extra}`}
-              aria-pressed={on}
-              {...(dotProps
-                ? (dotProps(i) as CircleExtra)
-                : {
-                    onMouseEnter: () => lab.setHover(i),
-                    onMouseLeave: () => lab.setHover(null),
-                    onFocus: () => lab.setHover(i),
-                    onBlur: () => lab.setHover(null),
-                    ...noteHandlers(lab, i),
-                  })}
-              scale={k}
-            />
-            {label.leader && (
-              <line
-                className={classes.labelLeader}
-                data-testid="label-leader"
-                {...leaderEnds(m.x, m.y, label.x, label.y, 7 * k)}
-              />
-            )}
-            <RingLabel
-              x={label.x}
-              y={label.y}
-              style={label.scale < 1 ? { fontSize: SVG_FS_LABEL * label.scale } : undefined}
-              on={solid}
-              textAnchor="middle"
-              dominantBaseline="middle"
-            >
-              {ratios[i]}
-              {m.offset !== undefined && (
-                <tspan
-                  className={classes.offLabel}
-                  style={label.scale < 1 ? { fontSize: SVG_FS_SMALL * label.scale } : undefined}
-                  x={label.x}
-                  dy={10 * label.scale}
-                >
-                  {m.offChain ? 'off' : signed(m.offset)}
-                </tspan>
-              )}
-            </RingLabel>
-          </g>
-        );
-      })}
-      {overlay && (
-        <g data-pointer="none" data-testid="ring-overlay" style={{ pointerEvents: 'none' }}>
-          {overlay({
-            at: (c, r = g.R) => polarAt(g, c, repC, r),
-            C,
-            R: g.R,
-            turn: repC,
-            k,
-            dots: marks,
-            labels: places.list.map((p) => p.box),
-          })}
-        </g>
-      )}
-      {overlay && ghostMarks}
-      {productMarks}
-    </svg>
+    />
   );
 }
 

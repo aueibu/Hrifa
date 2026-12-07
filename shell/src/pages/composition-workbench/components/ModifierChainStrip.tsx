@@ -23,6 +23,7 @@ import { layerSound } from '../sounds';
 import { effectiveControlValue } from './ModifierControlField';
 import { isModifierControlVisible, ModifierPopover } from './ModifierPopover';
 import { useOpenDataBlock } from './OpenDataBlockContext';
+import { extractNotePacketCents } from './pitchSetRingModel';
 import { NO_DESK, newSceneEnv } from './SceneEditorContext';
 import classes from './ModifierChainStrip.module.css';
 
@@ -210,6 +211,18 @@ export function ModifierChainStrip({
   const problems = useMemo(
     () => (targetObjectId ? modifierProblems(allDataBlocks, targetObjectId, context) : []),
     [allDataBlocks, targetObjectId, context]
+  );
+
+  const sourceBlock = useMemo(
+    () => allDataBlocks.find((block) => block.id === dataBlockId),
+    [allDataBlocks, dataBlockId]
+  );
+  const clipCents = useMemo(
+    () =>
+      sourceBlock?.payload.kind === 'packet'
+        ? extractNotePacketCents(sourceBlock.payload.packet)
+        : [],
+    [sourceBlock]
   );
 
   const targetModifiers = target?.modifiers ?? [];
@@ -442,6 +455,7 @@ export function ModifierChainStrip({
           problem={problems.find((entry) => entry.modifierId === activeModifier.id)?.text ?? ''}
           context={context}
           blocks={allDataBlocks}
+          clipCents={clipCents}
           stripRef={stripRef}
           getAnchorEl={getActiveAnchorEl}
           apply={apply}

@@ -81,6 +81,8 @@ export interface NotesEditorHeaderProps {
   onUpdatePreferences: ReturnType<typeof useNoteEditorPreferences>[1];
   onToolChange: (id: string) => void;
   modifierView?: NotesEditorModifierView;
+  ringRadarOpen?: boolean;
+  onToggleRingRadar?: () => void;
 }
 
 export const NotesEditorHeader = memo(function NotesEditorHeader({
@@ -110,6 +112,8 @@ export const NotesEditorHeader = memo(function NotesEditorHeader({
   onUpdatePreferences,
   onToolChange,
   modifierView,
+  ringRadarOpen = false,
+  onToggleRingRadar,
 }: NotesEditorHeaderProps) {
   return (
     <div className={classes.header}>
@@ -371,6 +375,16 @@ export const NotesEditorHeader = memo(function NotesEditorHeader({
             ))}
           </Menu.Dropdown>
         </Menu>
+        {!isRhythmMode && (
+          <Button
+            variant={ringRadarOpen ? 'light' : 'default'}
+            aria-pressed={ringRadarOpen}
+            data-info="Show or hide the floating Pitch Ring radar."
+            onClick={onToggleRingRadar}
+          >
+            Ring
+          </Button>
+        )}
         {modifierView?.hasActiveModifiers && !isRhythmMode && (
           <Popover position="bottom-end" withinPortal transitionProps={{ duration: 0 }}>
             <Popover.Target>

@@ -56,6 +56,21 @@
   padding: 0.5rem 0.6rem;
 }
 
+.pitchSetSplit {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 230px minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pitchSetPane {
+  background: var(--panel-slot);
+  border-right: 1px solid var(--grid);
+  overflow: auto;
+  padding: 0.5rem;
+}
+
 .row {
   align-items: center;
   background: var(--panel-well);

@@ -1,4 +1,4 @@
-/* The marks of every pitch ring, defined once (ringMarks.tsx). A host sets --ring-gap to its own background (the dot outline and the hollow dot's fill; default --panel) and --ring-cursor to auto when its dots are not buttons (default pointer). Stroke widths and dashes are in SVG units and the same on every ring; a ring drawn larger than the main ring scales only the radii (in code, the `scale` prop). */
+/* The marks of every pitch ring, defined once (ringMarks.tsx). Three custom properties let a host customize without a second definition of a mark: --ring-gap (dot outline and hollow fill; default --panel), --ring-cursor (default pointer; auto when dots are not buttons), and --ring-highlight (chord/overlay polygon and dot highlight; default --accent-line). Stroke widths and dashes are in SVG units and the same on every ring; a ring drawn larger than the main ring scales only the radii (in code, the `scale` prop). */
 .ringLine {
   fill: none;
   stroke: var(--grid);
@@ -32,7 +32,7 @@
 .dotOn[data-chord='true'],
 .dotOff[data-chord='true'],
 .dotLit[data-chord='true'] {
-  stroke: var(--mark-blue);
+  stroke: var(--ring-highlight, var(--accent-line));
   stroke-width: 3;
 }
 
@@ -63,7 +63,8 @@
 .svgLabel {
   fill: var(--text-muted);
   font-family: var(--mantine-font-family-monospace);
-  font-size: var(--mantine-font-size-xs);
+  /* stylelint-disable-next-line declaration-property-value-allowed-list */
+  font-size: var(--ring-label-fs, var(--mantine-font-size-xs));
 }
 
 .svgLabel[data-on='true'] {
@@ -86,8 +87,8 @@
 }
 
 .chordFill {
-  fill: color-mix(in srgb, var(--mark-blue) 14%, transparent);
-  stroke: var(--mark-blue);
+  fill: color-mix(in srgb, var(--ring-highlight, var(--accent-line)) 14%, transparent);
+  stroke: var(--ring-highlight, var(--accent-line));
   stroke-width: 1.5;
 }
 
@@ -106,7 +107,7 @@
 
 .chordEdge {
   fill: none;
-  stroke: var(--mark-blue);
+  stroke: var(--ring-highlight, var(--accent-line));
   stroke-linecap: butt;
   stroke-width: 1.5;
 }

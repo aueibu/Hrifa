@@ -6,6 +6,7 @@ import { Button, TextInput } from '../../../ui';
 import { useCompositionSettingsSelector } from '../compositionSettings';
 import { dataBlockTypeOf } from '../dataBlocks/registry';
 import { edoOf } from '../dataBlocks/types/pitchClasses';
+import { PITCH_SET_TYPE_ID } from '../dataBlocks/types/pitchSet';
 import { registerDataBlockEditor, type DataBlockEditorProps } from '../dataBlockTypes';
 import { useDeskActions, useDeskStatus } from '../desk';
 import type { DataItem, DataPacket } from '../model';
@@ -18,6 +19,8 @@ import {
 import { newNoteItemId } from '../notesEdits';
 import { pitchClassGroupLabel, type PitchClassItemValue } from '../pitch';
 import { pitchLabel } from '../routeTreatments';
+import { PitchSetRingControl } from './PitchSetRingControl';
+import { buildPitchSetPacket, readPitchSetEntries } from './pitchSetRingModel';
 import classes from './SequenceEditor.module.css';
 
 const SEQUENCE_EDIT_OPERATION = 'edit-sequence';
@@ -339,6 +342,7 @@ function SequenceRow({
 export function SequenceEditor({ dataBlock }: DataBlockEditorProps) {
   const { commitDataBlockEditById, latestDataBlockById } = useDeskActions();
   const { loading, locked } = useDeskStatus();
+  const edo = useCompositionSettingsSelector((settings) => settings.edo);
   const notation = useCompositionSettingsSelector((settings) => settings.notation);
   const notationRoot = useCompositionSettingsSelector((settings) => settings.notationRoot);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -436,6 +440,31 @@ export function SequenceEditor({ dataBlock }: DataBlockEditorProps) {
     }
   }
 
+  const isPitchSet = dataBlock.typeId === PITCH_SET_TYPE_ID;
+  const listNode = (
+    <div className={classes.list} role="list" aria-label="Sequence items">
+      {packet.items.length === 0 ? (
+        <div className={classes.empty}>Empty {packet.kind}. Use + Add item to populate it.</div>
+      ) : (
+        packet.items.map((item, index) => (
+          <div key={item.id} role="listitem">
+            <SequenceRow
+              index={index}
+              item={item}
+              selected={validSelectedIds.includes(item.id)}
+              packet={packet}
+              notation={notation}
+              notationRoot={notationRoot}
+              disabled={disabled}
+              onSelect={selectItem}
+              onCommitValue={handleCommitValue}
+            />
+          </div>
+        ))
+      )}
+    </div>
+  );
+
   return (
     <div className={classes.root} role="region" aria-label={`${typeLabel} sequence editor`}>
       <div className={classes.toolbar}>
@@ -481,27 +510,26 @@ export function SequenceEditor({ dataBlock }: DataBlockEditorProps) {
         </div>
       )}
 
-      <div className={classes.list} role="list" aria-label="Sequence items">
-        {packet.items.length === 0 ? (
-          <div className={classes.empty}>Empty {packet.kind}. Use + Add item to populate it.</div>
-        ) : (
-          packet.items.map((item, index) => (
-            <div key={item.id} role="listitem">
-              <SequenceRow
-                index={index}
-                item={item}
-                selected={validSelectedIds.includes(item.id)}
-                packet={packet}
-                notation={notation}
-                notationRoot={notationRoot}
-                disabled={disabled}
-                onSelect={selectItem}
-                onCommitValue={handleCommitValue}
-              />
-            </div>
-          ))
-        )}
-      </div>
+      {isPitchSet ? (
+        <div className={classes.pitchSetSplit}>
+          <div className={classes.pitchSetPane}>
+            <PitchSetRingControl
+              entries={readPitchSetEntries(packet)}
+              showPresetRow
+              showTextInput
+              compact={false}
+              projectEdo={edo}
+              disabled={disabled}
+              onCommitEntries={(next) => {
+                commitPacket(buildPitchSetPacket(next, packet));
+              }}
+            />
+          </div>
+          {listNode}
+        </div>
+      ) : (
+        listNode
+      )}
     </div>
   );
 }

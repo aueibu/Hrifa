@@ -1,0 +1,163 @@
+.radarShell {
+  max-width: calc(100% - 16px);
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 18.5rem;
+  z-index: 26;
+}
+
+.radarShell[data-dragging='true'] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.radarShell[data-resizing='true'] {
+  cursor: nwse-resize;
+  user-select: none;
+}
+
+.radarSurface {
+  background: var(--panel);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  opacity: var(--radar-idle-opacity, 0.36);
+  position: relative;
+  transition: opacity 160ms ease;
+  width: 100%;
+}
+
+.radarShell:hover .radarSurface,
+.radarShell[data-dragging='true'] .radarSurface,
+.radarShell[data-resizing='true'] .radarSurface,
+.radarShell:has(:focus-visible) .radarSurface,
+.radarShell:has(input:not([readonly]):focus) .radarSurface,
+.radarShell:has([role='combobox'][aria-expanded='true']) .radarSurface {
+  opacity: 1;
+}
+
+/* While scrubbing title-bar opacity with click+wheel, preview the chosen idle opacity live. */
+.radarShell[data-opacity-preview='true'] .radarSurface {
+  opacity: var(--radar-idle-opacity, 0.36);
+}
+
+.opacityReadout {
+  background: var(--panel-header);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-panel);
+  color: var(--text);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  left: 50%;
+  padding: 2px 8px;
+  pointer-events: none;
+  position: absolute;
+  top: calc(var(--ui-row-height) + 10px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.head {
+  align-items: center;
+  background: var(--panel-header);
+  border-bottom: 1px solid var(--grid);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  cursor: grab;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  min-height: var(--ui-row-height);
+  padding: 3px 6px;
+  touch-action: none;
+  user-select: none;
+}
+
+.radarShell[data-dragging='true'] .head,
+.radarShell[data-dragging='true'] .dragHandle {
+  cursor: grabbing;
+}
+
+.dragHandle {
+  align-items: center;
+  color: var(--text-subtle);
+  cursor: grab;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: var(--ui-row-height);
+  padding: 0 2px;
+  touch-action: none;
+  user-select: none;
+}
+
+.dragHandle:hover {
+  color: var(--text-muted);
+}
+
+.title {
+  color: var(--text);
+  flex: 1 1 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: var(--font-weight-heading);
+  line-height: var(--mantine-line-height-md);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+.sourceRow {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.errorLine {
+  color: var(--text-danger);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.3;
+}
+
+.resizeHandle {
+  align-items: flex-end;
+  bottom: 0;
+  color: var(--text-subtle);
+  cursor: nwse-resize;
+  display: flex;
+  height: 14px;
+  justify-content: flex-end;
+  padding: 2px;
+  position: absolute;
+  right: 0;
+  touch-action: none;
+  user-select: none;
+  width: 14px;
+}
+
+.resizeHandle:hover,
+.radarShell[data-resizing='true'] .resizeHandle {
+  color: var(--text);
+}
+
+.resizeGlyph {
+  display: block;
+  flex: none;
+}
