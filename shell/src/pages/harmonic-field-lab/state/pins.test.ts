@@ -4,7 +4,6 @@ import {
   addPin,
   braKet,
   canonicalPin,
-  clearRow,
   movePin,
   removePin,
   sanitizePins,
@@ -61,10 +60,7 @@ describe('pin list edits', () => {
     expect(swapPins(l, 0, 4)).toEqual(['44/27', '26/19', '19/13', '27/17', '19/14']);
     expect(swapPins(l, 1, 1)).toEqual(l);
   });
-  it('removes a card and clears a row of 8', () => {
+  it('removes a card', () => {
     expect(removePin(['a', 'b', 'c'], 1)).toEqual(['a', 'c']);
-    const ten = Array.from({ length: 10 }, (_, i) => String(i));
-    expect(clearRow(ten, 0)).toEqual(['8', '9']);
-    expect(clearRow(ten, 1)).toEqual(ten.slice(0, 8));
   });
 });

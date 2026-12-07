@@ -149,7 +149,3 @@ export function useLocalMonzo(
   );
   return { monzo, latest, set, reset, hover, setHover, stroke, setStroke };
 }
-
-/** True when two monzos have the same exponents. */
-export const sameMonzo = (a: MonzoExps, b: MonzoExps): boolean =>
-  MONZO_PRIMES.every((p) => clampExp(a[p]) === clampExp(b[p]));

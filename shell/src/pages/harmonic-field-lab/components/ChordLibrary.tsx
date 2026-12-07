@@ -58,7 +58,7 @@ import {
   type LibSort,
   type LibSortColumn,
 } from '../state/librarySort';
-import { MAX_LIB_CHECKED, type LibCmp, type LibFilters } from '../state/libraryState';
+import { type LibCmp, type LibFilters } from '../state/libraryState';
 import type { TipKey } from '../texts';
 import {
   ArrowDownIcon,
@@ -72,9 +72,6 @@ import { LibraryRingPanel, type LibraryRootsProps } from './LibraryRing';
 import { Hint, Num, Tip, useLab } from './ui';
 import classes from './chordLibrary.module.css';
 import labClasses from './lab.module.css';
-
-/** The most rows kept checked; a Check beyond it replaces the oldest. */
-export const MAX_CHECKED = MAX_LIB_CHECKED;
 
 const RANGE_HINT = `Chords are found for a subset of 2 to ${MAX_CHORDS} notes. Select a few more notes.`;
 

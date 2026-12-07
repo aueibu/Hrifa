@@ -393,18 +393,10 @@
   gap: 0.125rem;
 }
 
-.swatch {
-  border-radius: var(--radius-control);
-  display: inline-block;
-  height: 0.5rem;
-  width: 0.5rem;
-}
-
 /* A colored tile (Modes tiles, both legends, Pairs cells, the table dots): its colors come from inline custom
    properties set by state/tileColors.ts (Radix Colors steps, both schemes). The border is always 1px so the size never
    changes; it is `transparent` when the look has none. The border is set as separate longhands, never a shorthand
    with a var(): an unresolved var() in a shorthand drops the whole declaration (the old Outlined bug). */
-.swatch[data-tile],
 .heatCell[data-tile],
 .mxSwatch[data-tile] {
   background: var(--mx-fill);
@@ -1423,14 +1415,6 @@
   stroke: var(--mark-red);
   stroke-linecap: round;
   stroke-width: 2;
-}
-
-/* missing in the field: dashed, empty */
-.bigKeyMissing {
-  fill: none;
-  stroke: var(--mark-orange);
-  stroke-dasharray: 3 2.5;
-  stroke-width: 1.5;
 }
 
 /* sounding: a green halo under the mark, so the mark stays readable */

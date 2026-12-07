@@ -194,23 +194,6 @@ export function ownerLabel(lib: GenLibrary, key: OwnerKey): string {
   return u ? `${AUTO_SAVED}: ${autoName(u.gen)}` : AUTO_SAVED;
 }
 
-/** Where an owner sits in the preset browser: `['Built-in', group]`, `['My presets', ...folder]`, `['Auto-saved']`. */
-export function ownerCrumbs(lib: GenLibrary, key: OwnerKey): string[] {
-  const o = parseOwner(key);
-  if (!o) {
-    return [];
-  }
-  if (o.kind === 'builtin') {
-    const p = presetByName(o.ref);
-    return p ? ['Built-in', p.group] : ['Built-in'];
-  }
-  if (o.kind === 'user') {
-    const p = lib.presets.find((x) => x.id === o.ref);
-    return ['My presets', ...(p && p.folder ? p.folder.split('/') : [])];
-  }
-  return [AUTO_SAVED];
-}
-
 export const subsetsOf = (lib: GenLibrary, key: OwnerKey | null): LibSubset[] =>
   key === null ? [] : lib.subsets.filter((s) => s.owner === key);
 export const subsetCount = (lib: GenLibrary, key: OwnerKey): number =>

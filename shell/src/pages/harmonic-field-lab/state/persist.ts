@@ -707,9 +707,6 @@ export function sanitizeSubsets(raw: unknown): Saved[] {
   }
   return out;
 }
-export function loadSubsets(): Saved[] {
-  return sanitizeSubsets(readJson(KEY_SUBSETS));
-}
 export function saveSubsets(saved: Saved[]): boolean {
   return writeJson(
     KEY_SUBSETS,

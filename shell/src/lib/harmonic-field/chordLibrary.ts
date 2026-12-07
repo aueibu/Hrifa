@@ -18,15 +18,9 @@ import { parseTemplate, templateFolds, templateKey, type ChordTemplate } from '.
 
 export const CHORD_LIBRARY_CREDIT = 'Chord list by Manuel Op de Coul, from Scala (chordnam.par)';
 
-/** The family of an entry that matches no rule (the same word the build script writes). */
-export const LIBRARY_FAMILY = 'Library';
-
 /** Why a folding entry cannot be checked (Check stays off for it; it can be added since M7c, see `FOLD_ADDED_NOTE`). */
 export const FOLD_REASON =
   'Two notes land on the same pitch in this repeat, so it cannot be found.';
-
-/** M7c: the one short muted line under a folding library row (Add works on it; Check does not). */
-export const FOLD_ROW_NOTE = 'Octave notes merge in this repeat; the finder skips it here.';
 
 /** M7c: the end of the message after adding a folding entry (`Added 1:2:3 ` or `..., including 1:2:3 ` comes first). */
 export const FOLD_ADDED_NOTE = '(not used by the finder in this repeat: octave notes merge).';

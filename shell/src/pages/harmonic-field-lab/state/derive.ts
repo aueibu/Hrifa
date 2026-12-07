@@ -193,9 +193,6 @@ export function stripDevs(base: Base, tab: Tab): { devs: StripDev[]; caption: st
   };
 }
 
-/** Scale degrees for the strip's steps row. */
-export const FIFTHS_DEFAULT_GEN = FIFTH_CENTS;
-
 /** The Fifths ring view: each field note on a generator chain; a generator that does not parse falls back to 3/2. */
 export function fifthsFor(
   field: Note[],

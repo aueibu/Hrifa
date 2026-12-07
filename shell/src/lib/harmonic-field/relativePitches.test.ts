@@ -1,6 +1,6 @@
 /** M8a: the Relative pitches logic as data. Scenarios rows are cited; expected cents are computed, not typed. */
 import { describe, expect, it } from 'vitest';
-import { centsNote, fmtRatio, oddLimit, parseInterval, ratioNote } from './intervals';
+import { centsNote, fmtRatio, parseInterval, ratioNote } from './intervals';
 import { generatorKey, type GeneratorInputs } from './library';
 import {
   ALREADY_IN_FIELD,
@@ -24,7 +24,6 @@ import {
   relativeRingSequence,
   primeRingIndex,
   RELATIVE_RING_MAX,
-  relativeRings,
   removeRelativePitch,
   sanitizeRelativeNotes,
   zeroMonzo,
@@ -45,66 +44,6 @@ const cents = (n: number, d: number) => 1200 * Math.log2(n / d);
 const monzo = (e: Partial<MonzoExps>): MonzoExps => ({ ...zeroMonzo(), ...e });
 
 describe('rings (row 16 and the table)', () => {
-  const counts = (step: number) => relativeRings(step).map((x) => x.length);
-
-  it('step 5: 3-5 | 7-9 | 11-15 | 17-19, counts as computed', () => {
-    expect(counts(5)).toEqual([6, 12, 30, 34]);
-    const rings = relativeRings(5);
-    expect(rings[0].map((x) => x.text)).toEqual(['6/5', '5/4', '4/3', '3/2', '8/5', '5/3']);
-    expect(
-      rings.map((x) => [Math.min(...x.map((y) => y.odd)), Math.max(...x.map((y) => y.odd))])
-    ).toEqual([
-      [3, 5],
-      [7, 9],
-      [11, 15],
-      [17, 19],
-    ]);
-  });
-
-  it('step 4: odd limits 3 | 5-7 | 9-11 | 13-15, counts as computed', () => {
-    expect(counts(4)).toEqual([2, 10, 16, 20]);
-    expect(relativeRings(4)[0].map((x) => x.text)).toEqual(['4/3', '3/2']);
-  });
-
-  it('every ratio is strictly between 1/1 and 2/1, sorted by pitch, odd limit at least 3, no repeats', () => {
-    for (const step of [2, 5, 10]) {
-      const all = relativeRings(step).flat();
-      expect(new Set(all.map((x) => x.text)).size).toBe(all.length);
-      for (const ring of relativeRings(step)) {
-        for (let i = 0; i < ring.length; i++) {
-          expect(ring[i].note.c).toBeGreaterThan(0);
-          expect(ring[i].note.c).toBeLessThan(1200);
-          expect(ring[i].odd).toBeGreaterThanOrEqual(3);
-          expect(ring[i].odd).toBe(Number(oddLimit(ring[i].note)));
-          if (i) {
-            expect(ring[i].note.c).toBeGreaterThan(ring[i - 1].note.c);
-          }
-        }
-      }
-    }
-  });
-
-  it('ring 2 holds the table ratios; 16/9 is odd limit 9', () => {
-    const t = relativeRings(5)[1].map((x) => x.text);
-    for (const x of [
-      '7/4',
-      '7/5',
-      '7/6',
-      '8/7',
-      '10/7',
-      '12/7',
-      '9/8',
-      '10/9',
-      '9/7',
-      '14/9',
-      '9/5',
-      '16/9',
-    ]) {
-      expect(t).toContain(x);
-    }
-    expect(relativeRings(5)[1].find((x) => x.text === '16/9')?.odd).toBe(9);
-  });
-
   it('ring sequence, step 5: levels 1-3 are one group each, then one group per odd number', () => {
     const seq = relativeRingSequence(5);
     expect(seq.slice(0, 3).map((g) => g.label)).toEqual(['3–5', '7–9', '11–15']);

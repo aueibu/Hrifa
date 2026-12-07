@@ -39,16 +39,6 @@ export type Method =
   | 'custom'
   | 'composite'
   | 'relative';
-/** The methods a user picks. 'composite' is only ever made by "Open as tab" (a frozen snapshot), never picked. */
-export const METHODS: readonly Method[] = [
-  'harmonic',
-  'sub',
-  'edo',
-  'lattice',
-  'cps',
-  'custom',
-  'relative',
-];
 
 /**
  * The frozen field of a Composite tab (M8c, H-8): where it came from and the merged notes at that moment. A snapshot, never

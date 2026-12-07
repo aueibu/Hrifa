@@ -236,13 +236,16 @@ describe('Keys panel scroll', () => {
 describe('big key view colors (H-4)', () => {
   it('added is green, dropped red, missing orange, common neutral; the shapes are unchanged', () => {
     const panels = css('panels.module.css');
+    const ticks = css('changeTicks.module.css');
     expect(rule(panels, '.bigKeyAdded')).toMatch(/stroke:\s*var\(--mark-green\)/);
     expect(rule(panels, '.bigKeyGlyph')).toMatch(/stroke:\s*var\(--mark-green\)/);
     expect(rule(panels, '.bigKeyDropped')).toMatch(/stroke:\s*var\(--mark-red\)/);
     expect(rule(panels, '.bigKeyStrike')).toMatch(/stroke:\s*var\(--mark-red\)/);
-    expect(rule(panels, '.bigKeyMissing')).toMatch(/stroke:\s*var\(--mark-orange\)/);
     expect(rule(panels, '.bigKeyCommon')).toMatch(/fill:\s*var\(--text\)/);
-    expect(rule(panels, '.bigKeyMissing')).toMatch(/stroke-dasharray/);
+    expect(rule(ticks, '.tick')).toMatch(/--pin:\s*var\(--mark-green\)/);
+    expect(rule(ticks, ".tick[data-kind='dropped']")).toMatch(/--pin:\s*var\(--mark-red\)/);
+    expect(rule(ticks, ".tick[data-kind='missing']")).toMatch(/--pin:\s*var\(--mark-orange\)/);
+    expect(rule(ticks, ".tick[data-kind='missing'] .line")).toMatch(/stroke-dasharray/);
   });
 
   it('the legend uses the same classes, so it takes the same colors', async () => {

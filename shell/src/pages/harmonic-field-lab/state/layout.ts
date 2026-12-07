@@ -234,9 +234,6 @@ export function stackWith(l: Layout, id: PanelId, targetId: PanelId): Layout {
   return dropSplits(withSide(next, at.side, cols), ...oldColumn, ...target, id);
 }
 
-export const canStackWith = (l: Layout, id: PanelId, targetId: PanelId): boolean =>
-  stackWith(l, id, targetId) !== l;
-
 /**
  * The panels `id` could stack with: every other panel whose column has room, with its side and how many panels the
  * column holds now (the moved panel would make it one more).

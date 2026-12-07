@@ -27,17 +27,6 @@ export function canonicalPattern(text: string): string | null {
   return p ? patternName(p) : null;
 }
 
-/**
- * The pattern the Positional section shows: the chosen one when it is in the list, else the first of the list (null when the
- * list is empty). `chosen` is `ui.positionalPattern`.
- */
-export function chosenPattern(
-  list: readonly string[],
-  chosen: string | null | undefined
-): string | null {
-  return chosen && list.includes(chosen) ? chosen : (list[0] ?? null);
-}
-
 export type PatternAction =
   | { type: 'patterns/add'; text: string }
   | { type: 'patterns/edit'; at: number; text: string }

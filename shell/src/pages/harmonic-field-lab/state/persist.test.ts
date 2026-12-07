@@ -21,7 +21,6 @@ import {
   MOCK_LAYOUT_KEYS,
   loadLayout,
   loadSettings,
-  loadSubsets,
   loadTabs,
   sanitizeSettings,
   sanitizeSnapshot,
@@ -140,7 +139,6 @@ describe('settings (settings.v1)', () => {
     expect(loadSettings()).toEqual(initialState().ui);
     expect(() => saveSettings(initialState().ui)).not.toThrow();
     expect(loadTabs()).toBeNull();
-    expect(loadSubsets()).toEqual([]);
     expect(loadLayout()).toBe(DEFAULT_LAYOUT);
   });
 });
@@ -400,20 +398,6 @@ it('keeps every saved subset on load, the same as save (no hidden cap)', () => {
 });
 
 describe('subsets (subsets.v1, legacy)', () => {
-  it('round-trips and keeps the ids unique', () => {
-    const gen = makeTab('t1', defaultGen()).gen;
-    const list = [
-      { id: 's1', name: 'A', gen, selCents: [0, 386], mode: 0 },
-      { id: 's2', name: 'B', gen, selCents: [0, 702], mode: 1 },
-    ];
-    saveSubsets(list);
-    expect(loadSubsets().map((x) => [x.id, x.name, x.selCents, x.mode])).toEqual(
-      list.map((x) => [x.id, x.name, x.selCents, x.mode])
-    );
-    saveSubsets(list.slice(1));
-    expect(loadSubsets().map((x) => x.id)).toEqual(['s2']);
-  });
-
   it('drops bad entries only, and renames a duplicate id', () => {
     const snap = toSnapshot(makeTab('t1', defaultGen()));
     const list = sanitizeSubsets([

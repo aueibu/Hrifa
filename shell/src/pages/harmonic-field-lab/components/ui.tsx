@@ -369,19 +369,6 @@ export const signedCents = (x: number, dp = 1) =>
 
 export const SEV_LABEL = ['exact', 'under 5 c', '5 to 15 c', '15 to 30 c', '30 c or more'];
 
-/** The legend labels of the signed bands -4 to 4 (index = band + 4): flat 30 c or more ... exact ... sharp 30 c or more. */
-export const SIGNED_BAND_LABELS = [
-  '−30 c or more',
-  '−15 to −30 c',
-  '−5 to −15 c',
-  'under −5 c',
-  'exact',
-  'under +5 c',
-  '+5 to +15 c',
-  '+15 to +30 c',
-  '+30 c or more',
-];
-
 import { Textarea, TextInput, ScrubNumber } from '../../../ui';
 import type { PreviewKind } from '../audio/plan';
 export { useLab, useViz } from '../state/context';

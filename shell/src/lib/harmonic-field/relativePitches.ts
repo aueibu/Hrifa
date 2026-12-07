@@ -19,8 +19,6 @@ import {
 import type { Monzo, Note } from './types';
 
 /* ------------------------------------------------------------------------------------------------ rings */
-/** The radial menu always has four rings. */
-export const RELATIVE_RING_COUNT = 4;
 /** The default odd-limit step between rings (Developer option `relativeRingStep`). */
 export const RELATIVE_RING_STEP = 5;
 /** The Developer option's range (whole numbers). */
@@ -57,42 +55,6 @@ function fold(p: number, q: number): [number, number] {
 export function cleanRingStep(x: unknown): number {
   const n = typeof x === 'number' && Number.isFinite(x) ? Math.round(x) : RELATIVE_RING_STEP;
   return Math.min(RELATIVE_RING_STEP_MAX, Math.max(RELATIVE_RING_STEP_MIN, n));
-}
-
-const ringCache = new Map<number, RingRatio[][]>();
-
-/**
- * The four rings of the radial menu: every ratio strictly between 1/1 and 2/1, grouped by odd limit. Ring k (1 to 4) holds the
- * odd limits in (step * (k - 1), step * k], sorted by pitch. With the default step 5: 3 to 5, 7 to 9, 11 to 15, 17 to 19
- * (an odd limit of 10 or 20 does not exist, so the last bands lose nothing).
- */
-export function relativeRings(step: number = RELATIVE_RING_STEP): RingRatio[][] {
-  const s = cleanRingStep(step);
-  const hit = ringCache.get(s);
-  if (hit) {
-    return hit;
-  }
-  const top = s * RELATIVE_RING_COUNT;
-  const rings: RingRatio[][] = Array.from({ length: RELATIVE_RING_COUNT }, () => []);
-  for (let a = 1; a <= top; a += 2) {
-    for (let b = 1; b <= top; b += 2) {
-      if (a === b || gcd(a, b) !== 1) {
-        continue;
-      }
-      const [n, d] = fold(a, b);
-      const odd = Math.max(a, b);
-      const ring = Math.ceil(odd / s) - 1;
-      if (ring < 0 || ring >= RELATIVE_RING_COUNT) {
-        continue;
-      }
-      rings[ring].push({ note: ratioNote(n, d), text: `${n}/${d}`, odd });
-    }
-  }
-  for (const r of rings) {
-    r.sort((x, y) => x.note.c - y.note.c);
-  }
-  ringCache.set(s, rings);
-  return rings;
 }
 
 /* ------------------------------------------------------------------------------------------- ring sequence */

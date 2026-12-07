@@ -129,7 +129,3 @@ export function swapPins(list: readonly string[], a: number, b: number): string[
 
 export const removePin = (list: readonly string[], at: number): string[] =>
   list.filter((_, i) => i !== at);
-
-/** Clear one row of the grid (`PIN_COLS` cards). */
-export const clearRow = (list: readonly string[], row: number): string[] =>
-  list.filter((_, i) => Math.floor(i / PIN_COLS) !== row);

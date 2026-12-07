@@ -4,7 +4,7 @@ import type { TipKey } from '../texts';
  * keyboard's generators, the picked n-EDO) and the tooltip entry of each view. The settings live in the lab state
  * (UiSettings.viz), so the rail summary, the panel and its pop-out all read the same values. No JSX, no data.
  */
-import { VIZ_IDS, VIZ_VIEW_LABEL, type VizId, type VizView } from './layout';
+import { VIZ_IDS, type VizId, type VizView } from './layout';
 
 /** How the lattice places notes: by prime exponents, by generator steps, or by CPS factor membership. */
 export type LatMode = 'prime' | 'gen' | 'cps';
@@ -61,6 +61,3 @@ export const VIEW_TIP: Record<VizView, TipKey> = {
   iso: 'isoKeyboard',
   reach: 'jiReach',
 };
-
-/** The title of a visualizer panel: its current view's name. */
-export const vizTitle = (view: VizView) => VIZ_VIEW_LABEL[view];

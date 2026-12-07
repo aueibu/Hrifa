@@ -8,7 +8,6 @@ import {
   migrateV1,
   migrateV2,
   stackWith,
-  canStackWith,
   stackTargets,
   move,
   parseLayout,
@@ -436,7 +435,6 @@ describe('three-panel stacks', () => {
     const three: Layout = { left: [['keys']], right: [['viz1', 'viz2', 'viz3']] };
     expect(stackWith(three, 'keys', 'viz1')).toBe(three);
     expect(stackWith(three, 'keys', 'viz3')).toBe(three);
-    expect(canStackWith(three, 'keys', 'viz2')).toBe(false);
     // already in the same column
     const two: Layout = { left: [], right: [['viz1', 'viz2']] };
     expect(stackWith(two, 'viz1', 'viz2')).toBe(two);
@@ -644,11 +642,6 @@ describe('stackWith (stack across sides and at a distance)', () => {
     expect(stackWith(l, 'viz1', 'viz1')).toBe(l);
     expect(stackWith(l, 'spectrum', 'viz1')).toBe(l); // not pinned
     expect(stackWith(l, 'viz1', 'spectrum')).toBe(l); // target not pinned
-    expect(canStackWith(l, 'viz1', 'keys')).toBe(false);
-    expect(canStackWith({ left: [['keys', 'chords']], right: [['viz1']] }, 'viz1', 'keys')).toBe(
-      true
-    );
-    expect(canStackWith(base, 'viz3', 'viz1')).toBe(true);
   });
 
   it('lists the panels alone in their column, with their side', () => {

@@ -15,7 +15,6 @@ import { chipOrder } from './chordGroups';
 import { noteLabel, type ChordChip } from './derive';
 
 export type ChordSort = 'default' | 'root' | 'simplicity';
-export const CHORD_SORTS: readonly ChordSort[] = ['default', 'root', 'simplicity'];
 
 /** Chord Tenney height of a template text: log2 of the product of its whole numbers in lowest terms; Infinity when it has none. */
 export function templateHeight(template: string | null | undefined): number {

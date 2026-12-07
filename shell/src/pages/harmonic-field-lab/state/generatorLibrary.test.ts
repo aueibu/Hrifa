@@ -12,7 +12,6 @@ import {
   isModified,
   migrateSubsets,
   movePreset,
-  ownerCrumbs,
   ownerGen,
   ownerLabel,
   ownerOfTab,
@@ -71,8 +70,6 @@ describe('owners', () => {
     });
     lib = p.lib;
     expect(ownerLabel(lib, p.key!)).toBe('Pool');
-    expect(ownerCrumbs(lib, p.key!)).toEqual(['My presets', 'Pools', 'Seven']);
-    expect(ownerCrumbs(lib, H8)).toEqual(['Built-in', 'Harmonic series']);
     expect(ownerGen(lib, p.key!)?.h).toBe(12);
     expect(ownerGen(lib, 'p:p77')).toBeNull();
     expect(genKey(ownerGen(lib, H8)!)).toBe(genKey(H));

@@ -150,11 +150,6 @@ export function templateFolds(pt: OkTemplate, repC: number): boolean {
   return false;
 }
 
-/** `name` is optional; the label shows both: "major triad (4:5:6)". */
-export function templateLabel(t: ChordTemplate): string {
-  return t.name && t.name.indexOf(t.text) < 0 ? `${t.name} (${t.text})` : t.name || t.text;
-}
-
 export const DEFAULT_TEMPLATES: ChordTemplate[] = [
   { name: 'major triad', text: '4:5:6', family: 'Major' },
   { name: 'minor triad', text: '10:12:15', family: 'Minor' },

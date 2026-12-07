@@ -66,15 +66,6 @@ export const SearchIcon = () => (
   </Icon>
 );
 
-export const KeyboardIcon = () => (
-  <Icon>
-    <path d="M3.5 5.5h.01M6.5 5.5h.01M9.5 5.5h.01M12.5 5.5h.01" />
-    <path d="M5 8.5h.01M8 8.5h.01M11 8.5h.01" />
-    <path d="M4.5 11.5h7" />
-    <rect x="0.5" y="2.5" width="15" height="11" rx="1.5" />
-  </Icon>
-);
-
 export const PlusIcon = () => (
   <Icon>
     <path d="M8 1.5v13M1.5 8h13" />
@@ -115,14 +106,6 @@ export const StopIcon = () => (
 );
 
 export const GearIcon = () => <GearGlyph />;
-
-export const SaveIcon = () => (
-  <Icon>
-    <path d="M11 0.5l4.5 4.5v9.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z" />
-    <path d="M12.5 15.5v-5a1 1 0 0 0-1-1h-7a1 1 0 0 0-1 1v5" />
-    <path d="M3.5 0.5v4a1 1 0 0 0 1 1h6" />
-  </Icon>
-);
 
 export const DownloadIcon = () => (
   <Icon>

@@ -1,5 +1,5 @@
 /** Scale analysis: step sizes, MOS sizes, mode matrix, interval spectrum, propriety, constant structure. Pure. */
-import { EPS, mod, primeLimit, tenneyHeight } from './intervals';
+import { mod, primeLimit, tenneyHeight } from './intervals';
 import type { LetteredGroup, Note, SizeGroup } from './types';
 
 /** Group values that differ by less than `tol`, largest first. */
@@ -96,25 +96,6 @@ export function analyzeSubset(rel: Note[], rep: Note): SubsetAnalysis | null {
     primeLimit: rational ? Math.max(1, ...rel.map((n) => primeLimit(n) as number)) : null,
     meanTenney: rational ? rel.reduce((a, n) => a + (tenneyHeight(n) as number), 0) / N : null,
   };
-}
-
-/** matrix[i][j] = cents of degree j in mode i. */
-export function modeMatrix(rel: Note[], repC: number, cap = 32): number[][] {
-  const N = rel.length;
-  const M = Math.min(N, cap);
-  const out: number[][] = [];
-  for (let i = 0; i < M; i++) {
-    const row: number[] = [];
-    for (let j = 0; j < M; j++) {
-      let c = rel[(i + j) % N].c - rel[i].c;
-      if (c < -EPS) {
-        c += repC;
-      }
-      row.push(c);
-    }
-    out.push(row);
-  }
-  return out;
 }
 
 /* ---- scale shape: interval spectrum, propriety, constant structure ---- */

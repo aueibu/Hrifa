@@ -16,7 +16,6 @@ import { scoreRoughness } from './scorersMore';
 import type { Note } from './types';
 
 export const MAX_PATTERN_STEPS = 8;
-export const MAX_STEP = 9;
 /** A ratio name is given only when every note is within this many cents of the ratio chord. */
 export const RATIO_NAME_TOL = 5;
 export const POSITIONAL_BASE_HZ = 261.6256;

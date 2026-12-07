@@ -173,37 +173,6 @@ export function melakarta(n: number): Melakarta | null {
   };
 }
 
-/** Melakarta number -> Western or other name of the same notes. */
-export const MELA_WESTERN: Record<number, string> = {
-  8: 'Phrygian mode',
-  10: 'Dorian ♭2 mode (also called Phrygian ♮6)',
-  14: 'Phrygian dominant scale',
-  57: 'Hungarian minor scale',
-  64: 'Lydian dominant scale (the acoustic scale)',
-  15: 'double harmonic scale (the "Byzantine" or "Arabic" scale)',
-  20: 'natural minor (Aeolian)',
-  21: 'harmonic minor',
-  22: 'Dorian mode',
-  23: 'ascending melodic minor',
-  26: 'Mixolydian with a lowered 6th (the "Hindu" scale)',
-  28: 'Mixolydian mode',
-  29: 'major scale (Ionian)',
-  65: 'Lydian mode',
-};
-
-/** One plain-language paragraph about melakarta n; '' for an invalid n. */
-export function melakartaDesc(n: number): string {
-  const m = melakarta(n);
-  if (!m) {
-    return '';
-  }
-  const w = MELA_WESTERN[n];
-  return (
-    `Melakarta ${n} (chakra ${m.chakra}, ${m.chakraName}). Swaras ${m.swaras.join(' ')} = ${m.edo12.join(' ')} semitones above S.${w ? ' Same notes as the ' + w + '.' : ''} ` +
-    `${m.ma === 'M1' ? 'Uses the natural 4th (Ma1)' : 'Uses the raised 4th (Ma2)'}. The JI version uses one 5-limit table; sruti traditions differ.`
-  );
-}
-
 const SC_TAIL = ' JI version: one 5-limit convention (Ptolemy-based); others exist.';
 
 type WesternRow = [name: string, edo12: number[], ji: string[] | null, desc: string];

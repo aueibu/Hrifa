@@ -5,7 +5,6 @@ import { initialState, labReducer, type Action, type LabState } from './labState
 import {
   MAX_PATTERNS,
   canonicalPattern,
-  chosenPattern,
   defaultPatterns,
   patternsReduce,
   type PatternsState,
@@ -60,13 +59,9 @@ describe('pattern list reducer', () => {
     expect(s.list).toEqual([...PRESET_PATTERNS]);
     expect(patternsReduce(s, { type: 'patterns/restore' })).toBe(s);
   });
-  it('canonical and chosen pattern fall back to the first', () => {
+  it('canonicalPattern normalises valid text and rejects invalid text', () => {
     expect(canonicalPattern('2-3')).toBe('2-3');
     expect(canonicalPattern('0')).toBeNull();
-    expect(chosenPattern(['2-2', '3-3'], '3-3')).toBe('3-3');
-    expect(chosenPattern(['2-2', '3-3'], '9-9')).toBe('2-2');
-    expect(chosenPattern(['2-2', '3-3'], null)).toBe('2-2');
-    expect(chosenPattern([], '2-2')).toBeNull();
   });
   it('works through labReducer; unchanged state keeps identity', () => {
     const s0 = initialState();

@@ -161,13 +161,6 @@
   visibility: hidden;
 }
 
-/* the current direction, next to the readout */
-.hint {
-  color: var(--text-muted);
-  font-size: var(--mantine-font-size-sm);
-  white-space: nowrap;
-}
-
 /* Monzo mode (MonzoPanel.tsx): the ring copy is at the top of the body; this panel fills the bottom (strip area, then the controls) */
 .monzoPanel {
   bottom: 0;

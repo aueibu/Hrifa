@@ -24,7 +24,6 @@ import {
   foldersAbove,
   nodeId,
   ownerPath,
-  searchPresets,
   searchTree,
   visibleRows,
   type FolderNode,
@@ -140,7 +139,7 @@ describe('preset tree', () => {
     let lib = emptyLibrary();
     lib = pushRecent(lib, builtinKey('Carlos Alpha (9 ED 3/2)'));
     const roots = buildTree(lib);
-    const hits = searchPresets(roots, 'carlos');
+    const hits = searchTree(roots, 'carlos');
     expect(hits.map((h) => h.label)).toEqual([
       'Carlos Alpha (9 ED 3/2)',
       'Carlos Beta (11 ED 3/2)',
@@ -148,12 +147,12 @@ describe('preset tree', () => {
     ]);
     expect(hits[0].path).toEqual([ROOT_BUILTIN, 'Equal divisions', 'Non-octave']);
     // a folder word narrows it
-    expect(searchPresets(roots, 'non-octave alpha').map((h) => h.label)).toEqual([
+    expect(searchTree(roots, 'non-octave alpha').map((h) => h.label)).toEqual([
       'Carlos Alpha (9 ED 3/2)',
     ]);
-    expect(searchPresets(roots, 'hexany').length).toBeGreaterThanOrEqual(4);
-    expect(searchPresets(roots, '   ')).toEqual([]);
-    expect(searchPresets(roots, 'zzzz')).toEqual([]);
+    expect(searchTree(roots, 'hexany').length).toBeGreaterThanOrEqual(4);
+    expect(searchTree(roots, '   ')).toEqual([]);
+    expect(searchTree(roots, 'zzzz')).toEqual([]);
   });
 
   it('ownerPath gives folders then the name, without the Built-in root', () => {
@@ -223,16 +222,10 @@ describe('M5 search matches descriptions', () => {
 
   it('row 4: a preset is found by words in its description (and by name or folder words together)', () => {
     const roots = buildTree(lib());
-    expect(searchPresets(roots, 'over 1/1').map((h) => h.label)).toEqual(['Seven-limit pool']);
-    expect(searchPresets(roots, 'pool ratios').map((h) => h.label)).toEqual(['Seven-limit pool']);
-    expect(searchPresets(roots, 'ratios zzzz')).toEqual([]);
-    expect(searchPresets(roots, 'OVER')[0].description).toBe('ratios up to 7 over 1/1');
-  });
-
-  it('a folder description does not make its presets match the preset-only search', () => {
-    const roots = buildTree(lib());
-    expect(searchPresets(roots, 'pedal')).toEqual([]);
-    expect(searchPresets(roots, 'sevens').map((h) => h.label)).toEqual([]);
+    expect(searchTree(roots, 'over 1/1').map((h) => h.label)).toEqual(['Seven-limit pool']);
+    expect(searchTree(roots, 'pool ratios').map((h) => h.label)).toEqual(['Seven-limit pool']);
+    expect(searchTree(roots, 'ratios zzzz')).toEqual([]);
+    expect(searchTree(roots, 'OVER')[0].description).toBe('ratios up to 7 over 1/1');
   });
 
   it('row 6: searchTree finds a user folder by its description, folders before their presets', () => {

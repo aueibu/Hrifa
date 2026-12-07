@@ -272,15 +272,8 @@ function searchNodes(
 }
 
 /**
- * Flat search: every preset (Recent excluded, it repeats the others) whose name, folder path or description (M5) holds every
- * word.
- */
-export const searchPresets = (roots: readonly FolderNode[], query: string): PresetNode[] =>
-  searchNodes(roots, query, false) as PresetNode[];
-
-/**
- * M5: the same flat search, plus the user folders (under My presets, never built-in folders) whose name, path or description
- * holds every word; a folder comes before the presets inside it. What the browser shows once it lists folders in a search.
+ * M5: flat search over presets (Recent excluded) plus user folders (under My presets, never built-in folders) whose name,
+ * path or description holds every word; a folder comes before the presets inside it.
  */
 export const searchTree = (roots: readonly FolderNode[], query: string): TreeNode[] =>
   searchNodes(roots, query, true);

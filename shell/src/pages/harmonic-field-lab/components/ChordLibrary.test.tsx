@@ -9,7 +9,6 @@ import {
   CHORD_LIBRARY_CREDIT,
   DEFAULT_TEMPLATES,
   FOLD_EDIT_NOTE,
-  FOLD_ROW_NOTE,
   libraryEntries,
 } from '../../../lib/harmonic-field';
 import type { Lab } from '../state/context';
@@ -168,7 +167,6 @@ describe('shapes and rows', () => {
     expect(row.closest('tbody')).not.toHaveAttribute('aria-label');
     // the folding note line under the row was removed: nothing sits under it, the reason is the tooltip of the disabled Check
     expect(lineRow(row)).toBeNull();
-    expect(within(row).queryByText(FOLD_ROW_NOTE)).toBeNull();
     // the only icons in the row are the two icon buttons (Add, Check)
     expect([...row.querySelectorAll('svg')].every((s) => s.closest('button') !== null)).toBe(true);
     const add = within(row).getByRole('button', { name: 'Add 1:2:3' });

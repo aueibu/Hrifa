@@ -6,7 +6,6 @@ import {
   FOLD_ADDED_NOTE,
   FOLD_EDIT_NOTE,
   FOLD_REASON,
-  FOLD_ROW_NOTE,
   TEMPLATE_LIMIT,
   TEMPLATE_NAME_MAX,
   addLibraryEntries,
@@ -390,7 +389,6 @@ describe('addLibraryEntries (rows 7, 8, 9, 11)', () => {
       'Added 1:2:3 (not used by the finder in this repeat: octave notes merge).'
     );
     expect(r.message).toBe(`Added 1:2:3 ${FOLD_ADDED_NOTE}`);
-    expect(FOLD_ROW_NOTE).toBe('Octave notes merge in this repeat; the finder skips it here.');
     expect(FOLD_EDIT_NOTE).toBe('Skipped here: two notes share a pitch.');
     // an undertone folding entry says its own text
     expect(addLibraryEntries([], [byText('1/(1:2:3:4:5:6:7:8)')], 1200).message).toBe(

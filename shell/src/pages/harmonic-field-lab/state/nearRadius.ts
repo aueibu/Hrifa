@@ -19,15 +19,6 @@ export const RADIUS_LABELS: Record<RelRadius, string> = {
   errorSize: '|error| vs 12-EDO',
 };
 
-/** The unit word a radius metric's value is printed with (the Scale hint and the help text). */
-export const RADIUS_UNITS: Record<RelRadius, string> = {
-  tenney: 'log2 of n x d',
-  odd: 'the larger odd part',
-  roughness: 'dyad roughness',
-  entropy: 'nats',
-  errorSize: 'cents',
-};
-
 /**
  * The value that places a near ratio on the radius. Entropy needs its curve (`he`); without one it is 0 (the caller falls back to
  * Tenney until the curve exists, see `effectiveRadius`).
