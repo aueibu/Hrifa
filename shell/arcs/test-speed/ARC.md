@@ -26,6 +26,7 @@ Cut wall-clock runtime of Hrifa's heaviest UI test suites and gates (`check:hfl`
 
 ## Checkpoint decisions
 - 2026-12-06 (human): "looks good, just a test at the end. Is this arc something where we can evaluate too if the test is extraneous?" — `ARC.md` approved (including locking unowned HFL and Workbench folders per milestone); M1 human checkpoint waived (test at end); flag extraneous/duplicate test candidates found during M2/M3 for human pick-list review at Close (never delete silently).
+- 2026-12-07 (human): Close pick-list — #1 remove exact duplicate velocity-lane clear test (`NotesEditor.timeSelection.test.tsx`), #2 fold Pointer startup check into startup test (`NotesEditor.test.tsx`), #4 narrow legend class test to `<KeysPanel />` (`HarmonicFieldLab.moderoot.test.tsx`); #3 awaiting timing answer on chained-edit vs. 11-mount `it.each`.
 
 ## Milestones
 Checkbox rule (GOVERNANCE-8, GOVERNANCE-13): tick `[x]` only when `PROGRESS.md` records the gate command, pass/fail counts, and a passing `RECEIPTS.md` receipt for the staged code (or the human's quoted answer for human-only checks).

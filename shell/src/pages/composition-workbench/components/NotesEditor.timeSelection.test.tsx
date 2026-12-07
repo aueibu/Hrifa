@@ -512,16 +512,6 @@ describe('moving the content of a time selection', () => {
       expect(screen.queryByTestId('velocity-range')).toBeNull();
     });
 
-    it('a press in the lane clears it', async () => {
-      await withBand();
-      fireEvent.pointerDown(document.querySelector('[data-testid="velocity-pin"]') as HTMLElement, {
-        clientX: 0,
-        clientY: 8,
-        pointerId: 9,
-      });
-      expect(screen.queryByTestId('roll-range')).toBeNull();
-    });
-
     it('a Pointer press on a note inside the band clears it (the note is selected instead)', async () => {
       await withBand();
       act(() => tool('Pointer').click());

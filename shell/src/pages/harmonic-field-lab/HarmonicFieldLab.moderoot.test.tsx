@@ -8,7 +8,9 @@ import { fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { addSubsetNamed, seedLabState } from './testUtils';
+import { KeysPanel } from './components/KeysPanel';
+import { LabProvider } from './state/LabProvider';
+import { addSubsetNamed, makeLabState, seedLabState } from './testUtils';
 import { MODE_ROOT_TIP, TIPS } from './texts';
 
 // whole-page renders are slow in jsdom; under a full parallel run some take over the 5 s default
@@ -245,8 +247,12 @@ describe('big key view colors (H-4)', () => {
     expect(rule(ticks, ".tick[data-kind='missing'] .line")).toMatch(/stroke-dasharray/);
   });
 
-  it('the legend uses the same classes, so it takes the same colors', async () => {
-    await openAll();
+  it('the legend uses the same classes, so it takes the same colors', () => {
+    render(
+      <LabProvider initial={makeLabState({ preset: '12-EDO', sel: MAJOR })}>
+        <KeysPanel />
+      </LabProvider>
+    );
     // M8m: added / dropped / missing are drawn as the same change ticks as the big ring (ChangeTicks), common as the plain dot
     const legend = screen.getByLabelText('Marks');
     expect(legend.querySelector('[class*="bigKeyCommon"]')).not.toBeNull();

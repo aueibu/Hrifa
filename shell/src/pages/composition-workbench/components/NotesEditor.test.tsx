@@ -82,6 +82,7 @@ describe('the Notes editor', () => {
 
   it('draws, moves, resizes and deletes notes as edits to the data-block, keeping item ids, each undoable', async () => {
     const roll = await open(seededDataBlock());
+    expect(screen.getByRole('radio', { name: 'Pointer' })).toBeChecked();
     const states = [plain(currentDesk().dataBlocks[0])];
     const idsBefore = currentDesk().dataBlocks[0].payload.packet.items.map((entry) => entry.id);
 
@@ -339,11 +340,6 @@ describe('the Notes editor tools', () => {
   const tool = (name: string) => screen.getByRole('radio', { name });
   const itemIds = () => currentDesk().dataBlocks[0].payload.packet.items.map((entry) => entry.id);
   const sessionVersions = () => currentDesk().dataBlocks[0].lineage?.versions.length;
-
-  it('opens on Pointer for a data-block with notes and on Pencil for an empty one', async () => {
-    await open(seededDataBlock());
-    expect(tool('Pointer')).toBeChecked();
-  });
 
   it('pointer: double-click on empty space adds a note, on a note deletes it, one undo step each', async () => {
     const roll = await open(seededDataBlock());
