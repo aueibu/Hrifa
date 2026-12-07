@@ -5,7 +5,6 @@ import { pitchFromMidicents } from '../../lib/pitch-output/pitch';
 import { DataBlockPreview } from './components/DataBlockPreview';
 import {
   acceptsDataBlocks,
-  canCaptureSelection,
   captureDataBlock,
   convertDataBlockToPitchClass,
   duplicateDataBlock,
@@ -199,8 +198,6 @@ describe('captureDataBlock', () => {
     const source = rhythm();
     const result = captureDataBlock({ ...base, packet: source, itemIds: [source.items[0].id] });
     expect(result).toMatchObject({ ok: false });
-    expect(canCaptureSelection('events')).toBe(true);
-    expect(canCaptureSelection('list')).toBe(false);
   });
 
   it('refuses an empty source', () => {

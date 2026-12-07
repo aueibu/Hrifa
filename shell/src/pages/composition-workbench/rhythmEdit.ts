@@ -293,19 +293,6 @@ export function traceProgram<A>(
   return trace;
 }
 
-/**
- * Runs a program over `noteCount` notes: the action each note gets, or undefined where the program
- * does not tick (before its phase, or between ticks at its rate).
- */
-export function runProgram<A>(
-  blocks: Block<A>[],
-  noteCount: number,
-  variable: VariableConfig,
-  timing: ProgramTiming
-): (A | undefined)[] {
-  return traceProgram(blocks, noteCount, variable, timing).map((note) => note.action);
-}
-
 // ---------------------------------------------------------------- rules
 
 /** One rule: the (0-based) notes a selector picks out, and the structure or length action to apply. */

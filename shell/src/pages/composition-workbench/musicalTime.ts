@@ -133,17 +133,6 @@ export function pulsesToMusicalDuration(pulses: number, pulseUnit: MusicalDurati
   return { quarterNotes: multiplyRational(pulseUnit.quarterNotes, rationalFromNumber(pulses)) };
 }
 
-export function accumulatePulseDurations(pulses: number[], pulseUnit: MusicalDuration) {
-  let cursor = musicalPosition(0);
-  const placements = pulses.map((value) => {
-    const duration = pulsesToMusicalDuration(value, pulseUnit);
-    const placement = { at: cursor, duration, pulses: value };
-    cursor = addDuration(cursor, duration);
-    return placement;
-  });
-  return { placements, extent: { quarterNotes: cursor.quarterNotes } satisfies MusicalDuration };
-}
-
 export function musicalPositionToTicks(position: MusicalPosition, ppq: number) {
   if (!Number.isSafeInteger(ppq) || ppq <= 0) {
     throw new Error('PPQ must be a positive safe integer.');
@@ -188,14 +177,6 @@ function beatDuration(meter: MeterChange) {
 
 function barDuration(meter: MeterChange) {
   return musicalDuration(4 * meter.numerator, meter.denominator);
-}
-
-function barStart(meterMap: MeterChange[], targetBar: number) {
-  let position = musicalPosition(0);
-  for (let bar = 1; bar < targetBar; bar += 1) {
-    position = addDuration(position, barDuration(meterAtBar(meterMap, bar)));
-  }
-  return position;
 }
 
 function ticksPerBeat(meter: MeterChange, displayTick: MusicalDuration) {
@@ -255,44 +236,6 @@ export function formatBarBeatTickPercent(
   }
 
   return `${bar}.${beat + 1}.${tick + 1}.${String(percent).padStart(2, '0')}`;
-}
-
-export function parseBarBeatTickPercent(
-  value: string,
-  timeline: Pick<MusicalTimeline, 'meterMap' | 'displayTick'>
-): MusicalPosition {
-  const match = /^(\d+)\.(\d+)\.(\d+)\.(\d{1,2})$/.exec(value.trim());
-  if (!match) {
-    throw new Error('Enter a position as BAR.BEAT.TICK.%.');
-  }
-  const [, barText, beatText, tickText, percentText] = match;
-  const bar = Number(barText);
-  const beat = Number(beatText);
-  const tick = Number(tickText);
-  const percent = Number(percentText);
-  if (bar < 1 || beat < 1 || tick < 1) {
-    throw new Error('Bar, beat, and tick numbers begin at 1.');
-  }
-  const meterMap = validatedMeterMap(timeline.meterMap);
-  const meter = meterAtBar(meterMap, bar);
-  const perBeat = ticksPerBeat(meter, timeline.displayTick);
-  if (beat > meter.numerator || tick > perBeat) {
-    throw new Error('Bar, beat, or tick lies outside the active meter.');
-  }
-  if (percent < 0 || percent > 99) {
-    throw new Error('Sub-tick percentage must be from 0 through 99.');
-  }
-
-  const start = barStart(meterMap, bar);
-  const beatOffset = multiplyRational(beatDuration(meter).quarterNotes, beat - 1);
-  const tickOffset = multiplyRational(timeline.displayTick.quarterNotes, tick - 1);
-  const subTickOffset = multiplyRational(timeline.displayTick.quarterNotes, rational(percent, 100));
-  return {
-    quarterNotes: addRational(
-      start.quarterNotes,
-      addRational(beatOffset, addRational(tickOffset, subTickOffset))
-    ),
-  };
 }
 
 export function musicalPositionToSeconds(position: MusicalPosition, tempoMap: TempoChange[]) {

@@ -277,11 +277,6 @@ export function packetTypesAccepting(packet: DataPacket): PacketDataBlockType[] 
   );
 }
 
-/** Every registered type of a family, in registration order. Browsing only: it never decides a stored type. */
-export function dataBlockTypesByFamily(family: DataBlockFamily): readonly DataBlockTypeDef[] {
-  return dataBlockTypes().filter((def) => def.family === family);
-}
-
 /**
  * Chooses the type to store a node's packet under (W-61): the first matching NON-generic type, else
  * the first matching generic type (generic last, whatever the registering order), or undefined.

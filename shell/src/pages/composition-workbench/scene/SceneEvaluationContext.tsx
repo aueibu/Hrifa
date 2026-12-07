@@ -141,25 +141,6 @@ function structuralBlockEqual(a: StoredDataBlock, b: StoredDataBlock): boolean {
   );
 }
 
-/**
- * Projects out audio mix-only fields (`gainDb`, `pan`, `inserts`, `sends`, `synthPatch`,
- * `masterGainDb`) so mix scrubs never invalidate musical scene evaluation.
- * Keeps `mute`, `solo`, `masterMute`, `rootCollectionRef`, and `memberRefs` because routing depends on them.
- */
-export function projectStructuralBlocks(
-  blocks: readonly StoredDataBlock[]
-): readonly StoredDataBlock[] {
-  let changed = false;
-  const next = blocks.map((block) => {
-    const stripped = stripMixFields(block);
-    if (stripped !== block) {
-      changed = true;
-    }
-    return stripped;
-  });
-  return changed ? next : blocks;
-}
-
 /** Stateful projector preserving previous block & array references across mix-only updates. */
 export function createStructuralProjector() {
   let prevSource: readonly StoredDataBlock[] | null = null;

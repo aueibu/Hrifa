@@ -13,13 +13,7 @@ import {
   type RingGroup,
   type RingRatio,
 } from '../../lib/harmonic-field';
-import {
-  centsPitch,
-  monzoPitch,
-  pitchToCents,
-  pitchToMidicents,
-  type Pitch,
-} from '../../lib/pitch-output/pitch';
+import { centsPitch, monzoPitch, pitchToMidicents, type Pitch } from '../../lib/pitch-output/pitch';
 
 /** Deadzone radius (px) from pointerdown separating click-to-pin (<= 20 px) from offset flick-to-commit (> 20 px). */
 export const RADIAL_DEADZONE_PX = 20;
@@ -376,9 +370,4 @@ export function parseRadialTypedInput(
     return { status: 'invalid', message: parsed.message };
   }
   return { status: 'ok', note: parsed.ratio, label: parsed.label };
-}
-
-/** Summarizes anchor cents offset from 1/1 for non-ratio anchors (`pitchToCents`). */
-export function anchorCentsValue(pitch: Pitch): number {
-  return pitchToCents(pitch);
 }

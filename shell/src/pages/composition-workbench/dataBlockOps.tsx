@@ -203,11 +203,6 @@ export function DataBlockOpsProvider({
   );
 }
 
-/** The ops, or null outside a provider (a desk shown on its own). */
-export function useOptionalDataBlockOps() {
-  return useContext(DataBlockOpsContext);
-}
-
 export function useDataBlockOps(): DataBlockOps {
   const value = useContext(DataBlockOpsContext);
   if (!value) {

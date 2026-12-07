@@ -25,15 +25,6 @@
   padding: 0 0.5rem;
 }
 
-/* Same width for Play and Stop, so the header never shifts. */
-.play {
-  min-width: 4.5rem;
-}
-
-.loopButton {
-  flex: 0 0 auto;
-}
-
 /* The timeline and, pinned to its right edge, the tool strip (the note editor's palette). */
 .viewport {
   display: flex;

@@ -25,14 +25,6 @@ export function readBusSends(list: readonly StoredDataBlock[], busId: string): S
   return trackDataOf(block)?.sends ?? collectionDataOf(block)?.sends ?? [];
 }
 
-export function readBusSolo(list: readonly StoredDataBlock[], busId: string): boolean {
-  const block = list.find((b) => b.id === busId);
-  if (!block) {
-    return false;
-  }
-  return Boolean(trackDataOf(block)?.solo ?? collectionDataOf(block)?.solo);
-}
-
 export function readTrackSynthPatch(
   list: readonly StoredDataBlock[],
   busId: string,

@@ -9,7 +9,6 @@ import {
 } from '../scene/arrangerGeometry';
 import type { ArrangerLane } from '../scene/arrangerLanes';
 import {
-  PREVIEW_HEIGHT,
   groupEventsByObject,
   previewSegments,
   segmentsToLayers,
@@ -202,8 +201,6 @@ export function samePreviewSlice(a: PreviewSlice, b: PreviewSlice): boolean {
     sameMap(a.cycles, b.cycles)
   );
 }
-
-export const PREVIEW_SVG_HEIGHT = PREVIEW_HEIGHT;
 
 /** Derive parent-to-child relation links across lanes. */
 export function buildRelationLinks(

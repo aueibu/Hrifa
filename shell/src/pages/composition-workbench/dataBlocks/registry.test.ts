@@ -6,7 +6,6 @@ import {
   pickerFor,
   registerConversion,
   reinterpretOptions,
-  typesAccepting,
   type Conversion,
   type InputSpec,
 } from './acceptance';
@@ -166,7 +165,6 @@ describe('R2: an input accepting Pitch sets', () => {
   });
 
   it('lists only pitch-set types exactly', () => {
-    expect(typesAccepting(spec).map((def) => def.id)).toEqual(['pitch-set-test']);
     expect(pickerFor(spec, [ring, clave, melody]).exact.map((e) => e.block.id)).toEqual(['ring']);
   });
 

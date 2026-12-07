@@ -31,7 +31,7 @@ class FakeResizeObserver {
 const VIEW_WIDTH = 500;
 
 function measure() {
-  const scroller = document.querySelector('[data-detached], [data-roll-scroller]') as HTMLElement;
+  const scroller = document.querySelector('[data-detached]') as HTMLElement;
   act(() => {
     observers.forEach(({ callback, targets }) =>
       callback(

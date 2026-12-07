@@ -12,7 +12,6 @@ import {
   passesPerRepeat,
   playingStep,
   presetStrata,
-  realignmentPeriod,
   roundToStep,
   sampleMist,
   sampleTable,
@@ -34,7 +33,7 @@ const sine = (speed: number, overrides: Partial<MistStratum> = {}): MistStratum 
 });
 
 const repeat = (strata: MistStratum[]) => {
-  const period = realignmentPeriod(strata);
+  const period = mistRepeat(strata)?.rational;
   return period && period.numerator / period.denominator;
 };
 

@@ -9,7 +9,6 @@ import {
   relationLinks,
   selectedLinks,
   subLaneBottom,
-  subLaneCenter,
   subLaneTop,
 } from './arrangerRelations';
 
@@ -100,12 +99,10 @@ describe('childTicks', () => {
 });
 
 describe('connector geometry', () => {
-  it('lane boxes stack by sub-lane count and the center is the middle of the sub-lane', () => {
+  it('lane boxes stack by sub-lane count', () => {
     const boxes = laneBoxes(lanes, () => 2.5);
     expect(boxes.get('main')).toEqual({ top: 0, subHeight: 2.5 });
     expect(boxes.get('other')).toEqual({ top: 5, subHeight: 2.5 });
-    expect(subLaneCenter(boxes.get('main')!, 1)).toBe(3.75);
-    expect(subLaneCenter(boxes.get('other')!, 0)).toBe(6.25);
   });
 
   it('the connector runs from the tick on the parent straight to the child start', () => {

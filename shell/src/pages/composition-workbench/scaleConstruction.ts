@@ -20,21 +20,6 @@ export function scaleSequence(intervals: number[]): ScaleSequence {
   return { intervals, period: intervals.reduce((sum, value) => sum + value, 0) };
 }
 
-/**
- * Every permutation of the interval sequence, generated in full and never
- * deduplicated. If two distinct orderings happen to produce the same sequence of
- * values, that coincidence is itself part of what the melodic-form table reports —
- * Schillinger's own tables list repeated forms as repeated entries, not one entry.
- */
-export function generateMelodicForms(
-  intervals: number[],
-  mode: 'general' | 'circular'
-): number[][] {
-  return generateMelodicFamilies(intervals, mode).flatMap((family) =>
-    family.forms.map((form) => form.values)
-  );
-}
-
 export interface MelodicForm {
   values: number[];
   /** The ordering as positions of the original sequence (0-based), so coincident values stay distinct. */

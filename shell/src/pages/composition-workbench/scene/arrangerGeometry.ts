@@ -26,9 +26,6 @@ export function clampArrangerZoom(pxPerQuarter: number): number {
     : PIXELS_PER_QUARTER;
 }
 
-/** The finest step a drag lands on with snapping off (Bitwig: Shift inverts it), as a rational of a quarter. */
-export const FINE_STEP: Rational = rational(1, 960);
-
 export const quartersToPx = (quarters: Rational, pxPerQuarter = PIXELS_PER_QUARTER): number =>
   (quarters.numerator / quarters.denominator) * pxPerQuarter;
 
@@ -283,39 +280,6 @@ export function dragRelease(
 
 /** Cancel (pointercancel): the drag is thrown away and nothing is committed. */
 export const dragCancel = (): null => null;
-
-export interface RulerMark {
-  /** Position in quarter notes (display only). */
-  quarters: number;
-  /** 1-based bar number. */
-  bar: number;
-  /** 1-based beat in the bar. */
-  beat: number;
-  /** True at a bar line (labeled with the bar number). */
-  isBar: boolean;
-}
-
-/** Bar lines and beat ticks of a meter from 0 up to `lengthQuarters` (bars.beats, as the transport counts). */
-export function rulerMarks(meter: string, lengthQuarters: number): RulerMark[] {
-  const beat = beatStep(meter);
-  const bar = barQuarters(meter);
-  const beatQuarters = beat.numerator / beat.denominator;
-  const beatsPerBar = Math.round(
-    (bar.numerator * beat.denominator) / (bar.denominator * beat.numerator)
-  );
-  const marks: RulerMark[] = [];
-  const total = Math.ceil(lengthQuarters / beatQuarters);
-  for (let index = 0; index <= total; index += 1) {
-    const inBar = index % beatsPerBar;
-    marks.push({
-      quarters: index * beatQuarters,
-      bar: Math.floor(index / beatsPerBar) + 1,
-      beat: inBar + 1,
-      isBar: inBar === 0,
-    });
-  }
-  return marks;
-}
 
 /** The scene's drawn length: the plan's duration plus a margin of bars (always room to the right). */
 export function sceneLengthQuarters(planQuarters: number, meter: string, marginBars = 4): number {

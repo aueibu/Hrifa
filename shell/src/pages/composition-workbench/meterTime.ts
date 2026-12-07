@@ -157,24 +157,3 @@ export function stepTime(
   const least = MINIMUM_QUARTERS[kind] * PERCENTS_PER_QUARTER;
   return rational(Math.min(Math.max(next, least), capPercents), PERCENTS_PER_QUARTER);
 }
-
-const PARTS: readonly TimePart[] = ['bar', 'beat', 'tick', 'percent'];
-
-/**
- * Which part of a displayed time a pointer is on: `caret` is the character index in `text` under the
- * pointer, with `text` split at its dots into bar, beat, tick, percent. A dot belongs to the part on its
- * LEFT (so `2.3.2.00` has the beat at index 2 and the dot at index 3 also steps the beat); an index
- * before the text is the first part and one past its end is the last. Text with fewer than four parts
- * maps onto the parts it has (callers show the four-part form while scrubbing).
- */
-export function partAt(text: string, caret: number): TimePart {
-  const pieces = text.split('.');
-  let end = -1;
-  for (let index = 0; index < pieces.length; index += 1) {
-    end += pieces[index].length + 1; // the last character index of this piece, counting its dot
-    if (caret <= end) {
-      return PARTS[Math.min(index, 3)];
-    }
-  }
-  return PARTS[Math.min(pieces.length - 1, 3)];
-}

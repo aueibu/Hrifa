@@ -12,8 +12,6 @@
  * diatonic pattern exists there and picking one is a musical decision. Callers can build any
  * set with `makePitchSet` or `togglePitch`.
  */
-import { pitchClassName } from '../pitch';
-
 export interface PitchSet {
   edo: number;
   /** Absolute pitch classes, sorted ascending, unique, each in 0..edo-1. */
@@ -90,8 +88,4 @@ export function removePitch(set: PitchSet, pc: number): PitchSet {
 
 export function togglePitch(set: PitchSet, pc: number): PitchSet {
   return hasPitch(set, pc) ? removePitch(set, pc) : addPitch(set, pc);
-}
-
-export function pitchSetLabel(set: PitchSet): string {
-  return set.pcs.map((pc) => pitchClassName(pc, set.edo)).join(' ');
 }

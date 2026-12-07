@@ -113,30 +113,3 @@ export interface LoopLengthDesk {
     options?: { coalesceKey?: string }
   ) => { ok: true } | { ok: false; error: string };
 }
-
-/**
- * Sets a data-block's loop length: ONE history step per call (repeated calls on the same block
- * coalesce, like the inspector's Loop length field). Returns the refusal as text, null on success.
- */
-export function setLoopLength(
-  desk: LoopLengthDesk,
-  blockId: string,
-  quarters: Rational,
-  context?: AuditionContext
-): string | null {
-  const block = desk.latestDataBlockById(blockId);
-  if (!block) {
-    return 'That data-block is not on the desk.';
-  }
-  const edit = loopLengthPacket(block, quarters, context);
-  if (!edit.ok) {
-    return edit.error;
-  }
-  if (block.payload.kind === 'packet' && edit.packet === block.payload.packet) {
-    return null;
-  }
-  const result = desk.commitDataBlockEditById(blockId, edit.packet, LOOP_LENGTH_OPERATION, {
-    coalesceKey: loopLengthCoalesceKey(blockId),
-  });
-  return result.ok ? null : result.error;
-}

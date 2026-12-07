@@ -65,8 +65,6 @@ export const transportPulseOptions: {
   { value: '1/8', label: 'Thirty-second note', symbol: '32nd', duration: musicalDuration(1, 8) },
 ];
 
-export const transportMeterOptions = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
-
 export const MIN_TEMPO = 20;
 export const MAX_TEMPO = 400;
 

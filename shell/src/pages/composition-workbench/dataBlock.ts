@@ -168,10 +168,6 @@ const captureHandlers: Partial<Record<DataKind, CaptureHandler>> = {
   events: captureEvents,
 };
 
-export function canCaptureSelection(kind: DataKind): boolean {
-  return kind in captureHandlers;
-}
-
 export function captureDataBlock(request: CaptureRequest): CaptureResult {
   const { packet: source, itemIds } = request;
   if (source.items.length === 0) {

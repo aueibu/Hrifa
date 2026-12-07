@@ -130,11 +130,6 @@ export function laneBoxes(
   return out;
 }
 
-/** The vertical middle (rem from the lanes' top) of the block on a lane's sub-lane. */
-export function subLaneCenter(box: LaneBox, subLane: number): number {
-  return box.top + (subLane + 0.5) * box.subHeight;
-}
-
 const round = (value: number) => Math.round(value * 100) / 100;
 
 /** The bottom edge (rem from the lanes' top) of a sub-lane: where a parent's child tick sits. */

@@ -1,4 +1,4 @@
-import { dataBlockTypes, type DataBlockTypeDef, type StoredDataBlock } from './registry';
+import { type StoredDataBlock } from './registry';
 
 /**
  * Conversions are pair-level: registered once for a (from, to) pair of types, then an input lists
@@ -38,19 +38,10 @@ export function getConversion(id: string): Conversion | undefined {
   return conversions.get(id);
 }
 
-export function registeredConversions(): readonly Conversion[] {
-  return [...conversions.values()];
-}
-
 /** What a node input (or any picker) takes: exact types, and the conversions it allows by id. */
 export interface InputSpec {
   accepts: readonly string[];
   conversions?: readonly string[];
-}
-
-/** The registered types an input takes exactly, in registration order. */
-export function typesAccepting(spec: InputSpec): DataBlockTypeDef[] {
-  return dataBlockTypes().filter((def) => spec.accepts.includes(def.id));
 }
 
 /** The allowed conversions that turn `block` into an accepted type. Empty when it already matches. */

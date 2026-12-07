@@ -359,19 +359,6 @@ export function passesAt(stratum: MistStratum, s: number) {
   return stratum.phase + stratum.speed * s;
 }
 
-/** Value of one stratum at sampling position `s`. */
-export function evaluateStratum(
-  stratum: MistStratum,
-  table: number[],
-  s: number,
-  interpolation: MistInterpolation
-) {
-  return (
-    stratum.center +
-    stratum.amplitude * evaluateWave(stratum, table, passesAt(stratum, s), interpolation)
-  );
-}
-
 /** Positions one pass of the stratum takes (1 ÷ speed); undefined when it is held still. */
 export function periodOf(stratum: MistStratum): number | undefined {
   return stratum.speed !== 0 ? 1 / Math.abs(stratum.speed) : undefined;
@@ -494,11 +481,6 @@ export function mistRepeat(strata: MistStratum[]): MistRepeat | undefined {
         : undefined,
     passes: passes.every((count) => count <= limit) ? passes.map(Number) : undefined,
   };
-}
-
-/** The repeat as an exact fraction, when it fits (see `mistRepeat`). */
-export function realignmentPeriod(strata: MistStratum[]): Rational | undefined {
-  return mistRepeat(strata)?.rational;
 }
 
 /**

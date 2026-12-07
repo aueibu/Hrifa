@@ -2,10 +2,9 @@ import {
   boundOutput,
   compositionOutputOptions,
   describeOutputRef,
-  outputPortKey,
   outputRefKey,
   parseOutputRef,
-  resolveBoundPacket,
+  resolvePacketFromOutput,
   type PublishedCompositionOutput,
 } from './compositionRouting';
 import { packet } from './model';
@@ -48,34 +47,39 @@ describe('compositionRouting', () => {
     expect(parseOutputRef(outputRefKey(ref))).toEqual(ref);
   });
 
-  it('strips the index for the published-output lookup key', () => {
-    expect(outputPortKey({ instanceId: 'sc', port: 'melodicForms', index: 5 })).toBe(
-      'sc|melodicForms'
-    );
-    expect(outputPortKey({ instanceId: 'sc', port: 'melodicForms' })).toBe('sc|melodicForms');
-  });
-
   it('rejects a malformed ref string', () => {
     expect(() => parseOutputRef('onlyOnePart')).toThrow();
   });
 
-  describe('resolveBoundPacket', () => {
+  describe('resolvePacketFromOutput', () => {
     it('passes a non-bank output through unchanged', () => {
       const outputs = [listOutput()];
-      const resolved = resolveBoundPacket(outputs, { instanceId: 'if', port: 'resultant' }, 'dest');
+      const resolved = resolvePacketFromOutput(
+        boundOutput(outputs, { instanceId: 'if', port: 'resultant' }),
+        undefined,
+        'dest'
+      );
       expect(resolved).toBe(outputs[0].packet);
     });
 
     it('returns undefined for an unbound or unresolvable ref', () => {
-      expect(resolveBoundPacket([], undefined, 'dest')).toBeUndefined();
-      expect(resolveBoundPacket([], { instanceId: 'gone', port: 'x' }, 'dest')).toBeUndefined();
+      expect(
+        resolvePacketFromOutput(boundOutput([], undefined), undefined, 'dest')
+      ).toBeUndefined();
+      expect(
+        resolvePacketFromOutput(
+          boundOutput([], { instanceId: 'gone', port: 'x' }),
+          undefined,
+          'dest'
+        )
+      ).toBeUndefined();
     });
 
     it('unpacks the selected bank entry into a plain list', () => {
       const outputs = [bankOutput()];
-      const resolved = resolveBoundPacket(
-        outputs,
-        { instanceId: 'sc', port: 'melodicForms', index: 1 },
+      const resolved = resolvePacketFromOutput(
+        boundOutput(outputs, { instanceId: 'sc', port: 'melodicForms', index: 1 }),
+        1,
         'dest'
       )!;
       expect(resolved.kind).toBe('list');
@@ -85,16 +89,16 @@ describe('compositionRouting', () => {
 
     it('clamps a stale index to the nearest valid entry rather than failing', () => {
       const outputs = [bankOutput()];
-      const tooHigh = resolveBoundPacket(
-        outputs,
-        { instanceId: 'sc', port: 'melodicForms', index: 99 },
+      const tooHigh = resolvePacketFromOutput(
+        boundOutput(outputs, { instanceId: 'sc', port: 'melodicForms', index: 99 }),
+        99,
         'dest'
       )!;
       expect(tooHigh.items.map((item) => item.value)).toEqual([2, 3]); // clamps to the last entry (index 1)
 
-      const negative = resolveBoundPacket(
-        outputs,
-        { instanceId: 'sc', port: 'melodicForms', index: -5 },
+      const negative = resolvePacketFromOutput(
+        boundOutput(outputs, { instanceId: 'sc', port: 'melodicForms', index: -5 }),
+        -5,
         'dest'
       )!;
       expect(negative.items.map((item) => item.value)).toEqual([3, 2]); // clamps to the first entry (index 0)
@@ -102,9 +106,9 @@ describe('compositionRouting', () => {
 
     it('chains provenance from the bank entry through the selection step', () => {
       const outputs = [bankOutput()];
-      const resolved = resolveBoundPacket(
-        outputs,
-        { instanceId: 'sc', port: 'melodicForms', index: 0 },
+      const resolved = resolvePacketFromOutput(
+        boundOutput(outputs, { instanceId: 'sc', port: 'melodicForms', index: 0 }),
+        0,
         'dest'
       )!;
       expect(resolved.items[0].provenance.at(-1)).toMatchObject({

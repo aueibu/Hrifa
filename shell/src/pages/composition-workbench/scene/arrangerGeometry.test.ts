@@ -17,7 +17,6 @@ import {
   playheadQuarters,
   pxToQuarters,
   quartersToPx,
-  rulerMarks,
   sceneLengthQuarters,
   sharedEdgeOutcome,
   snapToStep,
@@ -104,21 +103,7 @@ describe('resizing the right edge', () => {
   });
 });
 
-describe('ruler and length', () => {
-  it('marks bars and beats of the meter', () => {
-    const marks = rulerMarks('3/4', 6);
-    expect(marks).toHaveLength(7);
-    expect(marks[0]).toMatchObject({ bar: 1, beat: 1, isBar: true });
-    expect(marks[3]).toMatchObject({ quarters: 3, bar: 2, beat: 1, isBar: true });
-    expect(marks[4]).toMatchObject({ bar: 2, beat: 2, isBar: false });
-  });
-
-  it('counts beats of the denominator note in compound meters', () => {
-    const marks = rulerMarks('6/8', 3);
-    expect(marks[1].quarters).toBe(0.5);
-    expect(marks[6]).toMatchObject({ quarters: 3, bar: 2, beat: 1, isBar: true });
-  });
-
+describe('scene length', () => {
   it('adds a margin of bars to the plan length', () => {
     expect(sceneLengthQuarters(0, '4/4')).toBe(16);
     expect(sceneLengthQuarters(9, '4/4')).toBe(28);

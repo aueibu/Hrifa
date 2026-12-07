@@ -28,14 +28,6 @@ export function outputRefKey(ref: CompositionOutputRef) {
     : `${ref.instanceId}|${ref.port}|${ref.index}`;
 }
 
-// The published-output key, ignoring any bank-entry index — a node publishes exactly one
-// output per port regardless of how many entries a bank holds, so looking up the underlying
-// PublishedCompositionOutput must strip the index before matching. outputRefKey (above) is for
-// the dropdown's own option value, which needs the index to keep per-entry rows unique.
-export function outputPortKey(ref: CompositionOutputRef) {
-  return `${ref.instanceId}|${ref.port}`;
-}
-
 export function parseOutputRef(value: string): CompositionOutputRef {
   const [instanceId, port, indexText] = value.split('|');
   if (!instanceId || !port) {
@@ -127,19 +119,6 @@ export function boundOutput(
   ref: CompositionOutputRef | undefined
 ) {
   return ref ? findOutput(outputs, ref) : undefined;
-}
-
-/**
- * Convenience wrapper combining boundOutput + resolvePacketFromOutput for non-hook call sites.
- * Components should prefer the two calls split apart (see resolvePacketFromOutput) so their
- * useMemo can key on the stable `output` reference rather than the whole `outputs` array.
- */
-export function resolveBoundPacket(
-  outputs: PublishedCompositionOutput[],
-  ref: CompositionOutputRef | undefined,
-  sourceId: string
-): DataPacket | undefined {
-  return ref ? resolvePacketFromOutput(findOutput(outputs, ref), ref.index, sourceId) : undefined;
 }
 
 /**

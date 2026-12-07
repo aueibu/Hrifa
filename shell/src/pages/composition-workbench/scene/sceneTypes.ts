@@ -102,7 +102,6 @@ export type TrackColor =
   | `${TrackPaletteHue}:deep`
   | `${TrackPaletteHue}:soft`;
 
-export const TRACK_COLORS = markerColorNames;
 export const TRACK_COLOR_HUES = TRACK_PALETTE_HUES;
 export const TRACK_COLOR_STEPS = TRACK_PALETTE_STEPS;
 

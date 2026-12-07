@@ -52,10 +52,6 @@ const auditionStore = createPersistedStore<AuditionSettings>({
 /** The audition settings store, read-only (a derived store reads it synchronously). */
 export const auditionSettingsStore: ReadonlyStore<AuditionSettings> = auditionStore;
 
-export function readAuditionSettings(): AuditionSettings {
-  return auditionStore.get();
-}
-
 export function writeAuditionSettings(patch: Partial<AuditionSettings>) {
   auditionStore.set((prev) => sanitizeAuditionSettings({ ...prev, ...patch }));
 }

@@ -1,5 +1,4 @@
 import {
-  alignGeneratorValues,
   generateInterference,
   generatorAttackCount,
   groupingOptions,
@@ -118,23 +117,6 @@ describe('interference generation', () => {
       { time: 6, accented: true },
       { time: 7, accented: false },
     ]);
-  });
-
-  it('aligns generator lists without hiding the policy', () => {
-    const generators = [
-      { id: 'a', label: 'A', values: [3, 5], midiNote: 60 },
-      { id: 'b', label: 'B', values: [2, 3, 4], midiNote: 64 },
-    ];
-    expect(alignGeneratorValues(generators, 'zip').frames.map((frame) => frame.values)).toEqual([
-      [3, 2],
-      [5, 3],
-    ]);
-    expect(alignGeneratorValues(generators, 'cycle').frames.map((frame) => frame.values)).toEqual([
-      [3, 2],
-      [5, 3],
-      [3, 4],
-    ]);
-    expect(alignGeneratorValues(generators, 'cartesian').frames).toHaveLength(6);
   });
 
   it('retains historical grouping families as explicit options', () => {

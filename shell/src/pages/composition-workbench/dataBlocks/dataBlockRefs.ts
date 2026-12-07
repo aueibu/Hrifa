@@ -419,14 +419,3 @@ export function purge(project: RefsProject, plannedIds: readonly string[]): Refs
   const doomed = new Set(plannedIds.filter((id) => unused.has(id)));
   return { ...project, dataBlocks: project.dataBlocks.filter((block) => !doomed.has(block.id)) };
 }
-
-/**
- * References that point at a data-block no longer on the desk. They are users of nothing, show as
- * "missing", and never block saving or any operation here.
- */
-export function missingRefs(project: RefsProject): UserEntry[] {
-  const present = new Set(project.dataBlocks.map((block) => block.id));
-  return [...referencers.values()].flatMap((referencer) =>
-    referencer.refs(project).filter((entry) => !present.has(entry.ref.id))
-  );
-}

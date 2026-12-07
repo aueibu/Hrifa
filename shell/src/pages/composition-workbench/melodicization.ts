@@ -2,7 +2,6 @@ import { pitchFromMidicents, type Pitch } from '../../lib/pitch-output/pitch';
 import { packet, type DataPacket, type Provenance } from './model';
 import {
   compareRational,
-  musicalDuration,
   musicalPosition,
   multiplyRational,
   pulsesToMusicalDuration,
@@ -368,10 +367,3 @@ export function melodicize(
     ]);
   }
 }
-
-export const melodicizationPulseOptions = [
-  { value: '1/1', label: 'Quarter note', duration: musicalDuration(1) },
-  { value: '1/2', label: 'Eighth note', duration: musicalDuration(1, 2) },
-  { value: '1/4', label: 'Sixteenth note', duration: musicalDuration(1, 4) },
-  { value: '1/8', label: 'Thirty-second note', duration: musicalDuration(1, 8) },
-];

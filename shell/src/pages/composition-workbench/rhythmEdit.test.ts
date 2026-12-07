@@ -6,7 +6,6 @@ import {
   parseLengthAction,
   parseLengthProgram,
   parseStructureProgram,
-  runProgram,
   scaleStepsToLength,
   traceProgram,
 } from './rhythmEdit';
@@ -37,6 +36,8 @@ const written = (result: ReturnType<typeof editRhythm>) =>
   );
 
 const noVariable = { start: 1, change: 0, every: 1 };
+const runActions = <A>(...args: Parameters<typeof traceProgram<A>>): (A | undefined)[] =>
+  traceProgram(...args).map((note) => note.action);
 
 describe('programs', () => {
   it('reads blocks and bare actions, and refuses anything else', () => {
@@ -58,7 +59,7 @@ describe('programs', () => {
 
   it('runs a cyclic program, each block covering its count of notes', () => {
     const blocks = parseStructureProgram('[x,2][r,1]').blocks;
-    expect(runProgram(blocks, 7, noVariable, { phase: 0, rate: 1 })).toEqual([
+    expect(runActions(blocks, 7, noVariable, { phase: 0, rate: 1 })).toEqual([
       'keep',
       'keep',
       'rest',
@@ -73,7 +74,7 @@ describe('programs', () => {
     const blocks = parseStructureProgram('[x,n][r,1]').blocks;
     // As in Grid Traversal, n changes after every 2 completed blocks (the x block and the r block
     // each count): n = 1 for the first x, 2 for the second, 3 for the third.
-    const actions = runProgram(blocks, 9, { start: 1, change: 1, every: 2 }, { phase: 0, rate: 1 });
+    const actions = runActions(blocks, 9, { start: 1, change: 1, every: 2 }, { phase: 0, rate: 1 });
     expect(actions).toEqual([
       'keep',
       'rest',
@@ -85,7 +86,7 @@ describe('programs', () => {
       'keep',
       'rest',
     ]);
-    const shrinking = runProgram(
+    const shrinking = runActions(
       blocks,
       6,
       { start: 2, change: -5, every: 1 },
@@ -96,7 +97,7 @@ describe('programs', () => {
 
   it('delays a program by its phase and ticks it only on every rate-th note', () => {
     const blocks = parseStructureProgram('r').blocks;
-    expect(runProgram(blocks, 6, noVariable, { phase: 2, rate: 2 })).toEqual([
+    expect(runActions(blocks, 6, noVariable, { phase: 2, rate: 2 })).toEqual([
       undefined,
       undefined,
       'rest',

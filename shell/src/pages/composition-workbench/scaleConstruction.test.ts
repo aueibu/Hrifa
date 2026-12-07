@@ -2,13 +2,17 @@ import { pitchGroupToArray, type PitchItemValue } from './pitch';
 import { applyPitchRouteTreatment, defaultPitchRouteTreatment } from './routeTreatments';
 import {
   generateMelodicFamilies,
-  generateMelodicForms,
   cycleFolders,
   melodicFormsPacket,
   realizeScale,
   scalePitchClassPacket,
   scaleSequence,
 } from './scaleConstruction';
+
+const generateMelodicForms = (intervals: number[], mode: 'general' | 'circular') =>
+  generateMelodicFamilies(intervals, mode).flatMap((family) =>
+    family.forms.map((form) => form.values)
+  );
 
 describe('scaleConstruction', () => {
   it('rejects empty or non-positive-integer interval sequences', () => {

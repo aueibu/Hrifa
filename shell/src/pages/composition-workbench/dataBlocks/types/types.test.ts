@@ -27,7 +27,6 @@ import {
 import {
   chooseTypeId,
   dataBlockTypes,
-  dataBlockTypesByFamily,
   getDataBlockType,
   packetTypesAccepting,
   registerDataBlockType,
@@ -145,23 +144,6 @@ describe('the built-in packet types', () => {
       ['collection', 'composite', []],
       ['track', 'composite', []],
       ['object', 'placed', []],
-    ]);
-  });
-
-  it('lists the types of a family, for browsing only', () => {
-    expect(dataBlockTypesByFamily('pitch').map((type) => type.id)).toEqual([
-      'pitch-set',
-      'pitch-classes',
-    ]);
-    expect(dataBlockTypesByFamily('generic').map((type) => type.id)).toEqual([
-      'values',
-      'list',
-      'bank',
-    ]);
-    expect(dataBlockTypesByFamily('composite').map((type) => type.id)).toEqual([
-      'scene',
-      'collection',
-      'track',
     ]);
   });
 

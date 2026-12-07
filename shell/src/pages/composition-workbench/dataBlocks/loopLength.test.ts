@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pitchFromMidicents } from '../../../lib/pitch-output/pitch';
-import { commitDataBlockEdit, type PacketBlock } from '../dataBlock';
+import type { PacketBlock } from '../dataBlock';
 import '../dataBlockTypes';
 import type { DataItem } from '../model';
 import { musicalDuration, musicalPosition, rational } from '../musicalTime';
@@ -9,13 +9,8 @@ import { applyNotesSourceWindow } from '../scene/notesWindow';
 import { defaultDurationOfBlock } from '../scene/objectCreationOps';
 import { auditionBlock } from './audition';
 import { defaultAuditionContext } from './auditionPlans';
-import { loopLengthPacket, setLoopLength, type LoopLengthDesk } from './loopLength';
-import {
-  defaultAuditionSettings,
-  getDataBlockType,
-  type BlankRequest,
-  type StoredDataBlock,
-} from './registry';
+import { loopLengthPacket } from './loopLength';
+import { defaultAuditionSettings, getDataBlockType, type BlankRequest } from './registry';
 
 const request = (length: number): BlankRequest => ({
   id: 'b1',
@@ -116,31 +111,5 @@ describe('setLoopLength on Rhythm', () => {
     }
     expect(built.cycleLength.quarterNotes).toEqual(rational(2));
     expect(built.plan.events.length).toBe(8);
-  });
-});
-
-describe('setLoopLength op', () => {
-  it('commits one edit per call under the loop-length coalesce key', () => {
-    let block: StoredDataBlock = notesBlock(4);
-    const calls: { key: string | undefined }[] = [];
-    const desk: LoopLengthDesk = {
-      latestDataBlockById: (id) => (id === 'b1' ? block : undefined),
-      commitDataBlockEditById: (_id, next, operation, options) => {
-        calls.push({ key: options?.coalesceKey });
-        const result = commitDataBlockEdit(block as PacketBlock, next, operation);
-        if (!result.ok) {
-          return result;
-        }
-        block = result.dataBlock;
-        return { ok: true };
-      },
-    };
-    expect(setLoopLength(desk, 'b1', rational(12))).toBeNull();
-    expect(calls).toEqual([{ key: 'b1:loopLength' }]);
-    expect(readNotesProperties((block as PacketBlock).payload.packet).length).toEqual(rational(12));
-    // The same loop length again is no edit.
-    expect(setLoopLength(desk, 'b1', rational(12))).toBeNull();
-    expect(calls).toHaveLength(1);
-    expect(setLoopLength(desk, 'nope', rational(1))).not.toBeNull();
   });
 });

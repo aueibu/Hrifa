@@ -114,4 +114,3 @@ export function useNoteEditorState(dataBlockId: string): NoteEditorChannelState 
 export const publishEditorChannel = publishNoteEditor;
 export const withdrawEditorChannel = withdrawNoteEditor;
 export const readEditorChannel = readNoteEditor;
-export const useEditorChannelState = useNoteEditorState;

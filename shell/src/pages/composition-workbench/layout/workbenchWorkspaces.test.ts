@@ -14,7 +14,6 @@ import {
   defaultWorkbenchWorkspaces,
   DESK_PANEL,
   INSPECTOR_PANEL,
-  isPanelShown,
   NODE_DETAIL_PANEL,
   OBJECTS_PANEL,
   parseStoredWorkspaces,
@@ -90,16 +89,6 @@ describe('the stored store', () => {
 
 describe('page helpers', () => {
   const store = defaultWorkbenchWorkspaces();
-
-  it('says which panels are showing: in front and not collapsed', () => {
-    const canvas = store.workspaces.canvas;
-    expect(isPanelShown(canvas, CANVAS_PANEL)).toBe(true);
-    expect(isPanelShown(canvas, NODE_DETAIL_PANEL)).toBe(true);
-    expect(isPanelShown(canvas, DATA_BLOCK_EDITOR_PANEL)).toBe(false);
-    expect(isPanelShown(canvas, DESK_PANEL)).toBe(false);
-    const detail = dockerByName(canvas.tree, 'Detail')!;
-    expect(isPanelShown({ ...canvas, collapsed: [detail.id] }, NODE_DETAIL_PANEL)).toBe(false);
-  });
 
   it('brings a panel forward in every workspace, and returns the same store when nothing changes', () => {
     const next = bringPanelForward(store, DATA_BLOCK_EDITOR_PANEL);

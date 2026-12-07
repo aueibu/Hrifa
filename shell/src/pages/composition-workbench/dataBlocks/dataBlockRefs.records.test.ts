@@ -3,7 +3,6 @@ import { packet } from '../model';
 import {
   dataBlockUsers,
   makeSingleUser,
-  missingRefs,
   registerReferencer,
   remapUsers,
   unlinkUser,
@@ -76,12 +75,10 @@ describe('users held by a record type', () => {
     expect(unusedDataBlocks(state).map((block) => block.id)).toEqual(['C1']);
   });
 
-  it('a missing reference is a user of nothing and shows as missing', () => {
+  it('a missing reference still reports its user and leaves unusedDataBlocks intact', () => {
     const state = projectOf(C1);
     expect(dataBlockUsers(state, 'gone')).toHaveLength(1);
-    expect(missingRefs(state).map((entry) => [entry.slot, entry.ref.id])).toEqual([['c', 'gone']]);
     expect(unusedDataBlocks(state).map((block) => block.id)).toEqual(['C1']);
-    expect(missingRefs({ ...state, dataBlocks: [R, R2] })).toEqual([]);
   });
 
   it('two distinct slots pointing at one block: unlink and make single user touch only one', () => {

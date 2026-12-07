@@ -6,7 +6,6 @@ import {
   MAX_DATA_BLOCK_BARS,
   parseLength,
   parsePosition,
-  partAt,
   stepTime,
   type TimePart,
 } from './meterTime';
@@ -238,25 +237,5 @@ describe('round trips', () => {
     const q = rational(1237, 400);
     expect(pos(formatPosition(q, '4/4'))).toEqual(q);
     expect(len(formatLength(q, '7/8'), '7/8')).toEqual(q);
-  });
-});
-
-describe('partAt: the part under a character index', () => {
-  const text = '12.3.4.05';
-  it('maps each character to its part; a dot belongs to the part on its left', () => {
-    expect(partAt(text, 0)).toBe('bar');
-    expect(partAt(text, 1)).toBe('bar');
-    expect(partAt(text, 2)).toBe('bar');
-    expect(partAt(text, 3)).toBe('beat');
-    expect(partAt(text, 4)).toBe('beat');
-    expect(partAt(text, 5)).toBe('tick');
-    expect(partAt(text, 6)).toBe('tick');
-    expect(partAt(text, 7)).toBe('percent');
-    expect(partAt(text, 8)).toBe('percent');
-  });
-
-  it('clamps outside the text', () => {
-    expect(partAt(text, -3)).toBe('bar');
-    expect(partAt(text, 40)).toBe('percent');
   });
 });

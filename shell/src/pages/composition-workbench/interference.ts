@@ -70,52 +70,6 @@ export function parseGeneratorValues(value: string) {
   return { values: numbers };
 }
 
-export function alignGeneratorValues(
-  generators: InterferenceGenerator[],
-  alignment: InterferenceAlignment
-): { frames: InterferenceFrame[]; error?: string } {
-  if (generators.length < 2) {
-    return { frames: [], error: 'Add at least two generators.' };
-  }
-  if (generators.some((generator) => generator.values.length === 0)) {
-    return { frames: [], error: 'Every generator needs at least one value.' };
-  }
-
-  let sourceIndices: number[][];
-  if (alignment === 'zip') {
-    const count = Math.min(...generators.map((generator) => generator.values.length));
-    sourceIndices = Array.from({ length: count }, (_, index) => generators.map(() => index));
-  } else if (alignment === 'cycle') {
-    const count = Math.max(...generators.map((generator) => generator.values.length));
-    sourceIndices = Array.from({ length: count }, (_, index) =>
-      generators.map((generator) => index % generator.values.length)
-    );
-  } else {
-    sourceIndices = generators.reduce<number[][]>(
-      (frames, generator) =>
-        frames.flatMap((frame) => generator.values.map((_, index) => [...frame, index])),
-      [[]]
-    );
-  }
-
-  if (sourceIndices.length > MAX_INTERFERENCE_FRAMES) {
-    return {
-      frames: [],
-      error: `This alignment would create ${sourceIndices.length} resultants; the preview limit is ${MAX_INTERFERENCE_FRAMES}.`,
-    };
-  }
-
-  return {
-    frames: sourceIndices.map((indices, frameIndex) => ({
-      id: `interference-frame:${frameIndex}`,
-      sourceIndices: indices,
-      values: indices.map(
-        (sourceIndex, generatorIndex) => generators[generatorIndex].values[sourceIndex]
-      ),
-    })),
-  };
-}
-
 export function generatorPeriod(pattern: number[]) {
   return pattern.reduce((total, duration) => total + duration, 0);
 }
@@ -367,7 +321,4 @@ export function midiNoteName(note: number) {
   return `${names[note % 12]}${Math.floor(note / 12) - 1}`;
 }
 
-export function midiNoteFrequency(note: number) {
-  return 440 * 2 ** ((note - 69) / 12);
-}
 import { packet, type DataPacket } from './model';

@@ -22,16 +22,6 @@
   cursor: crosshair;
 }
 
-.stepLine {
-  stroke: var(--grid);
-  stroke-width: 1;
-}
-
-.stepLineActive {
-  stroke: var(--text-muted);
-  stroke-width: 1.5;
-}
-
 .ridge {
   stroke-width: 2;
   stroke-linejoin: round;
@@ -53,10 +43,6 @@
   grid-template-columns: auto auto repeat(5, minmax(3.5rem, 1fr)) auto;
   align-items: center;
   min-inline-size: 36rem;
-}
-
-.walkRow {
-  display: contents;
 }
 
 .swatch {

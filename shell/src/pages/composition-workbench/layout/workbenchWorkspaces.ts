@@ -171,15 +171,6 @@ export function acceptsWorkspaceStore(value: unknown): value is WorkspaceStore {
   );
 }
 
-/**
- * Is `panel` showing to the person: open, the front tab of its docker, and that docker not collapsed. (The Stage's own
- * `isShown` also counts the narrow rule; the page uses this one so it can read the workspace it is rendering.)
- */
-export function isPanelShown(workspace: Workspace, panel: string): boolean {
-  const docker = dockerHolding(workspace.tree, panel);
-  return !!docker && docker.active === panel && !(workspace.collapsed ?? []).includes(docker.id);
-}
-
 /** `usePersistentState`'s migrate step: sanitize a stored value; anything unusable becomes the default store. */
 export const parseStoredWorkspaces = (raw: unknown): WorkspaceStore => {
   const unusable = {} as WorkspaceStore;

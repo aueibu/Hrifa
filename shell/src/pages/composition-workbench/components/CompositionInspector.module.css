@@ -45,16 +45,6 @@
   margin-top: -0.25rem;
 }
 
-.partHeader {
-  align-items: center;
-  color: inherit;
-  display: flex;
-  font: inherit;
-  gap: 0.35rem;
-  letter-spacing: inherit;
-  text-transform: inherit;
-}
-
 /* Empty until the active node portals its setup controls in. */
 .nodeSlot {
   display: flex;
@@ -99,10 +89,4 @@
 
 .changed {
   color: var(--accent-tint-text);
-}
-
-.contextSummary {
-  background: var(--panel-well);
-  border-radius: var(--radius-control);
-  padding: var(--mantine-spacing-sm);
 }

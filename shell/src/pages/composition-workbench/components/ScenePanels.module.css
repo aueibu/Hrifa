@@ -170,12 +170,6 @@
   cursor: default;
 }
 
-.glyph {
-  color: var(--text-muted);
-  flex: 0 0 auto;
-  font-size: var(--mantine-font-size-sm);
-}
-
 /* The type icon (Collection yellow, Object orange): the same icons and colors as the Properties rail. */
 .glyphIcon {
   color: var(--tab);
@@ -240,10 +234,6 @@
   display: flex;
   gap: 0.25rem;
   min-width: 0;
-}
-
-.mono input {
-  font-family: var(--mantine-font-family-monospace);
 }
 
 .grow {
