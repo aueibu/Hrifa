@@ -52,6 +52,7 @@ describe('buildModifierOverlay', () => {
       trailSweeps: undefined,
       readOnlyOutput: false,
       stageLabel: null,
+      outputPacket: null,
     });
 
     const mutedTrace = traceFor(block, [modifierOf('m1', TRANSPOSE_ID, {}, { steps: 7 }, true)]);

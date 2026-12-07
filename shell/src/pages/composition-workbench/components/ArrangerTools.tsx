@@ -329,7 +329,10 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
   } = opts;
 
   const [tool, setToolState] = useState<ArrangerToolId>('pointer');
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [multiSelection, setMultiSelection] = useState<{
+    anchorId: string | null;
+    ids: ReadonlySet<string>;
+  } | null>(null);
   const [range, setRange] = useState<ArrangerRange | null>(null);
   const [bandPreview, setBandPreview] = useState<ArrangerRange | null>(null);
   const [marquee, setMarquee] = useState<MarqueeBox | null>(null);
@@ -338,9 +341,22 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
   const [knifeGuide, setKnifeGuide] = useState<{ trackId: string; q: number } | null>(null);
   const [activeGesture, setActiveGesture] = useState(false);
   const gestureRef = useRef<ActiveGesture | null>(null);
-  const skipSessionSyncRef = useRef(false);
-  const prevSelectedIdRef = useRef<string | null>(selectedId);
   const [modifiers, syncModifiers] = useModifierKeys(tool === 'time');
+
+  const selectedIds = useMemo<ReadonlySet<string>>(() => {
+    if (multiSelection && multiSelection.anchorId === selectedId) {
+      const filtered = new Set<string>();
+      for (const id of multiSelection.ids) {
+        if (placed.has(id)) {
+          filtered.add(id);
+        }
+      }
+      if (filtered.size > 0 || multiSelection.ids.size === 0) {
+        return filtered;
+      }
+    }
+    return selectedId !== null && placed.has(selectedId) ? new Set([selectedId]) : new Set();
+  }, [multiSelection, selectedId, placed]);
 
   const orderedTrackIds = useMemo(
     () => shownEntries.flatMap((entry) => (entry.kind === 'track' ? [entry.lane.id] : [])),
@@ -371,9 +387,8 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
     (ids: readonly string[], primary?: string | null) => {
       const next = new Set(ids);
       const nextPrimary = primary !== undefined ? primary : (ids[0] ?? null);
-      setSelectedIds(next);
+      setMultiSelection(next.size > 1 ? { anchorId: nextPrimary, ids: next } : null);
       if (nextPrimary !== selectedId) {
-        skipSessionSyncRef.current = true;
         if (nextPrimary !== null) {
           updateSession(selectWithTab(nextPrimary, 'object'));
         } else {
@@ -386,13 +401,10 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
 
   const selectSingle = useCallback(
     (id: string) => {
-      setSelectedIds(new Set([id]));
-      if (id !== selectedId) {
-        skipSessionSyncRef.current = true;
-      }
+      setMultiSelection(null);
       updateSession(selectWithTab(id, 'object'));
     },
-    [selectedId, updateSession]
+    [updateSession]
   );
 
   const toggleSelected = useCallback(
@@ -410,42 +422,11 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
   );
 
   const clearSelection = useCallback(() => {
-    setSelectedIds(new Set());
+    setMultiSelection(null);
     if (selectedId !== null) {
-      skipSessionSyncRef.current = true;
       updateSession({ selectedId: null });
     }
   }, [selectedId, updateSession]);
-
-  useEffect(() => {
-    const changed = selectedId !== prevSelectedIdRef.current;
-    prevSelectedIdRef.current = selectedId;
-    if (changed) {
-      if (skipSessionSyncRef.current) {
-        skipSessionSyncRef.current = false;
-        return;
-      }
-      setSelectedIds(
-        selectedId !== null && placed.has(selectedId) ? new Set([selectedId]) : new Set()
-      );
-      return;
-    }
-    setSelectedIds((current) => {
-      if (current.size === 0 && selectedId !== null && placed.has(selectedId)) {
-        return new Set([selectedId]);
-      }
-      let pruned = false;
-      const next = new Set<string>();
-      for (const id of current) {
-        if (placed.has(id)) {
-          next.add(id);
-        } else {
-          pruned = true;
-        }
-      }
-      return pruned ? next : current;
-    });
-  }, [selectedId, placed]);
 
   const liveRef = useRef({
     snappedQuartersAt,
