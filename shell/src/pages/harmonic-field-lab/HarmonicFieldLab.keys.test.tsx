@@ -5,12 +5,11 @@ import { fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { pickPreset } from './testUtils';
+import { seedLabState } from './testUtils';
 
 // whole-page renders are slow in jsdom; under a full parallel run some take over the 5 s default
 vi.setConfig({ testTimeout: 15_000 });
 
-const rail = () => screen.getByRole('navigation', { name: 'Analysis panels' });
 const ring = () => screen.getByRole('group', { name: /^Pitch circle/ });
 const count = () =>
   /(\d+) of (\d+) notes selected/.exec(ring().getAttribute('aria-label')!)!.slice(1).map(Number);
@@ -33,11 +32,8 @@ afterEach(() => {
 
 /** 12-EDO with the C major scale selected (steps 0 2 4 5 7 9 11), the Keys panel open. */
 async function openC12Keys() {
+  seedLabState({ preset: '12-EDO', sel: MAJOR, panel: 'keys' });
   render(<HarmonicFieldLabPage />);
-  await pickPreset('12-EDO');
-  fireEvent.click(screen.getByRole('button', { name: 'None' }));
-  MAJOR.forEach((i) => fireEvent.click(noteDots()[i]));
-  fireEvent.click(within(rail()).getByRole('tab', { name: /^Keys/ }));
 }
 const rings = () => within(screen.getByRole('list', { name: 'Keys' })).getAllByRole('listitem');
 const ringBtn = (i: number) => within(rings()[i]).getByRole('button');
@@ -47,8 +43,8 @@ const G = '6 common · +1 added · −1 dropped · 0 missing';
 
 describe('Modes panel: wrapped tiles keep their columns', () => {
   it('each row is a label column plus one tile area holding every degree; the header has its own tile area', () => {
+    seedLabState({ panel: 'modes' });
     render(<HarmonicFieldLabPage />);
-    fireEvent.click(within(rail()).getByRole('tab', { name: /^Modes/ }));
     const rows = screen.getAllByTestId('mode-row');
     expect(rows).toHaveLength(8);
     const headTiles = within(screen.getByTestId('mode-head')).getByTestId('mode-tiles');
@@ -75,8 +71,8 @@ describe('Modes panel: wrapped tiles keep their columns', () => {
   });
 
   it('clicking a row still makes that mode current', () => {
+    seedLabState({ panel: 'modes' });
     render(<HarmonicFieldLabPage />);
-    fireEvent.click(within(rail()).getByRole('tab', { name: /^Modes/ }));
     fireEvent.click(screen.getAllByTestId('mode-row')[2]);
     expect(screen.getAllByTestId('mode-row')[2]).toHaveAttribute('aria-pressed', 'true');
   });
@@ -111,12 +107,9 @@ describe('Keys panel: common tones and the big view (12-EDO C major)', () => {
   });
 
   it('draws missing degrees as dashed ticks and the four groups with different shapes', () => {
-    render(<HarmonicFieldLabPage />);
     // the example field: two notes selected, the 9/8 key has one note the field lacks
-    fireEvent.click(screen.getByRole('button', { name: 'None' }));
-    fireEvent.click(noteDots()[0]);
-    fireEvent.click(noteDots()[2]);
-    fireEvent.click(within(rail()).getByRole('tab', { name: /^Keys/ }));
+    seedLabState({ sel: [0, 2], panel: 'keys' });
+    render(<HarmonicFieldLabPage />);
     const r = within(screen.getByRole('list', { name: 'Keys' })).getByRole('button', {
       name: /^Key on 9\/8: 1 scale note/,
     });

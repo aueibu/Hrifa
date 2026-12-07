@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { roughnessOf } from '../../lib/harmonic-field';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { addSubsetNamed, pickPreset, ungroupShapes } from './testUtils';
+import { addSubsetNamed, seedLabState, ungroupShapes } from './testUtils';
 
 vi.setConfig({ testTimeout: 45_000 });
 
@@ -43,8 +43,8 @@ afterEach(() => {
 
 describe('right-click menu', () => {
   it('lists the three most recent composites, a divider, New composite and All composites; only on sources', async () => {
+    seedLabState({ preset: '12-EDO' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     [0, 1, 2, 3].forEach(sendNew);
     expect(popup()).toBeNull();
     const target = chips()[4];
@@ -78,8 +78,8 @@ describe('right-click menu', () => {
 
 describe('provenance and right-click', () => {
   it('a shelf chord stashed in a 3/1 (Bohlen-Pierce) tab keeps its generator, tab and repeat when sent from an octave tab', async () => {
+    seedLabState({ preset: 'Bohlen–Pierce (13 ED 3/1)' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('Bohlen–Pierce (13 ED 3/1)');
     const sketch = screen.getByRole('group', { name: 'Sketch a chord' });
     fireEvent.click(within(sketch).getByRole('button', { name: 'Stash' }));
     fireEvent.click(screen.getByRole('button', { name: 'New tuning' }));
@@ -117,8 +117,8 @@ describe('provenance and right-click', () => {
 
 describe('Composites panel', () => {
   it('rename, items and remove, Open as tab (a NEW Composite tab, others untouched), delete with a confirm', async () => {
+    seedLabState({ preset: '12-EDO' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     expect(railTab(/^Composites/)).toHaveTextContent('0 composites');
     fireEvent.click(railTab(/^Composites/));
     expect(screen.getByText(/No composites yet/)).toBeInTheDocument();
@@ -166,8 +166,8 @@ describe('Composites panel', () => {
   });
 
   it('the shelf strip adds the ticked chords to a new composite', async () => {
+    seedLabState({ preset: '12-EDO' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     const stash = screen.getAllByRole('button', { name: /^Stash .* on the shelf/ });
     fireEvent.click(stash[0]);
     fireEvent.click(screen.getAllByRole('button', { name: /^Stash .* on the shelf/ })[1]);
@@ -192,13 +192,12 @@ describe('Composites panel', () => {
 
 describe('Composites panel: hover feeds the Live roughness view', () => {
   it('a composite row scores its whole merged gamut, an item its own pitches, leaving is idle', async () => {
-    window.localStorage.setItem(
-      'hrifa.harmonic-field-lab.layout.v1',
-      JSON.stringify({ left: [['keys', 'chords', 'composites']], right: [['viz4']] })
-    );
+    seedLabState({
+      preset: '12-EDO',
+      layout: { left: [['keys', 'chords', 'composites']], right: [['viz4']] },
+    });
     window.innerWidth = 3840;
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     sendNew(0);
     const second = chips()[1];
     fireEvent.mouseEnter(second);
@@ -245,14 +244,8 @@ describe('Composites panel: hover feeds the Live roughness view', () => {
 
 describe('Composites panel: subset item root chevron', () => {
   it('a subset sent from a saved subset shows the chevron at its stored mode root', async () => {
+    seedLabState({ preset: '12-EDO', sel: [0, 2, 4, 5, 7, 9, 11], mode: 1 });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
-    fireEvent.click(screen.getByRole('button', { name: 'None' }));
-    const dots = within(screen.getByRole('group', { name: /^Pitch circle/ })).getAllByRole(
-      'button'
-    );
-    [0, 2, 4, 5, 7, 9, 11].forEach((i) => fireEvent.click(dots[i]));
-    fireEvent.click(screen.getByRole('button', { name: 'Next mode' }));
     await addSubsetNamed('dorian');
     const srow = within(screen.getByRole('list', { name: 'Saved subsets list' })).getByRole(
       'button',

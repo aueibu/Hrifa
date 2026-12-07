@@ -23,7 +23,7 @@ import {
   resetDeveloperOptionsCache,
   writeDeveloperOptions,
 } from './state/developerOptions';
-import { pickPresetNow } from './testUtils';
+import { seedLabState } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -38,17 +38,7 @@ function openPairs() {
 function setTol(v: string) {
   fireEvent.change(box('Find tolerance in cents'), { target: { value: v } });
 }
-/** 12-EDO reduced to C E G (degrees 1, 5, 8): the others are removed from the end so the numbers stay put. */
-function triad() {
-  pickPresetNow('12-EDO');
-  openPairs();
-  for (const n of [12, 11, 10, 9, 7, 6, 4, 3, 2]) {
-    const h = screen
-      .getAllByTestId('matrix-row-head')
-      .find((x) => (x as HTMLElement).dataset.degree === String(n))!;
-    fireEvent.click(h);
-  }
-}
+const TRIAD = [0, 4, 7];
 function addPitch(text: string) {
   fireEvent.change(box('Pitch to add'), { target: { value: text } });
   fireEvent.keyDown(box('Pitch to add'), { key: 'Enter' });
@@ -67,9 +57,8 @@ afterEach(() => {
 
 describe('Pairs panel: Beats and Add pitch', () => {
   it('row 3: Beats view, Find 3/2 on the 5-limit major scale: exact cells read 0.00, 40/27 reads -10.90, the Locations rows total it', () => {
+    seedLabState({ preset: "Ptolemy's intense diatonic", panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    pickPresetNow("Ptolemy's intense diatonic");
-    openPairs();
     expect(cells()).toHaveLength(42);
     fireEvent.click(screen.getByRole('radio', { name: 'Beats' }));
     fireEvent.change(box('Interval to find'), { target: { value: '3/2' } });
@@ -89,8 +78,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
   });
 
   it('row 6 and 11: adding 3/2 to C E G draws a dashed row and column with +0.44 for G; abc shows a message and adds nothing', () => {
+    seedLabState({ preset: '12-EDO', sel: TRIAD, panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    triad();
     expect(cells()).toHaveLength(6);
     fireEvent.click(screen.getByRole('radio', { name: 'Beats' }));
     setTol('20');
@@ -125,9 +114,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
   });
 
   it('row 8: Find 15/8 on 12-EDO shows the beats undimmed; a Beat partial limit of 7 dims them and names the partials', () => {
+    seedLabState({ preset: '12-EDO', panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    pickPresetNow('12-EDO');
-    openPairs();
     fireEvent.click(screen.getByRole('radio', { name: 'Beats' }));
     fireEvent.change(box('Interval to find'), { target: { value: '15/8' } });
     setTol('15');
@@ -146,9 +134,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
   });
 
   it('the readout keeps its full wording and adds the beat in Beats view', () => {
+    seedLabState({ preset: "Ptolemy's intense diatonic", panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    pickPresetNow("Ptolemy's intense diatonic");
-    openPairs();
     expect(screen.getByTestId('matrix-status').textContent).toBe('Point at a cell');
     fireEvent.click(screen.getByRole('radio', { name: 'Beats' }));
     fireEvent.mouseEnter(cells().find((c) => c.dataset.from === '1' && c.dataset.to === '5')!);
@@ -158,8 +145,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
   });
 
   it('an added pitch tints its row and column headers and the chip like the cells when Color is Interval', () => {
+    seedLabState({ preset: '12-EDO', sel: TRIAD, panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    triad();
     fireEvent.click(screen.getByRole('radio', { name: 'Interval' }));
     addPitch('11/6');
     expect(screen.getByTestId('matrix-added-col-head')).toHaveAttribute('data-tile');
@@ -169,8 +156,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
   });
 
   it('added cells read like subset cells: ratios when both pitches are exact, cents when one is not (12-EDO C E G, 3/2 and 5/4 added)', () => {
+    seedLabState({ preset: '12-EDO', sel: TRIAD, panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    triad();
     addPitch('3/2');
     addPitch('5/4');
     const text = (c: HTMLElement) => (c.textContent ?? '').replace('↑', '');
@@ -198,9 +185,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
   });
 
   it('on a just subset an added 11/6 shows exact ratios with the wrap arrow where the upper pitch is read up the next repeat', () => {
+    seedLabState({ preset: "Ptolemy's intense diatonic", panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    pickPresetNow("Ptolemy's intense diatonic");
-    openPairs();
     addPitch('11/6');
     const subset: [number, number][] = [
       [1, 1],
@@ -240,9 +226,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
   });
 
   it('Interval color: a Tinted cell is a hard-edged band, a Solid cell a full fill, a dimmed one keeps its band', () => {
+    seedLabState({ preset: "Ptolemy's intense diatonic", panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    pickPresetNow("Ptolemy's intense diatonic");
-    openPairs();
     fireEvent.click(screen.getByRole('radio', { name: 'Interval' }));
     const prop = (c: HTMLElement, k: string) => c.style.getPropertyValue(k);
     expect(
@@ -311,9 +296,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
 
     // H-37: the default is Simple strong; this case checks the Complex strong (faint) direction
     writeDeveloperOptions({ intervalIntensity: 'faint' });
+    seedLabState({ preset: "Ptolemy's intense diatonic", panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    pickPresetNow("Ptolemy's intense diatonic");
-    openPairs();
     fireEvent.click(screen.getByRole('radio', { name: 'Interval' }));
     addPitch('11/6');
     addPitch('7/4');
@@ -355,9 +339,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
   it('the added dashed outline takes a visible hue color under Color: Interval, even with the outline option off; Color Off keeps the muted default', () => {
     window.localStorage.setItem(LAB_DEVELOPER_KEY, JSON.stringify({ tileOutline: false }));
     resetDeveloperOptionsCache();
+    seedLabState({ preset: "Ptolemy's intense diatonic", panel: 'pairs' });
     render(<HarmonicFieldLabPage />);
-    pickPresetNow("Ptolemy's intense diatonic");
-    openPairs();
     addPitch('7/4');
     expect(added().length).toBeGreaterThan(0);
     expect(added()[0].style.getPropertyValue('--mx-added-bd')).toBe('');
@@ -369,8 +352,8 @@ describe('Pairs panel: Beats and Add pitch', () => {
   }, 30_000);
 
   it('row 10: an added pitch is still there after a reload, and its x removes it', () => {
+    seedLabState({ preset: '12-EDO', sel: TRIAD, panel: 'pairs' });
     const first = render(<HarmonicFieldLabPage />);
-    triad();
     addPitch('3/2');
     expect(added()).toHaveLength(6);
     first.unmount();

@@ -8,13 +8,12 @@ import { fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { addSubsetNamed, pickPreset } from './testUtils';
+import { addSubsetNamed, seedLabState } from './testUtils';
 import { MODE_ROOT_TIP, TIPS } from './texts';
 
 // whole-page renders are slow in jsdom; under a full parallel run some take over the 5 s default
 vi.setConfig({ testTimeout: 30_000 });
 
-const KEY = 'hrifa.harmonic-field-lab.layout.v1';
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const ring = () => screen.getByRole('group', { name: /^Pitch circle/ });
 const noteDots = () => within(ring()).getAllByRole('button');
@@ -38,18 +37,16 @@ afterEach(() => {
 
 /** Everything pinned so every view is on screen: Keys, Chords and the three visualizers (lattice, iso, dissonance). */
 async function openAll() {
-  window.localStorage.setItem(
-    KEY,
-    JSON.stringify({
+  seedLabState({
+    preset: '12-EDO',
+    sel: MAJOR,
+    layout: {
       left: [['keys', 'chords']],
       right: [['viz1'], ['viz2'], ['viz3']],
       views: { viz2: 'iso' },
-    })
-  );
+    },
+  });
   render(<HarmonicFieldLabPage />);
-  await pickPreset('12-EDO');
-  fireEvent.click(screen.getByRole('button', { name: 'None' }));
-  MAJOR.forEach((i) => fireEvent.click(noteDots()[i]));
 }
 const nextMode = () => fireEvent.click(screen.getByRole('button', { name: 'Next mode' }));
 const rootsIn = (el: Element) => [...el.querySelectorAll('[data-testid="mode-root"]')];

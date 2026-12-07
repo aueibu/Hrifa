@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
 import { KEY_SETTINGS } from './state/persist';
-import { pickPreset } from './testUtils';
+import { seedLabState } from './testUtils';
 
 const SHELF_KEY = 'hrifa.harmonic-field-lab.chordshelf.v1';
 const COMPOSITES_KEY = 'hrifa.harmonic-field-lab.composites.v1';
@@ -51,8 +51,8 @@ afterEach(() => {
 
 describe('M8i grouped chord cards (12-EDO, all 12 notes)', () => {
   it('ON by default: x12 card, chevron shows 12 roots, the hold plays at the stepper root, settings persist', async () => {
+    seedLabState({ preset: '12-EDO' });
     const view = render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     // nothing is written on mount; the switch is on
     expect(stored()?.groupShapes).toBeUndefined();
     expect(toggle().checked).toBe(true);
@@ -108,7 +108,6 @@ describe('M8i grouped chord cards (12-EDO, all 12 notes)', () => {
     // reload: the expansion is remembered
     view.unmount();
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     expect(
       screen
         .getByRole('button', { name: /the 12 roots of major triad$/ })
@@ -134,15 +133,14 @@ describe('M8i grouped chord cards (12-EDO, all 12 notes)', () => {
   });
 
   it('OFF: every per-root card as before; remembered across a reload', async () => {
+    seedLabState({ preset: '12-EDO' });
     const view = render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     fireEvent.click(toggle());
     expect(stored()?.groupShapes).toBe(false);
     expect(screen.queryByRole('button', { name: GROUPED })).toBeNull();
     expect(screen.getAllByRole('button', { name: PER_ROOT })).toHaveLength(12);
     view.unmount();
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     expect(toggle().checked).toBe(false);
     // switch off: the bare count
     expect(document.querySelector('[data-fold="families"]')?.textContent).toMatch(
@@ -153,8 +151,8 @@ describe('M8i grouped chord cards (12-EDO, all 12 notes)', () => {
   });
 
   it('a grouped card acts for the stepper root: + stashes it, - sends it, click arms and picks, shift-click makes it the subset; a positional group follows the stepper too', async () => {
+    seedLabState({ preset: '12-EDO' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     // the melody key c is slot 2: the Sketch stepper moves to degree 3 (200 c)
     fireEvent.keyDown(window, { key: 'c', code: 'KeyC' });
     fireEvent.keyUp(window, { key: 'c', code: 'KeyC' });

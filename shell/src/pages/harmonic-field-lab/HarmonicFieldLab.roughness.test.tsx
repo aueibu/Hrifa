@@ -6,7 +6,7 @@ import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
 import { FADE_OUT_MS, LINGER_MS } from './components/RoughnessView';
 import { KEY_SETTINGS } from './state/persist';
-import { pickPreset, ungroupShapes } from './testUtils';
+import { seedLabState, ungroupShapes } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -74,8 +74,8 @@ describe('Live roughness view', () => {
   });
 
   it('two keys of the same degree an octave apart are two sounding pitches; each release drops one', async () => {
+    seedLabState({ preset: '12-EDO' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     const top = () => screen.getByTestId('live-top').textContent ?? '';
     key('z'); // degree 0, repeat 0
     key('h'); // slot 12: degree 0 again, one repeat (an octave) up
@@ -96,12 +96,11 @@ describe('Live roughness view', () => {
   });
 
   it('a field change while idle does not restart a running fade', async () => {
-    window.localStorage.setItem(
-      KEY_LAYOUT,
-      JSON.stringify({ left: [['keys']], right: [['viz4']] })
-    );
+    seedLabState({
+      preset: '12-EDO',
+      layout: { left: [['keys']], right: [['viz4']] },
+    });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 60)); // real time on purpose: lets the frame the preset change scheduled run
     });
@@ -145,12 +144,11 @@ describe('Live roughness view', () => {
   });
 
   it('e: an off-field (ghost) note counts in the total and the bars', async () => {
-    window.localStorage.setItem(
-      KEY_LAYOUT,
-      JSON.stringify({ left: [['keys', 'chords']], right: [['viz4']] })
-    );
+    seedLabState({
+      preset: '12-EDO',
+      layout: { left: [['keys', 'chords']], right: [['viz4']] },
+    });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     // let the frame the preset change scheduled run before the clock is faked
     await act(async () => {
       await new Promise((r) => setTimeout(r, 60)); // real time on purpose: lets the frame the preset change scheduled run before the clock is faked
@@ -175,12 +173,8 @@ describe('Live roughness view', () => {
   });
 
   it('h: a held mode-tile preview counts as sounding while held', async () => {
+    seedLabState({ panel: 'modes' });
     render(<HarmonicFieldLabPage />);
-    fireEvent.click(
-      within(screen.getByRole('navigation', { name: 'Analysis panels' })).getByRole('tab', {
-        name: /^Modes/,
-      })
-    );
     const tile = within(screen.getAllByTestId('mode-row')[1]).getAllByTestId('mode-tile')[4];
     fireEvent.mouseEnter(tile);
     fireEvent.keyDown(window, { key: '1' });
@@ -256,12 +250,11 @@ describe('Live roughness view', () => {
   });
 
   it('sources: sounding beats a hovered chord (tag hover), which beats the lingering last chord, which beats idle', async () => {
-    window.localStorage.setItem(
-      KEY_LAYOUT,
-      JSON.stringify({ left: [['keys', 'chords']], right: [['viz4']] })
-    );
+    seedLabState({
+      preset: '12-EDO',
+      layout: { left: [['keys', 'chords']], right: [['viz4']] },
+    });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     const source = () => screen.getByTestId('live-roughness').getAttribute('data-source');
     // hover: the major triad C E G scores as scoreRoughness of its notes, with no sound
     const chip = screen.getAllByRole('button', { name: /^major triad 4:5:6 on (1\/1|0\.0 c)/i })[0];
@@ -340,12 +333,11 @@ describe('Live roughness view', () => {
 
 describe('Live roughness: a hovered or pinned note is a one-note source', () => {
   it('note (hover) and pinned tags, faint field marks for every other field note, sounding beats both', async () => {
-    window.localStorage.setItem(
-      KEY_LAYOUT,
-      JSON.stringify({ left: [['keys']], right: [['viz3'], ['viz4']] })
-    );
+    seedLabState({
+      preset: '12-EDO',
+      layout: { left: [['keys']], right: [['viz3'], ['viz4']] },
+    });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     const source = () => screen.getByTestId('live-roughness').getAttribute('data-source');
     const marks = () => screen.queryAllByTestId('live-field-mark');
     const diss = within(screen.getByRole('group', { name: /^Dissonance curve/ }));
