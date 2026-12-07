@@ -14,6 +14,7 @@ import {
 import type { Lab } from '../state/context';
 import { LabProvider } from '../state/LabProvider';
 import { MAX_TEMPLATES, type Action } from '../state/labState';
+import { makeLabState } from '../testUtils';
 import { TIPS } from '../texts';
 import { ChordsPanel } from './ChordsPanel';
 import { useLab } from './ui';
@@ -44,6 +45,16 @@ const major5 = (): Action[] => [
 ];
 
 function mount(setup: Action[] = []) {
+  return render(
+    <LabProvider initial={setup.length ? makeLabState({ actions: setup }) : undefined}>
+      <ChordsPanel />
+      <Probe />
+    </LabProvider>
+  );
+}
+
+/** Mount without `initial` so `LabProvider` restores and persists via `localStorage`. */
+function mountFromStorage(setup: Action[] = []) {
   const view = render(
     <LabProvider>
       <ChordsPanel />
@@ -55,6 +66,7 @@ function mount(setup: Action[] = []) {
   }
   return view;
 }
+
 const closeLibrary = async (dialog: HTMLElement) => {
   fireEvent.keyDown(dialog, { key: 'Escape' });
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Chord library' })).toBeNull());
@@ -67,6 +79,14 @@ const search = (dialog: HTMLElement, text: string) =>
   fireEvent.change(within(dialog).getByRole('textbox', { name: 'Search chords' }), {
     target: { value: text },
   });
+const setNumFilter = (dialog: HTMLElement, name: string, v: string) => {
+  const spin = within(dialog).getByRole('spinbutton', { name });
+  fireEvent.pointerDown(spin, { button: 0, clientX: 0 });
+  fireEvent.pointerUp(spin, { button: 0, clientX: 0, ctrlKey: true });
+  const input = within(dialog).getByRole('textbox', { name });
+  fireEvent.change(input, { target: { value: v } });
+  fireEvent.blur(input);
+};
 /** The heading button of a shape, found by its root position text and name. */
 const head = (dialog: HTMLElement, start: string) =>
   within(dialog).getByRole('button', { name: new RegExp(`^${start.replace(/[()/]/g, '\\$&')}`) });
@@ -101,13 +121,18 @@ const matched = (dialog: HTMLElement) => {
 };
 
 describe('the button and the header', () => {
-  it('sits beside Edit templates and opens the dialog with the credit and the summary', async () => {
+  it('the credit sentence is in the glossary entry', () => {
+    expect(TIPS.chordLibrary.text).toContain(CHORD_LIBRARY_CREDIT);
+  });
+
+  it('opens once for header, dominant seventh, search/filters, and duplicate Add refusal', async () => {
     mount();
     const edit = screen.getByRole('button', { name: 'Edit templates' });
     const lib = screen.getByRole('button', { name: 'Chord library' });
     expect(edit.closest('[data-tipk]')?.parentElement).toBe(
       lib.closest('[data-tipk]')?.parentElement
     );
+
     const dialog = await openLibrary();
     expect(within(dialog).getByText(CHORD_LIBRARY_CREDIT)).toBeInTheDocument();
     expect(
@@ -127,17 +152,8 @@ describe('the button and the header', () => {
     expect(columns).toEqual(['Ratio', 'Chord', 'Actions', 'Notes', 'Odd', 'Prime']);
     expect(dialog.querySelectorAll('thead th[aria-sort] button')).toHaveLength(5);
     expect(within(dialog).getByRole('separator', { name: 'Resize the ring panel' })).toBeVisible();
-  });
 
-  it('the credit sentence is in the glossary entry', () => {
-    expect(TIPS.chordLibrary.text).toContain(CHORD_LIBRARY_CREDIT);
-  });
-});
-
-describe('shapes and rows', () => {
-  it('dominant seventh: the 4:5:6:7 heading says 4 entries; opening it lists the four rows in order', async () => {
-    mount();
-    const dialog = await openLibrary();
+    // dominant seventh: the 4:5:6:7 heading says 4 entries; opening it lists the four rows in order
     search(dialog, 'dominant seventh');
     const h = head(dialog, '4:5:6:7 Harmonic Dominant Seventh');
     expect(textOf(headRow(h))).toContain('· 4 entries');
@@ -154,11 +170,60 @@ describe('shapes and rows', () => {
     expect(textOf(rows[0])).toContain('Harmonic Dominant Seventh');
     expect(textOf(rows[1])).toContain('1st inversion');
     expect(textOf(rows[0])).toMatch(/4 notes · odd 7 · prime 7/);
-  });
+    fireEvent.click(h);
+    search(dialog, '');
 
-  it('a folding row has no note line under it, Add works on it (rows 13b, 13c, 13d), Check does not', async () => {
+    // odd limit up to 9 with exactly 4 notes keeps the 18 entries of the scenario
+    setNumFilter(dialog, 'Cardinality min', '4');
+    setNumFilter(dialog, 'Cardinality max', '4');
+    setNumFilter(dialog, 'Odd limit up to', '9');
+    expect(matched(dialog)).toBe(18);
+    // a heading says how many of its entries match
+    expect(textOf(headRow(head(dialog, '4:5:6:7 Harmonic Dominant Seventh')))).toMatch(
+      /· 4 entries · \d entries? match/
+    );
+    setNumFilter(dialog, 'Cardinality min', '');
+    setNumFilter(dialog, 'Cardinality max', '');
+    setNumFilter(dialog, 'Odd limit up to', '');
+    expect(within(dialog).getByText(/^376 chords in 297 shapes/)).toBeInTheDocument();
+
+    // the Family select keeps the entries of one family
+    const select = within(dialog).getByRole('combobox', { name: 'Family' });
+    const options = within(select)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(options[0]).toBe('All (376)');
+    expect(options).toHaveLength(1 + 19);
+    expect(options.at(-1)).toMatch(/^Library \(/);
+    const hendrix = libraryEntries(1200).filter((e) => e.family === 'Hendrix chords');
+    expect(options).toContain(`Hendrix chords (${hendrix.length})`);
+    fireEvent.change(select, { target: { value: 'Hendrix chords' } });
+    expect(matched(dialog)).toBe(hendrix.length);
+    fireEvent.change(select, {
+      target: { value: (select.querySelector('option') as HTMLOptionElement).value },
+    });
+    expect(within(dialog).getByText(/^376 chords in 297 shapes/)).toBeInTheDocument();
+
+    // the search matches a ratio as well as a name
+    search(dialog, '10:12:15');
+    expect(head(dialog, '10:12:15 Minor Triad')).toBeInTheDocument();
+
+    // a duplicate is refused with the sentence in the error style, nothing is added
+    search(dialog, 'major triad');
+    const before = lab.state.templates;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add all 3 of 4:5:6' }));
+    const msg = within(dialog).getByText('Same notes as 4:5:6 already in your templates.');
+    expect(msg).toHaveAttribute('data-kind', 'err');
+    expect(lab.state.templates).toBe(before);
+  });
+});
+
+describe('Add and folding rows', () => {
+  it('folding row and single Add on 10:12:15 update templates and Edit templates notes', async () => {
     mount([without('10:12:15')]);
     const dialog = await openLibrary();
+
+    // a folding row has no note line under it, Add works on it (rows 13b, 13c, 13d), Check does not
     search(dialog, 'Triunisonus');
     // a shape with one entry has no heading: its row is listed at the base level
     expect(within(dialog).queryByRole('button', { name: /^1:2:3 Triunisonus/ })).toBeNull();
@@ -190,136 +255,8 @@ describe('shapes and rows', () => {
       )
     ).toHaveAttribute('data-kind', 'note');
     expect(within(rowsOf(dialog)[0]).getByText('in your templates')).toBeInTheDocument();
-    // Edit templates: the row of 1:2:3 has the quiet note, the 4:5:6 row does not
-    await closeLibrary(dialog);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit templates' }));
-    const editor = await screen.findByRole('dialog', { name: 'Chord templates' });
-    const rowOfRatios = (text: string) =>
-      within(editor).getByDisplayValue(text).closest('[class*="editorRow"]') as HTMLElement;
-    expect(rowOfRatios('1:2:3').nextElementSibling).toHaveTextContent(FOLD_EDIT_NOTE);
-    expect(rowOfRatios('4:5:6').nextElementSibling?.textContent ?? '').not.toContain(
-      FOLD_EDIT_NOTE
-    );
-  });
-});
 
-describe('Expand all and Collapse all', () => {
-  it('opens every listed shape, then closes them all; both are kept by the lab', async () => {
-    mount(major5());
-    const dialog = await openLibrary();
-    search(dialog, 'minor triad');
-    const listed = within(dialog).getAllByRole('button', { expanded: false });
-    const shapes = listed.filter((b) => b.getAttribute('aria-expanded') === 'false').length;
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Expand all shapes' }));
-    expect(lab.state.ui.libOpen).toHaveLength(shapes);
-    expect(within(dialog).queryAllByRole('button', { expanded: false })).toHaveLength(0);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Collapse all shapes' }));
-    expect(lab.state.ui.libOpen).toHaveLength(0);
-    expect(within(dialog).queryAllByRole('button', { expanded: true })).toHaveLength(0);
-  });
-});
-
-describe('state kept by the lab (rows 16 to 20)', () => {
-  it('keeps the search, filters, checks and open shapes when the dialog is closed and reopened', async () => {
-    mount(major5());
-    let dialog = await openLibrary();
-    search(dialog, 'minor triad');
-    const cardMinSpin = within(dialog).getByRole('spinbutton', { name: 'Cardinality min' });
-    fireEvent.pointerDown(cardMinSpin, { button: 0, clientX: 0 });
-    fireEvent.pointerUp(cardMinSpin, { button: 0, clientX: 0, ctrlKey: true });
-    const cardMinInput = within(dialog).getByRole('textbox', { name: 'Cardinality min' });
-    fireEvent.change(cardMinInput, { target: { value: '3' } });
-    fireEvent.blur(cardMinInput);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Check all 3 of 10:12:15' }));
-    expect(within(dialog).getByRole('button', { name: 'Clear checks (3)' })).toBeInTheDocument();
-    await closeLibrary(dialog);
-    expect(lab.state.ui.libFilters).toMatchObject({ search: 'minor triad', notesMin: 3 });
-    expect(lab.state.ui.libChecked).toHaveLength(3);
-    expect(lab.state.ui.libOpen).toHaveLength(1);
-    dialog = await openLibrary();
-    expect(within(dialog).getByRole('textbox', { name: 'Search chords' })).toHaveValue(
-      'minor triad'
-    );
-    expect(within(dialog).getByRole('spinbutton', { name: 'Cardinality min' })).toHaveValue(3);
-    expect(head(dialog, '10:12:15 Minor Triad')).toHaveAttribute('aria-expanded', 'true');
-    // the results are recomputed from the subset as it is now
-    expect(within(dialog).getAllByTestId('check-line')[0]).toHaveTextContent('2 found');
-    send({ type: 'sel/toggle', i: 2 });
-    expect(within(dialog).getAllByTestId('check-line')[0]).not.toHaveTextContent('2 found');
-  });
-
-  it('is still there after a reload (stored), the dialog itself closed (row 18)', async () => {
-    const first = mount(major5());
-    const dialog = await openLibrary();
-    search(dialog, 'minor triad');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Check all 3 of 10:12:15' }));
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Checked only' }));
-    first.unmount();
-    mount();
-    expect(screen.queryByRole('dialog', { name: 'Chord library' })).toBeNull();
-    expect(lab.state.ui.libFilters).toMatchObject({ search: 'minor triad', checkedOnly: true });
-    expect(lab.state.ui.libChecked).toHaveLength(3);
-    const again = await openLibrary();
-    expect(within(again).getByRole('switch', { name: 'Checked only' })).toBeChecked();
-  });
-
-  it('drops a stored key the library no longer has, silently (row 20)', async () => {
-    mount(major5());
-    send({ type: 'lib/check', keys: ['no-such-key'] });
-    const dialog = await openLibrary();
-    expect(within(dialog).queryByRole('button', { name: /^Clear checks/ })).toBeNull();
-    expect(within(dialog).queryAllByTestId('check-line')).toHaveLength(0);
-  });
-
-  it('Clear checks shows the count and is hidden at 0 (row 16)', async () => {
-    mount(major5());
-    const dialog = await openLibrary();
-    expect(within(dialog).queryByRole('button', { name: /^Clear checks/ })).toBeNull();
-    search(dialog, 'minor triad');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Check all 3 of 10:12:15' }));
-    const clear = within(dialog).getByRole('button', { name: 'Clear checks (3)' });
-    expect(clear).toHaveTextContent('Clear checks (3)');
-    fireEvent.click(clear);
-    expect(within(dialog).queryByRole('button', { name: /^Clear checks/ })).toBeNull();
-    expect(lab.state.ui.libChecked).toEqual([]);
-  });
-
-  it('Checked only lists the shapes of checked rows, each open with only those rows (row 19)', async () => {
-    mount(major5());
-    const dialog = await openLibrary();
-    search(dialog, 'minor triad');
-    fireEvent.click(head(dialog, '10:12:15 Minor Triad'));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Check 12:15:20' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Check 10:12:15' }));
-    search(dialog, 'major triad');
-    fireEvent.click(head(dialog, '4:5:6 Major Triad'));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Check 4:5:6' }));
-    search(dialog, '');
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Checked only' }));
-    expect(within(dialog).getByText('3 checked')).toBeInTheDocument();
-    // the Minor Triad shape has two checked rows, so it keeps a heading (open, nothing to fold); the Major Triad shape has one
-    // checked row, so it is listed at the base level with no heading
-    expect(dialog.querySelectorAll('button[aria-expanded]')).toHaveLength(1);
-    expect(dialog.querySelectorAll('button[aria-expanded="true"]')).toHaveLength(1);
-    expect(rowsOf(dialog).map(ratioOf).sort()).toEqual(['10:12:15', '12:15:20', '4:5:6']);
-    // the heading shows its first listed row and the count of checked rows
-    expect(textOf(headRow(head(dialog, '10:12:15')))).toContain('· 2 checked');
-    expect(within(dialog).queryByRole('button', { name: /^4:5:6/ })).toBeNull();
-    // it narrows what the other filters allow
-    search(dialog, 'minor triad');
-    expect(rowsOf(dialog)).toHaveLength(2);
-    expect(within(dialog).getByText('2 checked')).toBeInTheDocument();
-    // off again: the whole library, the header line back
-    fireEvent.click(within(dialog).getByRole('switch', { name: 'Checked only' }));
-    search(dialog, '');
-    expect(within(dialog).getByText(/^376 chords in 297 shapes/)).toBeInTheDocument();
-  });
-});
-
-describe('Add', () => {
-  it('Add on 10:12:15 adds Minor Triad in the family Minor; the row then says it is in your templates', async () => {
-    mount([without('10:12:15')]);
-    const dialog = await openLibrary();
+    // Add on 10:12:15 adds Minor Triad in the family Minor; the row then says it is in your templates
     search(dialog, 'minor triad');
     fireEvent.click(head(dialog, '10:12:15 Minor Triad'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add 10:12:15' }));
@@ -330,12 +267,18 @@ describe('Add', () => {
     });
     expect(within(dialog).getByText('Added 1 template.')).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'Add 10:12:15' })).toBeNull();
-    const row = rowsOf(dialog)[0];
-    expect(within(row).getByText('in your templates')).toBeInTheDocument();
-    // it is an ordinary template in the Edit templates list
-    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(within(rowsOf(dialog)[0]).getByText('in your templates')).toBeInTheDocument();
+
+    // Edit templates: 1:2:3 has the quiet note, 4:5:6 does not, and Minor Triad / Minor appear as an ordinary template
+    await closeLibrary(dialog);
     fireEvent.click(screen.getByRole('button', { name: 'Edit templates' }));
     const editor = await screen.findByRole('dialog', { name: 'Chord templates' });
+    const rowOfRatios = (text: string) =>
+      within(editor).getByDisplayValue(text).closest('[class*="editorRow"]') as HTMLElement;
+    expect(rowOfRatios('1:2:3').nextElementSibling).toHaveTextContent(FOLD_EDIT_NOTE);
+    expect(rowOfRatios('4:5:6').nextElementSibling?.textContent ?? '').not.toContain(
+      FOLD_EDIT_NOTE
+    );
     expect(within(editor).getByDisplayValue('Minor Triad')).toBeInTheDocument();
     expect(within(editor).getAllByDisplayValue('Minor').length).toBeGreaterThan(0);
   });
@@ -356,17 +299,6 @@ describe('Add', () => {
     expect(within(dialog).queryByRole('button', { name: 'Add all 3 of 10:12:15' })).toBeNull();
   });
 
-  it('a duplicate is refused with the sentence in the error style, nothing is added', async () => {
-    mount();
-    const dialog = await openLibrary();
-    search(dialog, 'major triad');
-    const before = lab.state.templates;
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add all 3 of 4:5:6' }));
-    const msg = within(dialog).getByText('Same notes as 4:5:6 already in your templates.');
-    expect(msg).toHaveAttribute('data-kind', 'err');
-    expect(lab.state.templates).toBe(before);
-  });
-
   it('with one free place, Add all 3 is refused as a whole', async () => {
     const fill = Array.from({ length: MAX_TEMPLATES - 1 }, (_, i) => ({
       text: `${1000 + i}:${1001 + i}`,
@@ -381,39 +313,28 @@ describe('Add', () => {
   });
 });
 
-describe('Check', () => {
-  it('Minor Triad on the 5-limit major scale: 2 found at tolerance 0, 3 found with the worst error at 25 c; templates untouched', async () => {
-    mount(major5());
+describe('major5 checks, expand/collapse, and Checked only', () => {
+  it('handles stale keys, Expand/Collapse all, Clear checks, Checked only, and Check states on one mount', async () => {
+    mount([...major5(), { type: 'lib/check', keys: ['no-such-key'] }]);
     const dialog = await openLibrary();
-    search(dialog, 'minor triad');
-    fireEvent.click(head(dialog, '10:12:15 Minor Triad'));
-    const before = lab.state.templates;
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Check 10:12:15' }));
-    expect(within(dialog).getByTestId('check-line')).toHaveTextContent(/^2 found: on 5\/4, 5\/3$/);
-    send({ type: 'ui', patch: { tol: 25 } });
-    expect(within(dialog).getByTestId('check-line')).toHaveTextContent(
-      /^3 found: on 9\/8, 5\/4, 5\/3 \(worst 21\.5 c\)$/
-    );
-    expect(lab.state.templates).toBe(before);
-    // the subset changes too: without 5/4 the Minor Triad has nothing left on 5/4 or 5/3
-    send({ type: 'ui', patch: { tol: 0 } }, { type: 'sel/toggle', i: 2 });
-    expect(within(dialog).getByTestId('check-line')).toHaveTextContent('none found');
-  });
 
-  it('Check on a shape heading checks every entry and opens the shape', async () => {
-    mount(major5());
-    const dialog = await openLibrary();
-    search(dialog, 'minor triad');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Check all 3 of 10:12:15' }));
-    expect(head(dialog, '10:12:15 Minor Triad')).toHaveAttribute('aria-expanded', 'true');
-    expect(within(dialog).getAllByTestId('check-line')).toHaveLength(3);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear checks (3)' }));
+    // drops a stored key the library no longer has, silently (row 20)
+    expect(within(dialog).queryByRole('button', { name: /^Clear checks/ })).toBeNull();
     expect(within(dialog).queryAllByTestId('check-line')).toHaveLength(0);
-  });
 
-  it('Check is disabled for a subset of 1 note and above 128 notes, with the usual hint', async () => {
-    mount([...major5(), { type: 'sel/none' }, { type: 'sel/toggle', i: 0 }]);
-    const dialog = await openLibrary();
+    // Expand all and Collapse all: opens every listed shape, then closes them all; both are kept by the lab
+    search(dialog, 'minor triad');
+    const listed = within(dialog).getAllByRole('button', { expanded: false });
+    const shapes = listed.filter((b) => b.getAttribute('aria-expanded') === 'false').length;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Expand all shapes' }));
+    expect(lab.state.ui.libOpen).toHaveLength(shapes);
+    expect(within(dialog).queryAllByRole('button', { expanded: false })).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Collapse all shapes' }));
+    expect(lab.state.ui.libOpen).toHaveLength(0);
+    expect(within(dialog).queryAllByRole('button', { expanded: true })).toHaveLength(0);
+
+    // Check is disabled for a subset of 1 note and above 128 notes, with the usual hint
+    send({ type: 'sel/none' }, { type: 'sel/toggle', i: 0 });
     search(dialog, 'Triad');
     const hint = 'Chords are found for a subset of 2 to 128 notes. Select a few more notes.';
     expect(within(dialog).getByText(hint)).toBeInTheDocument();
@@ -440,51 +361,112 @@ describe('Check', () => {
     expect(within(dialog).queryByText(hint)).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Check 10:12:15' }));
     expect(within(dialog).getByTestId('check-line')).toHaveTextContent('2 found');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear checks (1)' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Collapse all shapes' }));
+
+    // Clear checks shows the count and is hidden at 0 (row 16)
+    search(dialog, 'minor triad');
+    expect(within(dialog).queryByRole('button', { name: /^Clear checks/ })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check all 3 of 10:12:15' }));
+    const clear = within(dialog).getByRole('button', { name: 'Clear checks (3)' });
+    expect(clear).toHaveTextContent('Clear checks (3)');
+    fireEvent.click(clear);
+    expect(within(dialog).queryByRole('button', { name: /^Clear checks/ })).toBeNull();
+    expect(lab.state.ui.libChecked).toEqual([]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Collapse all shapes' }));
+
+    // Checked only lists the shapes of checked rows, each open with only those rows (row 19)
+    fireEvent.click(head(dialog, '10:12:15 Minor Triad'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check 12:15:20' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check 10:12:15' }));
+    search(dialog, 'major triad');
+    fireEvent.click(head(dialog, '4:5:6 Major Triad'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check 4:5:6' }));
+    search(dialog, '');
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Checked only' }));
+    expect(within(dialog).getByText('3 checked')).toBeInTheDocument();
+    // the Minor Triad shape has two checked rows, so it keeps a heading (open, nothing to fold); the Major Triad shape has one
+    // checked row, so it is listed at the base level with no heading
+    expect(dialog.querySelectorAll('button[aria-expanded]')).toHaveLength(1);
+    expect(dialog.querySelectorAll('button[aria-expanded="true"]')).toHaveLength(1);
+    expect(rowsOf(dialog).map(ratioOf).sort()).toEqual(['10:12:15', '12:15:20', '4:5:6']);
+    // the heading shows its first listed row and the count of checked rows
+    expect(textOf(headRow(head(dialog, '10:12:15')))).toContain('· 2 checked');
+    expect(within(dialog).queryByRole('button', { name: /^4:5:6/ })).toBeNull();
+    // it narrows what the other filters allow
+    search(dialog, 'minor triad');
+    expect(rowsOf(dialog)).toHaveLength(2);
+    expect(within(dialog).getByText('2 checked')).toBeInTheDocument();
+    // off again: the whole library, the header line back
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Checked only' }));
+    search(dialog, '');
+    expect(within(dialog).getByText(/^376 chords in 297 shapes/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear checks (3)' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Collapse all shapes' }));
+
+    // Minor Triad on the 5-limit major scale: 2 found at tolerance 0, 3 found with the worst error at 25 c; templates untouched
+    search(dialog, 'minor triad');
+    fireEvent.click(head(dialog, '10:12:15 Minor Triad'));
+    const before = lab.state.templates;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check 10:12:15' }));
+    expect(within(dialog).getByTestId('check-line')).toHaveTextContent(/^2 found: on 5\/4, 5\/3$/);
+    send({ type: 'ui', patch: { tol: 25 } });
+    expect(within(dialog).getByTestId('check-line')).toHaveTextContent(
+      /^3 found: on 9\/8, 5\/4, 5\/3 \(worst 21\.5 c\)$/
+    );
+    expect(lab.state.templates).toBe(before);
+    // the subset changes too: without 5/4 the Minor Triad has nothing left on 5/4 or 5/3
+    send({ type: 'ui', patch: { tol: 0 } }, { type: 'sel/toggle', i: 2 });
+    expect(within(dialog).getByTestId('check-line')).toHaveTextContent('none found');
+    send({ type: 'sel/toggle', i: 2 });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear checks (1)' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Collapse all shapes' }));
+
+    // Check on a shape heading checks every entry and opens the shape
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check all 3 of 10:12:15' }));
+    expect(head(dialog, '10:12:15 Minor Triad')).toHaveAttribute('aria-expanded', 'true');
+    expect(within(dialog).getAllByTestId('check-line')).toHaveLength(3);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Clear checks (3)' }));
+    expect(within(dialog).queryAllByTestId('check-line')).toHaveLength(0);
   });
 });
 
-describe('search and filters', () => {
-  it('odd limit up to 9 with exactly 4 notes keeps the 18 entries of the scenario', async () => {
-    mount();
-    const dialog = await openLibrary();
-    const num = (name: string, v: string) => {
-      const spin = within(dialog).getByRole('spinbutton', { name });
-      fireEvent.pointerDown(spin, { button: 0, clientX: 0 });
-      fireEvent.pointerUp(spin, { button: 0, clientX: 0, ctrlKey: true });
-      const input = within(dialog).getByRole('textbox', { name });
-      fireEvent.change(input, { target: { value: v } });
-      fireEvent.blur(input);
-    };
-    num('Cardinality min', '4');
-    num('Cardinality max', '4');
-    num('Odd limit up to', '9');
-    expect(matched(dialog)).toBe(18);
-    // a heading says how many of its entries match
-    expect(textOf(headRow(head(dialog, '4:5:6:7 Harmonic Dominant Seventh')))).toMatch(
-      /· 4 entries · \d entries? match/
+describe('state kept by the lab (rows 16 to 20)', () => {
+  it('keeps the search, filters, checks and open shapes when the dialog is closed and reopened', async () => {
+    mount(major5());
+    let dialog = await openLibrary();
+    search(dialog, 'minor triad');
+    setNumFilter(dialog, 'Cardinality min', '3');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check all 3 of 10:12:15' }));
+    expect(within(dialog).getByRole('button', { name: 'Clear checks (3)' })).toBeInTheDocument();
+    await closeLibrary(dialog);
+    expect(lab.state.ui.libFilters).toMatchObject({ search: 'minor triad', notesMin: 3 });
+    expect(lab.state.ui.libChecked).toHaveLength(3);
+    expect(lab.state.ui.libOpen).toHaveLength(1);
+    dialog = await openLibrary();
+    expect(within(dialog).getByRole('textbox', { name: 'Search chords' })).toHaveValue(
+      'minor triad'
     );
+    expect(within(dialog).getByRole('spinbutton', { name: 'Cardinality min' })).toHaveValue(3);
+    expect(head(dialog, '10:12:15 Minor Triad')).toHaveAttribute('aria-expanded', 'true');
+    // the results are recomputed from the subset as it is now
+    expect(within(dialog).getAllByTestId('check-line')[0]).toHaveTextContent('2 found');
+    send({ type: 'sel/toggle', i: 2 });
+    expect(within(dialog).getAllByTestId('check-line')[0]).not.toHaveTextContent('2 found');
   });
 
-  it('the Family select keeps the entries of one family', async () => {
-    mount();
+  it('is still there after a reload (stored), the dialog itself closed (row 18)', async () => {
+    const first = mountFromStorage(major5());
     const dialog = await openLibrary();
-    const select = within(dialog).getByRole('combobox', { name: 'Family' });
-    const options = within(select)
-      .getAllByRole('option')
-      .map((o) => o.textContent);
-    expect(options[0]).toBe('All (376)');
-    expect(options).toHaveLength(1 + 19);
-    expect(options.at(-1)).toMatch(/^Library \(/);
-    const hendrix = libraryEntries(1200).filter((e) => e.family === 'Hendrix chords');
-    expect(options).toContain(`Hendrix chords (${hendrix.length})`);
-    fireEvent.change(select, { target: { value: 'Hendrix chords' } });
-    expect(matched(dialog)).toBe(hendrix.length);
-  });
-
-  it('the search matches a ratio as well as a name', async () => {
-    mount();
-    const dialog = await openLibrary();
-    search(dialog, '10:12:15');
-    expect(head(dialog, '10:12:15 Minor Triad')).toBeInTheDocument();
+    search(dialog, 'minor triad');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Check all 3 of 10:12:15' }));
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Checked only' }));
+    first.unmount();
+    mountFromStorage();
+    expect(screen.queryByRole('dialog', { name: 'Chord library' })).toBeNull();
+    expect(lab.state.ui.libFilters).toMatchObject({ search: 'minor triad', checkedOnly: true });
+    expect(lab.state.ui.libChecked).toHaveLength(3);
+    const again = await openLibrary();
+    expect(within(again).getByRole('switch', { name: 'Checked only' })).toBeChecked();
   });
 });
