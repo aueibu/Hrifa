@@ -18,10 +18,3 @@ Adding or removing your own row needs no lock on this file; any session may `git
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
 | src/theme/ | theme-dark-ramp | 2026-12-06 | Update dark neutral ramp for AAA muted text contrast on --panel |
-| src/pages/harmonic-field-lab/testUtils.tsx | test-speed | 2026-12-06 | M2a: add seedLabState and makeLabState helpers |
-| src/pages/harmonic-field-lab/HarmonicFieldLab.moderoot.test.tsx | test-speed | 2026-12-06 | M2a: seed state directly instead of click-choreography setup |
-| src/pages/harmonic-field-lab/HarmonicFieldLab.beats.test.tsx | test-speed | 2026-12-06 | M2a: seed preset/subset/panel directly instead of click-choreography setup |
-| src/pages/harmonic-field-lab/HarmonicFieldLab.keys.test.tsx | test-speed | 2026-12-06 | M2a: seed 12-EDO C major + Keys panel directly |
-| src/pages/harmonic-field-lab/HarmonicFieldLab.composites2.test.tsx | test-speed | 2026-12-06 | M2a: seed initial preset instead of pickPreset clicks |
-| src/pages/harmonic-field-lab/HarmonicFieldLab.m8i.test.tsx | test-speed | 2026-12-06 | M2a: seed 12-EDO tab directly without touching KEY_SETTINGS |
-| src/pages/harmonic-field-lab/HarmonicFieldLab.roughness.test.tsx | test-speed | 2026-12-06 | M2a: seed 12-EDO preset directly instead of pickPreset clicks |
