@@ -1,14 +1,19 @@
 import { render, screen, userEvent } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_UI_FONT } from '../../../theme/uiFonts';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { DEVELOPER_OPTIONS_KEY, readDeveloperOptions } from '../developerOptions';
 import { historyChangeCount, resetHistory } from '../history';
 import { DeveloperMenu } from './DeveloperMenu';
 
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
+function renderMenu() {
+  render(
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <DeveloperMenu />
+    </AudioEngineProvider>
+  );
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -18,7 +23,7 @@ beforeEach(() => {
 describe('DeveloperMenu', () => {
   it('renders the switch on by default and toggles it, persisting outside history', async () => {
     const user = userEvent.setup();
-    render(<DeveloperMenu />);
+    renderMenu();
     await user.click(screen.getByRole('button', { name: 'Developer' }));
     const toggle = await screen.findByRole('switch', { name: /Open transport and sounds too/ });
     expect(toggle).toBeChecked();
@@ -40,7 +45,7 @@ describe('DeveloperMenu', () => {
 
   it('switches the chord anchor label between on the note and beside it', async () => {
     const user = userEvent.setup();
-    render(<DeveloperMenu />);
+    renderMenu();
     await user.click(screen.getByRole('button', { name: 'Developer' }));
     expect(readDeveloperOptions().chordAnchorLabel).toBe('on-note');
     await user.click(await screen.findByLabelText('Beside it'));
@@ -51,7 +56,7 @@ describe('DeveloperMenu', () => {
 
   it('switches the chord preview gate between click and Ctrl+click', async () => {
     const user = userEvent.setup();
-    render(<DeveloperMenu />);
+    renderMenu();
     await user.click(screen.getByRole('button', { name: 'Developer' }));
     expect(readDeveloperOptions().chordPreviewGate).toBe('click');
     await user.click(await screen.findByLabelText('Ctrl+click'));

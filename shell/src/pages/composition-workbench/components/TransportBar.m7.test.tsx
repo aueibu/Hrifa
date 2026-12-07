@@ -1,34 +1,31 @@
 import { act } from 'react';
 import { fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { transportStore } from '../audio/transportStore';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { resetHistory } from '../history';
 import { writePositionFormat } from '../positionFormatPreference';
-import { mockEngineState } from './sceneEngineMock';
 import { TransportBar } from './TransportBar';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
   transportStore.reset();
   writePositionFormat('subdivision');
 });
 
 function renderBar() {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <TransportBar selectedInstanceId={null} />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <TransportBar selectedInstanceId={null} />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
 }
 

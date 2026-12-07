@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   centsPitch,
   edoPitch,
@@ -7,6 +7,8 @@ import {
   pitchEquals,
   type Pitch,
 } from '../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider, useCompositionSettings } from '../compositionSettings';
 import { DeskProvider, useDesk } from '../desk';
 import { resetHistory } from '../history';
@@ -15,10 +17,6 @@ import type { DataItem } from '../model';
 import { musicalDuration, musicalPosition, rational } from '../musicalTime';
 import { LAB_TABS_STORAGE_KEY } from '../tuningRows';
 import { NotesEditor } from './NotesEditor';
-
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: async () => undefined, subscribe: () => () => undefined }),
-}));
 
 let desk: ReturnType<typeof useDesk>;
 let setEdo!: (edo: number) => void;
@@ -75,11 +73,13 @@ function seedLabStorage(selCents: number[] = [0, 386.313714, 701.955001]) {
 
 async function open(initialItems: DataItem<NoteEventValue>[] = []) {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Harness />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Harness />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(desk.loading).toBe(false));
   act(() => {

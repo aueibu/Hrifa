@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ScrubNumber } from '../../../ui';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { transportStore } from '../audio/transportStore';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
@@ -18,13 +20,8 @@ import {
 } from '../scene/sceneTestHelpers';
 import { ArrangerPanel } from './ArrangerPanel';
 import { PositionScrub } from './PositionScrub';
-import { mockEngineState } from './sceneEngineMock';
+import { mockEngine, mockEngineState } from './sceneEngineMock';
 import { TransportBar } from './TransportBar';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 // Space ALWAYS plays and stops (human 2026-12-01); only a field in text entry keeps it.
 async function renderTransportWithControls() {
@@ -40,24 +37,30 @@ async function renderTransportWithControls() {
     ),
   ]);
   writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
+  const engine = Object.defineProperties(
+    silentAudioEngine(),
+    Object.getOwnPropertyDescriptors(mockEngine)
+  );
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <TransportBar selectedInstanceId={null} />
-        <ScrubNumber aria-label="Send level" value={0.5} onChange={() => undefined} />
-        <PositionScrub
-          aria-label="Start"
-          value={rational(0, 1)}
-          meter="4/4"
-          kind="position"
-          onCommit={() => null}
-        />
-        <div role="treeitem" aria-selected="true" tabIndex={0} aria-label="Outliner node row" />
-        <div role="row" tabIndex={0} aria-label="Data block row" />
-        <ScenePlaybackHost />
-        <ArrangerPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={engine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <TransportBar selectedInstanceId={null} />
+          <ScrubNumber aria-label="Send level" value={0.5} onChange={() => undefined} />
+          <PositionScrub
+            aria-label="Start"
+            value={rational(0, 1)}
+            meter="4/4"
+            kind="position"
+            onCommit={() => null}
+          />
+          <div role="treeitem" aria-selected="true" tabIndex={0} aria-label="Outliner node row" />
+          <div role="row" tabIndex={0} aria-label="Data block row" />
+          <ScenePlaybackHost />
+          <ArrangerPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByRole('button', { name: 'Block Lead' }, { timeout: 5000 });
 }

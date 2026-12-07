@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider, useDesk } from '../desk';
 import { seedDesk, storedAllBlocks } from '../deskTestUtils';
@@ -16,11 +18,12 @@ import {
 } from '../scene/sceneTestHelpers';
 import { objectDataOf } from '../scene/sceneTypes';
 import { ArrangerPanel } from './ArrangerPanel';
+import { mockEngine } from './sceneEngineMock';
 
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
+const testEngine = Object.defineProperties(
+  silentAudioEngine(),
+  Object.getOwnPropertyDescriptors(mockEngine)
+);
 
 let desk: ReturnType<typeof useDesk>;
 function Probe() {
@@ -48,12 +51,14 @@ async function renderArranger() {
   ]);
   writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Probe />
-        <ArrangerPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Probe />
+          <ArrangerPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByRole('button', { name: 'Block Clip' }, { timeout: 5000 });
 }

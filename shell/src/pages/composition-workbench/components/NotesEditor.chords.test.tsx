@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pitchFromMidicents, pitchToMidicents, type Pitch } from '../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
+import type { AudioEngine } from '../audio/types';
 import { chordsOnRoot, chordsWithCommonTone } from '../chordInput/chords';
 import { ChordSessionProvider } from '../chordInput/ChordSessionProvider';
 import { ChordPanelStandIn } from '../chordInput/chordTestUtils';
@@ -14,13 +17,17 @@ import { packet, type DataItem } from '../model';
 import { musicalDuration, musicalPosition, rational } from '../musicalTime';
 import { NotesEditor } from './NotesEditor';
 
-// The audition path: a stand-in audio engine that makes no sound and records what was played.
-const engine = vi.hoisted(() => ({
-  play: vi.fn(async () => ({ active: true, stop: () => undefined, setBusGain: () => undefined })),
-}));
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: engine.play, subscribe: () => () => undefined }),
-}));
+const engine = {
+  play: vi.fn(async () => ({
+    id: 'silent',
+    sourceId: 'silent',
+    active: true,
+    stop: () => undefined,
+    setBusGain: () => undefined,
+  })),
+};
+const testEngine = silentAudioEngine({ play: engine.play });
+delete (testEngine as Partial<AudioEngine>).noteOn;
 
 let desk: ReturnType<typeof useDesk>;
 let settingsApi: ReturnType<typeof useCompositionSettings>;
@@ -86,11 +93,13 @@ function seededDataBlock(): PacketBlock {
 
 async function open(options: { seed?: PacketBlock } = {}) {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Harness />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Harness />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(desk.loading).toBe(false));
   act(() => {

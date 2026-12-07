@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import type { MixerStripItem } from '../scene/mixerModel';
 import { trackBlock } from '../scene/sceneTestHelpers';
@@ -8,8 +10,6 @@ import { ChannelStripInspector } from './ChannelStripInspector';
 import { clearGainPreview, setGainPreview } from './gainPreviewStore';
 import { createMeterChannelState } from './meterBallistics';
 import { MixerTrackStrip, type MixerStripApi } from './MixerStrips';
-
-vi.mock('../audio/AudioEngineProvider', () => ({ useAudioEngine: () => ({}) }));
 
 const strip: MixerStripItem = {
   id: 't1',
@@ -61,15 +61,17 @@ const api: MixerStripApi = {
 
 function renderStrip() {
   render(
-    <MixerTrackStrip
-      strip={strip}
-      sendBuses={[]}
-      soloInFront={false}
-      api={api}
-      sceneId="s1"
-      writable
-      selected={false}
-    />
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <MixerTrackStrip
+        strip={strip}
+        sendBuses={[]}
+        soloInFront={false}
+        api={api}
+        sceneId="s1"
+        writable
+        selected={false}
+      />
+    </AudioEngineProvider>
   );
   const fader = () => screen.getByRole('slider', { name: 'VU meter gain Lead' });
   const readout = () => document.querySelector('[data-role="db-readout"]')?.textContent;
@@ -103,13 +105,15 @@ describe('Properties unmount mid-drag', () => {
   it('clears the preview so the mixer returns to the committed gain', () => {
     const blocks: readonly StoredDataBlock[] = [trackBlock('t1', false, 'Lead')];
     const inspector = render(
-      <ChannelStripInspector
-        busId="t1"
-        sceneId="s1"
-        track={trackDataOf(blocks[0])!}
-        disabled={false}
-        apply={vi.fn()}
-      />
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <ChannelStripInspector
+          busId="t1"
+          sceneId="s1"
+          track={trackDataOf(blocks[0])!}
+          disabled={false}
+          apply={vi.fn()}
+        />
+      </AudioEngineProvider>
     );
     const scrub = screen.getByLabelText('Channel Gain dB');
     fireEvent.pointerDown(scrub, { button: 0, clientX: 100, clientY: 50, pointerId: 1 });

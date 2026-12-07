@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { act, render, screen, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { usePlaybackRuntimeFor } from '../audio/playbackRuntime';
 import { transportStore } from '../audio/transportStore';
 import { ArrangerPanel } from '../components/ArrangerPanel';
@@ -23,10 +25,10 @@ import {
   trackBlock,
 } from './sceneTestHelpers';
 
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine: engine } = await import('../components/sceneEngineMock');
-  return { useAudioEngine: () => engine };
-});
+const testEngine = Object.defineProperties(
+  silentAudioEngine(),
+  Object.getOwnPropertyDescriptors(mockEngine)
+);
 
 let actions: DeskActions | undefined;
 let loading = true;
@@ -74,24 +76,26 @@ async function setUp(arranger: 'none' | 'parked') {
   ]);
   writeSceneSession({ activeSceneId: 's1', selectedId: null });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
-          <SceneEvaluationProvider>
-            <Probe />
-            <ViewProbe />
-            <ScenePlaybackHost />
-            {arranger === 'parked' ? (
-              <div data-testid="arranger-host" data-panel-host="p" data-parked="true">
-                <ParkGate>
-                  <ArrangerPanel />
-                </ParkGate>
-              </div>
-            ) : null}
-          </SceneEvaluationProvider>
-        </DataBlockOpsProvider>
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
+            <SceneEvaluationProvider>
+              <Probe />
+              <ViewProbe />
+              <ScenePlaybackHost />
+              {arranger === 'parked' ? (
+                <div data-testid="arranger-host" data-panel-host="p" data-parked="true">
+                  <ParkGate>
+                    <ArrangerPanel />
+                  </ParkGate>
+                </div>
+              ) : null}
+            </SceneEvaluationProvider>
+          </DataBlockOpsProvider>
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(loading).toBe(false));
   await act(async () => {

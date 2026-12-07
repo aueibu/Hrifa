@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { ArrangerPanel } from './components/ArrangerPanel';
 import { MixerPanel } from './components/MixerPanel';
-import { mockEngineState } from './components/sceneEngineMock';
+import { mockEngine, mockEngineState } from './components/sceneEngineMock';
 import { PropertiesPanel } from './components/ScenePanels';
 import { CompositionSettingsProvider } from './compositionSettings';
 import type { StoredDataBlock } from './dataBlocks/registry';
@@ -13,10 +15,7 @@ import { writeSceneSession } from './scene/sceneSession';
 import { collectionBlock, sceneBlock, trackBlock } from './scene/sceneTestHelpers';
 import { trackDataOf } from './scene/sceneTypes';
 
-vi.mock('./audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./components/sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
+const testEngine = silentAudioEngine(mockEngine as Partial<ReturnType<typeof silentAudioEngine>>);
 
 let actions: DeskActions | undefined;
 function Grab() {
@@ -38,14 +37,16 @@ async function renderAll(blocks: StoredDataBlock[], selectedId: string | null) {
   await seedDesk(blocks);
   writeSceneSession({ activeSceneId: 's', selectedId });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Grab />
-        <ArrangerPanel />
-        <MixerPanel />
-        <PropertiesPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Grab />
+          <ArrangerPanel />
+          <MixerPanel />
+          <PropertiesPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByLabelText('Mixer', undefined, { timeout: 5000 });
 }

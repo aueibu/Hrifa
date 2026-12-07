@@ -1,5 +1,7 @@
 import { act, render, renderHook, screen, userEvent, waitFor } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { DeskView } from './components/DeskView';
 import { CompositionSettingsProvider } from './compositionSettings';
 import {
@@ -26,16 +28,6 @@ import { canUndo, redo, resetHistory, undo } from './history';
 import { packet, type DataItem, type DataPacket } from './model';
 import { musicalDuration, musicalPosition } from './musicalTime';
 import { compositionStateKeys } from './usePersistentState';
-
-vi.mock('./audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    playing: false,
-    play: async () => undefined,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
 
 function notes(count: number, shift = 0): DataItem[] {
   return Array.from({ length: count }, (_unused, index) => ({
@@ -179,11 +171,13 @@ describe('loading', () => {
     await storedDesk(seed.result.current);
     seed.unmount();
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <DeskView />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <DeskView />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     expect(screen.getByRole('status').textContent).toBe('Loading the desk…');
     expect(await screen.findByDisplayValue('shown')).toBeTruthy();
@@ -398,11 +392,13 @@ describe('save failures', () => {
   it('sets persistError, shows the warning, and clears it after a later successful write', async () => {
     const user = userEvent.setup();
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <Harness />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <Harness />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     // Wait for the desk to load (IndexedDB) before the first add; on a loaded gate a click before
     // the load was lost and the test stored 2 data-blocks instead of 3.

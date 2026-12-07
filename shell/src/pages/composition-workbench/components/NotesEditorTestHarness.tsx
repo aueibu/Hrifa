@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@test-utils';
 import { pitchFromMidicents } from '../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { type PacketBlock } from '../dataBlock';
 import {
@@ -86,11 +88,13 @@ export async function open(
 ) {
   const initialDataBlocks = seed && !options?.viaAdd ? [seed] : [];
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider initialDataBlocks={initialDataBlocks}>
-        <Harness onChordAnchor={options?.onChordAnchor} />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider initialDataBlocks={initialDataBlocks}>
+          <Harness onChordAnchor={options?.onChordAnchor} />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   if (!seed) {
     act(() => {

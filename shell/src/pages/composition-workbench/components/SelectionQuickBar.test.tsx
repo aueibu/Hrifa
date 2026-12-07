@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pitchFromMidicents } from '../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider, useCompositionSettingsActions } from '../compositionSettings';
 import type { PacketBlock } from '../dataBlock';
 import type { StoredDataBlock } from '../dataBlocks/registry';
@@ -19,10 +21,6 @@ import {
   trackBlock,
 } from '../scene/sceneTestHelpers';
 import { NotesEditor } from './NotesEditor';
-
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: async () => undefined, subscribe: () => () => undefined }),
-}));
 
 let desk: ReturnType<typeof useDesk>;
 let settingsActions: ReturnType<typeof useCompositionSettingsActions>;
@@ -82,11 +80,13 @@ function makeNotesBlock(id: string, items: DataItem<NoteEventValue>[]): PacketBl
 async function openNotes(blocks: readonly StoredDataBlock[]) {
   await seedDesk([...blocks]);
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Harness />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Harness />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(desk.loading).toBe(false));
   return screen.findByRole('group', { name: /Notes piano roll/ });

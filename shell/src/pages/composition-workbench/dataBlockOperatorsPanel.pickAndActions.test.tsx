@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, userEvent } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { PacketBlock } from './dataBlock';
 import {
   allIdsOf,
@@ -20,16 +20,6 @@ import { redo, resetHistory, undo } from './history';
 import { clearNoteClipboard } from './noteClipboard';
 import { readNoteEditor } from './noteEditorChannel';
 import { freezeNotesProperties } from './notesProperties';
-
-vi.mock('./audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    playing: false,
-    play: async () => undefined,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
 
 beforeEach(() => {
   localStorage.clear();

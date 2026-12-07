@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, userEvent, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { pitchFromMidicents } from '../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { CompositionInspector } from './components/CompositionInspector';
 import { DataBlockOperatorsPanel } from './components/DataBlockOperatorsPanel';
 import { NotesEditor } from './components/NotesEditor';
@@ -28,16 +30,6 @@ import type { NoteEventValue } from './melodicization';
 import { packet } from './model';
 import { clearNoteClipboard } from './noteClipboard';
 import { readNoteEditor } from './noteEditorChannel';
-
-vi.mock('./audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    playing: false,
-    play: async () => undefined,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
 
 beforeEach(() => {
   localStorage.clear();
@@ -84,11 +76,13 @@ describe('copy and paste across data-blocks', () => {
 
   async function openTwo() {
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider initialDataBlocks={[oldDataBlock(), second()]}>
-          <TwoDataBlocks />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider initialDataBlocks={[oldDataBlock(), second()]}>
+            <TwoDataBlocks />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     return screen.findByRole('group', { name: /Notes piano roll/ });
   }
@@ -362,11 +356,13 @@ describe('operators for non-notes data-block types', () => {
 
   function renderBlock(block: PacketBlock) {
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider initialDataBlocks={[block]}>
-          <InspectorOnlyHarness />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider initialDataBlocks={[block]}>
+            <InspectorOnlyHarness />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
   }
 

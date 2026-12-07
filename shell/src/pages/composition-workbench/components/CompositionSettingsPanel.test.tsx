@@ -1,13 +1,11 @@
 import { render, screen, userEvent, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider, useCompositionSettings } from '../compositionSettings';
 import { resetHistory } from '../history';
 import { readSceneSession } from '../scene/sceneSession';
 import { CompositionSettingsPanel } from './CompositionSettingsPanel';
-
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ stopAll: vi.fn(), play: vi.fn(), stop: vi.fn() }),
-}));
 
 function Probe() {
   const { settings } = useCompositionSettings();
@@ -18,10 +16,12 @@ function Probe() {
 
 function renderPanel() {
   render(
-    <CompositionSettingsProvider>
-      <CompositionSettingsPanel onClose={() => undefined} />
-      <Probe />
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <CompositionSettingsPanel onClose={() => undefined} />
+        <Probe />
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
 }
 

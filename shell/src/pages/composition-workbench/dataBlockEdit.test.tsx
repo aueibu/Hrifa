@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { act, render, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { pitchAddCents } from '../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { DataBlockSourceNode } from './components/DataBlockSourceNode';
 import type { PublishedCompositionOutput } from './compositionRouting';
 import {
@@ -27,15 +29,6 @@ import { interpretPitchList } from './pitch';
 import { createEvaluationStore, EvaluationStoreContext } from './runtime/evaluationStore';
 import { NodeEvaluationRunner } from './runtime/NodeEvaluationRunner';
 import { createOutputStore } from './runtime/outputStore';
-
-vi.mock('./audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    playing: false,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
 
 /**
  * A data-block source node as the page places it: its runner (which evaluates and publishes) and its
@@ -292,10 +285,12 @@ describe('commitDataBlockEditById', () => {
       return null;
     }
     render(
-      <DeskProvider>
-        <Probe />
-        <SourceWithRunner onPublish={onOutputsChange} />
-      </DeskProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <DeskProvider>
+          <Probe />
+          <SourceWithRunner onPublish={onOutputsChange} />
+        </DeskProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(desk?.loading).toBe(false));
     act(() => desk?.addDataBlock(noteDataBlock()));
@@ -623,14 +618,16 @@ describe('lineage operations on the desk', () => {
       return null;
     }
     render(
-      <DeskProvider>
-        <Probe />
-        <SourceWithRunner
-          onPublish={(id, outputs) => {
-            published[id] = outputs;
-          }}
-        />
-      </DeskProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <DeskProvider>
+          <Probe />
+          <SourceWithRunner
+            onPublish={(id, outputs) => {
+              published[id] = outputs;
+            }}
+          />
+        </DeskProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(desk?.loading).toBe(false));
     act(() => desk?.addDataBlock(noteDataBlock()));

@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
 import { pitchToMidicents } from '../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import type { MusicalPerformancePlan, PlaybackRequest } from '../audio/types';
 import { AUDITION_PREFERENCES_KEY } from '../auditionPreferences';
 import { CompositionSettingsProvider, useCompositionSettings } from '../compositionSettings';
@@ -16,21 +18,18 @@ import { DeskView } from './DeskView';
 // A stand-in engine: it records each request and hands back a session that can be stopped.
 const played: PlaybackRequest[] = [];
 const stopped = vi.fn();
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    play: async (request: PlaybackRequest) => {
-      played.push(request);
-      return {
-        id: `s${played.length}`,
-        sourceId: request.plan.sourceId,
-        active: true,
-        stop: stopped,
-        setBusGain: () => undefined,
-      };
-    },
-    subscribe: () => () => undefined,
-  }),
-}));
+const auditionEngine = silentAudioEngine({
+  play: async (request: PlaybackRequest) => {
+    played.push(request);
+    return {
+      id: `s${played.length}`,
+      sourceId: request.plan.sourceId,
+      active: true,
+      stop: stopped,
+      setBusGain: () => undefined,
+    };
+  },
+});
 
 function block(
   typeId: string,
@@ -117,11 +116,13 @@ async function renderCard(dataBlock: PacketBlock, pulse?: string) {
   played.length = 0;
   stopped.mockClear();
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Harness dataBlock={dataBlock} pulse={pulse} />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={auditionEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Harness dataBlock={dataBlock} pulse={pulse} />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByRole('button', { name: /Play|Stop/ });
 }

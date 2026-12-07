@@ -1,6 +1,8 @@
 import { Profiler, type ReactNode } from 'react';
 import { act, render, screen } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider, useCompositionSettingsActions } from '../compositionSettings';
 import { DataBlockOpsProvider } from '../dataBlockOps';
 import { registerDataBlockType } from '../dataBlocks/registry';
@@ -27,13 +29,7 @@ import { DataBlockEditorSlot } from './DataBlockEditorSlot';
 import { DeviceChainPanel } from './DeviceChainPanel';
 import { MixerPanel } from './MixerPanel';
 import { ObjectsPanel } from './ObjectsPanel';
-import { mockEngineState } from './sceneEngineMock';
 import { OutlinerPanel, PropertiesPanel } from './ScenePanels';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 /** How many times each panel committed (a mount counts as one). */
 const commits = new Map<string, number>();
@@ -70,50 +66,52 @@ function Grab() {
 async function renderScenePanels() {
   writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider
-        initialDataBlocks={[
-          claveBlock(),
-          sceneBlock('s1', 'root'),
-          returnTrackBlock('s1:return:reverb', 'Reverb'),
-          returnTrackBlock('s1:return:delay', 'Delay'),
-          collectionBlock('root', ['t1', 't2', 's1:return:reverb', 's1:return:delay']),
-          trackBlock('t1', false, 'Track One'),
-          trackBlock('t2', false, 'Track Two'),
-          objectBlock(
-            'o1',
-            { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
-            'Lead'
-          ),
-          claveBlock('spare', 'Spare'),
-        ]}
-      >
-        <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
-          {/* The real provider stack the page uses, so the shared scene evaluation reaches every panel. */}
-          <WorkbenchSessions>
-            <Grab />
-            <Counted id="arranger">
-              <ArrangerPanel />
-            </Counted>
-            <Counted id="outliner">
-              <OutlinerPanel />
-            </Counted>
-            <Counted id="mixer">
-              <MixerPanel />
-            </Counted>
-            <Counted id="chain">
-              <DeviceChainPanel />
-            </Counted>
-            <Counted id="objects">
-              <ObjectsPanel />
-            </Counted>
-            <Counted id="properties">
-              <PropertiesPanel />
-            </Counted>
-          </WorkbenchSessions>
-        </DataBlockOpsProvider>
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            sceneBlock('s1', 'root'),
+            returnTrackBlock('s1:return:reverb', 'Reverb'),
+            returnTrackBlock('s1:return:delay', 'Delay'),
+            collectionBlock('root', ['t1', 't2', 's1:return:reverb', 's1:return:delay']),
+            trackBlock('t1', false, 'Track One'),
+            trackBlock('t2', false, 'Track Two'),
+            objectBlock(
+              'o1',
+              { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+              'Lead'
+            ),
+            claveBlock('spare', 'Spare'),
+          ]}
+        >
+          <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
+            {/* The real provider stack the page uses, so the shared scene evaluation reaches every panel. */}
+            <WorkbenchSessions>
+              <Grab />
+              <Counted id="arranger">
+                <ArrangerPanel />
+              </Counted>
+              <Counted id="outliner">
+                <OutlinerPanel />
+              </Counted>
+              <Counted id="mixer">
+                <MixerPanel />
+              </Counted>
+              <Counted id="chain">
+                <DeviceChainPanel />
+              </Counted>
+              <Counted id="objects">
+                <ObjectsPanel />
+              </Counted>
+              <Counted id="properties">
+                <PropertiesPanel />
+              </Counted>
+            </WorkbenchSessions>
+          </DataBlockOpsProvider>
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByLabelText('Mixer');
   await screen.findByRole('button', { name: 'Block Lead' });
@@ -134,7 +132,6 @@ function editDesk(edit: (list: ReturnType<DeskActions['latestDataBlockList']>) =
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
   commits.clear();
   evaluations.length = 0;
   settingsActions = undefined;
@@ -297,40 +294,47 @@ describe('data-blocks reached through another data-block (M4d)', () => {
     try {
       writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
       render(
-        <CompositionSettingsProvider>
-          <DeskProvider
-            initialDataBlocks={[
-              claveBlock(),
-              claveBlock('deep', 'Deep'),
-              bundleBlock('bundle', 'Bundle', [['a', 'part', 'deep']]),
-              sceneBlock('s1', 'root'),
-              returnTrackBlock('s1:return:reverb', 'Reverb'),
-              returnTrackBlock('s1:return:delay', 'Delay'),
-              collectionBlock('root', ['t1', 's1:return:reverb', 's1:return:delay']),
-              trackBlock('t1', false, 'Track One'),
-              objectBlock(
-                'o1',
-                { start: 0, duration: 4, primaryDataRef: { id: 'bundle' }, trackRef: { id: 't1' } },
-                'Lead'
-              ),
-            ]}
-          >
-            <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
-              <WorkbenchSessions>
-                <Grab />
-                <Counted id="arranger">
-                  <ArrangerPanel />
-                </Counted>
-                <Counted id="outliner">
-                  <OutlinerPanel />
-                </Counted>
-                <Counted id="mixer">
-                  <MixerPanel />
-                </Counted>
-              </WorkbenchSessions>
-            </DataBlockOpsProvider>
-          </DeskProvider>
-        </CompositionSettingsProvider>
+        <AudioEngineProvider engine={silentAudioEngine()}>
+          <CompositionSettingsProvider>
+            <DeskProvider
+              initialDataBlocks={[
+                claveBlock(),
+                claveBlock('deep', 'Deep'),
+                bundleBlock('bundle', 'Bundle', [['a', 'part', 'deep']]),
+                sceneBlock('s1', 'root'),
+                returnTrackBlock('s1:return:reverb', 'Reverb'),
+                returnTrackBlock('s1:return:delay', 'Delay'),
+                collectionBlock('root', ['t1', 's1:return:reverb', 's1:return:delay']),
+                trackBlock('t1', false, 'Track One'),
+                objectBlock(
+                  'o1',
+                  {
+                    start: 0,
+                    duration: 4,
+                    primaryDataRef: { id: 'bundle' },
+                    trackRef: { id: 't1' },
+                  },
+                  'Lead'
+                ),
+              ]}
+            >
+              <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
+                <WorkbenchSessions>
+                  <Grab />
+                  <Counted id="arranger">
+                    <ArrangerPanel />
+                  </Counted>
+                  <Counted id="outliner">
+                    <OutlinerPanel />
+                  </Counted>
+                  <Counted id="mixer">
+                    <MixerPanel />
+                  </Counted>
+                </WorkbenchSessions>
+              </DataBlockOpsProvider>
+            </DeskProvider>
+          </CompositionSettingsProvider>
+        </AudioEngineProvider>
       );
       await screen.findByLabelText('Mixer');
       await act(async () => {
@@ -359,50 +363,52 @@ describe('parked panels (M4d)', () => {
     writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
     const hosts = ['mixer', 'properties', 'editor', 'arranger', 'outliner'] as const;
     const utils = render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            claveBlock(),
-            sceneBlock('s1', 'root'),
-            returnTrackBlock('s1:return:reverb', 'Reverb'),
-            returnTrackBlock('s1:return:delay', 'Delay'),
-            collectionBlock('root', ['t1', 's1:return:reverb', 's1:return:delay']),
-            trackBlock('t1', false, 'Track One'),
-            objectBlock(
-              'o1',
-              { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
-              'Lead'
-            ),
-          ]}
-        >
-          <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
-            {/* The real provider stack the page uses (scene evaluation, audio sync, playback host), so no
-                context path (the scene evaluation reaches panels through one) can be missed. */}
-            <WorkbenchSessions>
-              <Grab />
-              {hosts.map((id) => (
-                <div key={id} data-testid={`host-${id}`} {...parkedHost(false)}>
-                  <Counted id={id}>
-                    <ParkGate>
-                      {id === 'mixer' ? (
-                        <MixerPanel />
-                      ) : id === 'properties' ? (
-                        <PropertiesPanel />
-                      ) : id === 'arranger' ? (
-                        <ArrangerPanel />
-                      ) : id === 'outliner' ? (
-                        <OutlinerPanel />
-                      ) : (
-                        <DataBlockEditorSlot dataBlockId="clave" onMissing={() => undefined} />
-                      )}
-                    </ParkGate>
-                  </Counted>
-                </div>
-              ))}
-            </WorkbenchSessions>
-          </DataBlockOpsProvider>
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              sceneBlock('s1', 'root'),
+              returnTrackBlock('s1:return:reverb', 'Reverb'),
+              returnTrackBlock('s1:return:delay', 'Delay'),
+              collectionBlock('root', ['t1', 's1:return:reverb', 's1:return:delay']),
+              trackBlock('t1', false, 'Track One'),
+              objectBlock(
+                'o1',
+                { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+                'Lead'
+              ),
+            ]}
+          >
+            <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
+              {/* The real provider stack the page uses (scene evaluation, audio sync, playback host), so no
+                  context path (the scene evaluation reaches panels through one) can be missed. */}
+              <WorkbenchSessions>
+                <Grab />
+                {hosts.map((id) => (
+                  <div key={id} data-testid={`host-${id}`} {...parkedHost(false)}>
+                    <Counted id={id}>
+                      <ParkGate>
+                        {id === 'mixer' ? (
+                          <MixerPanel />
+                        ) : id === 'properties' ? (
+                          <PropertiesPanel />
+                        ) : id === 'arranger' ? (
+                          <ArrangerPanel />
+                        ) : id === 'outliner' ? (
+                          <OutlinerPanel />
+                        ) : (
+                          <DataBlockEditorSlot dataBlockId="clave" onMissing={() => undefined} />
+                        )}
+                      </ParkGate>
+                    </Counted>
+                  </div>
+                ))}
+              </WorkbenchSessions>
+            </DataBlockOpsProvider>
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await screen.findByLabelText('Mixer');
     await act(async () => {

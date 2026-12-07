@@ -20,11 +20,6 @@ import {
   seededDataBlock,
 } from './NotesEditorTestHarness';
 
-// Audition is only checked for being enabled here, so a silent stand-in engine is enough.
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: async () => undefined, subscribe: () => () => undefined }),
-}));
-
 const onChordAnchor = vi.fn();
 
 beforeEach(() => {

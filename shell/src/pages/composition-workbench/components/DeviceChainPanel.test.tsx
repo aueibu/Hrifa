@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
 import { createInsertFxSlot } from '../audio/audioSchema';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { seedDesk } from '../deskTestUtils';
@@ -14,17 +16,10 @@ import {
   trackBlock,
 } from '../scene/sceneTestHelpers';
 import { DeviceChainPanel } from './DeviceChainPanel';
-import { mockEngineState } from './sceneEngineMock';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
 });
 
 describe('DeviceChainPanel', () => {
@@ -50,12 +45,15 @@ describe('DeviceChainPanel', () => {
     ]);
     writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
 
+    const engine = silentAudioEngine();
     const { rerender } = render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <DeviceChainPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={engine}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <DeviceChainPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     expect(await screen.findByLabelText('Device Chain')).toBeInTheDocument();
@@ -78,11 +76,13 @@ describe('DeviceChainPanel', () => {
     // Selecting a Return Track opens its chain too
     writeSceneSession({ activeSceneId: 's1', selectedId: 's1:return:reverb' });
     rerender(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <DeviceChainPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={engine}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <DeviceChainPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     expect(await screen.findByText('Track')).toBeInTheDocument();
     expect(screen.getByTestId('chain-device-ret-reverb-fx')).toBeInTheDocument();
@@ -104,11 +104,13 @@ describe('DeviceChainPanel', () => {
     await seedDesk([withMaster, collectionBlock('root', [])]);
     writeSceneSession({ activeSceneId: 's1', selectedId: 'master' });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <DeviceChainPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <DeviceChainPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     expect(await screen.findAllByText('Master')).toHaveLength(2);

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { SAVED_TRANSPORT_POSITION_KEY } from '../audio/savedTransportPosition';
 import { transportStore } from '../audio/transportStore';
 import { CompositionSettingsProvider } from '../compositionSettings';
@@ -17,13 +19,13 @@ import {
   trackBlock,
 } from '../scene/sceneTestHelpers';
 import { ArrangerPanel } from './ArrangerPanel';
-import { mockEngineState } from './sceneEngineMock';
+import { mockEngine, mockEngineState } from './sceneEngineMock';
 import { TransportBar } from './TransportBar';
 
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
+const testEngine = Object.defineProperties(
+  silentAudioEngine(),
+  Object.getOwnPropertyDescriptors(mockEngine)
+);
 
 async function renderArrangerOnly() {
   await seedDesk([
@@ -39,13 +41,15 @@ async function renderArrangerOnly() {
   ]);
   writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <TransportBar selectedInstanceId={null} />
-        <ScenePlaybackHost />
-        <ArrangerPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <TransportBar selectedInstanceId={null} />
+          <ScenePlaybackHost />
+          <ArrangerPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByRole('button', { name: 'Block Lead' }, { timeout: 5000 });
 }
@@ -205,12 +209,14 @@ describe('Arranger ruler seek, loop region, and Spacebar play/pause', () => {
     ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <ScenePlaybackHost />
-          <ArrangerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <ScenePlaybackHost />
+            <ArrangerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const solo1 = await screen.findByRole('button', { name: 'Solo Track 1' });
     const solo2 = screen.getByRole('button', { name: 'Solo Track 2' });
@@ -249,12 +255,14 @@ describe('Arranger ruler seek, loop region, and Spacebar play/pause', () => {
     ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <ScenePlaybackHost />
-          <ArrangerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <ScenePlaybackHost />
+            <ArrangerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     const alphaHeader = await screen.findByRole('rowheader', { name: /Alpha/i });

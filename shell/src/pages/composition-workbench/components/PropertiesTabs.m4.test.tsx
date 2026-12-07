@@ -1,5 +1,7 @@
 import { act, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import { DeskProvider } from '../desk';
@@ -14,13 +16,7 @@ import {
   trackBlock,
 } from '../scene/sceneTestHelpers';
 import { propertiesTarget, sameTarget } from './propertiesTarget';
-import { mockEngineState } from './sceneEngineMock';
 import { OutlinerPanel, PropertiesPanel } from './ScenePanels';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 const blocks = (): StoredDataBlock[] => [
   claveBlock(),
@@ -36,12 +32,14 @@ async function renderFor(selectedId: string | null) {
   await seedDesk(blocks());
   writeSceneSession({ activeSceneId: 's', selectedId });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <OutlinerPanel />
-        <PropertiesPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <OutlinerPanel />
+          <PropertiesPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
 }
 
@@ -55,7 +53,6 @@ const enabledTabs = () =>
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
 });
 
 describe('Properties tabs and breadcrumb (M4)', () => {

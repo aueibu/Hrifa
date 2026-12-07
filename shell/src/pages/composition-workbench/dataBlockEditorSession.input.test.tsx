@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { pitchFromMidicents } from '../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { NotesEditor } from './components/NotesEditor';
 import { CompositionSettingsProvider } from './compositionSettings';
 import type { PacketBlock } from './dataBlock';
@@ -9,10 +11,6 @@ import { resetHistory } from './history';
 import type { NoteEventValue } from './melodicization';
 import { packet, type DataItem } from './model';
 import { musicalDuration, musicalPosition } from './musicalTime';
-
-vi.mock('./audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: async () => undefined, subscribe: () => () => undefined }),
-}));
 
 let desk: ReturnType<typeof useDesk>;
 
@@ -73,11 +71,13 @@ beforeEach(() => {
 describe('the ramp Escape with only the pointer in the editor', () => {
   it('ends the ramp when the pointer is inside the editor and the focus is elsewhere', async () => {
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <Harness />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <Harness />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(desk.loading).toBe(false));
     act(() => {

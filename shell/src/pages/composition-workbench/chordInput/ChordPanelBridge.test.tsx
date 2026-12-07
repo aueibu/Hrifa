@@ -3,18 +3,12 @@ import { render } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StageApi } from '../../../components/Stage/dock';
 import { makeDocker, makeWorkspace, type Workspace } from '../../../lib/stage';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider, defaultProjectPitchSet } from '../compositionSettings';
 import { ChordPanelBridge } from './ChordPanelBridge';
 import { ChordSession, type ChordTarget } from './chordSession';
 import { ChordSessionProvider } from './ChordSessionProvider';
-
-// The audition mounts while a claim wants the picker: a stand-in engine keeps it silent.
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    play: async () => ({ active: true, stop: () => undefined, setBusGain: () => undefined }),
-    subscribe: () => () => undefined,
-  }),
-}));
 
 const withChords = (id = 's1'): Workspace =>
   makeWorkspace({ id, name: id, tree: makeDocker('d1', 'D', ['chords', 'other'], 'chords') });
@@ -43,11 +37,13 @@ function target(extra: Partial<ChordTarget> = {}): ChordTarget {
 
 function mount(session: ChordSession, stage: StageApi, workspace: Workspace) {
   const tree = (s: Workspace) => (
-    <CompositionSettingsProvider>
-      <ChordSessionProvider session={session}>
-        <ChordPanelBridge workspace={s} api={stage} />
-      </ChordSessionProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <ChordSessionProvider session={session}>
+          <ChordPanelBridge workspace={s} api={stage} />
+        </ChordSessionProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   const view = render(tree(workspace));
   return { rerender: (s: Workspace) => view.rerender(tree(s)) };

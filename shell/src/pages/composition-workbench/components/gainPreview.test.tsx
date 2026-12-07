@@ -1,27 +1,29 @@
 import { fireEvent, render, screen } from '@test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import { trackBlock } from '../scene/sceneTestHelpers';
 import { trackDataOf } from '../scene/sceneTypes';
 import { ChannelStripInspector } from './ChannelStripInspector';
 import { VuGainPill } from './VuGainPill';
 
-vi.mock('../audio/AudioEngineProvider', () => ({ useAudioEngine: () => ({}) }));
-
 function setup() {
   const blocks: readonly StoredDataBlock[] = [trackBlock('t1', false, 'Lead')];
   const apply = vi.fn();
   render(
-    <>
-      <ChannelStripInspector
-        busId="t1"
-        sceneId="s1"
-        track={trackDataOf(blocks[0])!}
-        disabled={false}
-        apply={apply}
-      />
-      <VuGainPill busId="t1" label="Mixer" gainDb={0} onChange={vi.fn()} />
-    </>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <>
+        <ChannelStripInspector
+          busId="t1"
+          sceneId="s1"
+          track={trackDataOf(blocks[0])!}
+          disabled={false}
+          apply={apply}
+        />
+        <VuGainPill busId="t1" label="Mixer" gainDb={0} onChange={vi.fn()} />
+      </>
+    </AudioEngineProvider>
   );
   const scrub = screen.getByLabelText('Channel Gain dB');
   const mixer = () => screen.getByRole('slider', { name: 'Gain Mixer' });

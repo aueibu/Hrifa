@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import { DeskProvider, useDeskActions, type DeskActions } from '../desk';
@@ -9,13 +11,7 @@ import { liveTabs, readSceneSession, writeSceneSession } from '../scene/sceneSes
 import { claveBlock, collectionBlock, sceneBlock, trackBlock } from '../scene/sceneTestHelpers';
 import { sceneDataOf, trackDataOf } from '../scene/sceneTypes';
 import { propertiesTarget } from './propertiesTarget';
-import { mockEngineState } from './sceneEngineMock';
 import { PropertiesPanel } from './ScenePanels';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 let actions: DeskActions | undefined;
 function Grab() {
@@ -52,19 +48,20 @@ async function renderProperties(selectedId: string | null) {
   ]);
   writeSceneSession({ activeSceneId: 's', selectedId });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Grab />
-        <PropertiesPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Grab />
+          <PropertiesPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
 }
 
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
   actions = undefined;
 });
 

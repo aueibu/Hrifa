@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { render, screen, userEvent, waitFor } from '@test-utils';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider, useCompositionSettings } from '../compositionSettings';
 import { captureDataBlock, type PacketBlock } from '../dataBlock';
 import { DeskProvider, useDesk } from '../desk';
@@ -8,11 +10,6 @@ import { packet } from '../model';
 import { musicalDuration } from '../musicalTime';
 import { interpretPitchList } from '../pitch';
 import { DeskView } from './DeskView';
-
-// Audition is not exercised here, so a silent stand-in engine is enough.
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: async () => undefined, subscribe: () => () => undefined }),
-}));
 
 function noteDataBlock(text: string): PacketBlock {
   const rhythm = packet(
@@ -70,11 +67,13 @@ function Harness({ dataBlock, edo }: { dataBlock: PacketBlock; edo: number }) {
 function renderDesk(dataBlock: PacketBlock, edo: number) {
   localStorage.clear();
   return render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Harness dataBlock={dataBlock} edo={edo} />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Harness dataBlock={dataBlock} edo={edo} />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
 }
 

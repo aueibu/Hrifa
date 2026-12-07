@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { pitchToMidicents } from '../../../lib/pitch-output/pitch';
 import { historyChangeCount, resetHistory, undo } from '../history';
 import { readNoteEditor } from '../noteEditorChannel';
@@ -13,11 +13,6 @@ import {
   seededDataBlock,
   seedNote,
 } from './NotesEditorTestHarness';
-
-// Audition is only checked for being enabled here, so a silent stand-in engine is enough.
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: async () => undefined, subscribe: () => () => undefined }),
-}));
 
 beforeEach(() => {
   localStorage.clear();

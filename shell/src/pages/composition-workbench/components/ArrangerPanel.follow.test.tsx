@@ -1,6 +1,8 @@
 import { act } from 'react';
 import { fireEvent, render, screen } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { transportStore } from '../audio/transportStore';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
@@ -10,12 +12,12 @@ import { PIXELS_PER_QUARTER } from '../scene/arrangerGeometry';
 import { writeSceneSession } from '../scene/sceneSession';
 import { collectionBlock, objectBlock, sceneBlock, trackBlock } from '../scene/sceneTestHelpers';
 import { ArrangerPanel } from './ArrangerPanel';
-import { mockEngineState } from './sceneEngineMock';
+import { mockEngine, mockEngineState } from './sceneEngineMock';
 
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
+const testEngine = Object.defineProperties(
+  silentAudioEngine(),
+  Object.getOwnPropertyDescriptors(mockEngine)
+);
 
 const px = (quarters: number) => quarters * PIXELS_PER_QUARTER;
 
@@ -30,11 +32,13 @@ async function renderArranger() {
   ]);
   writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <ArrangerPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <ArrangerPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByRole('button', { name: 'Block A' });
   const scroller = screen.getByRole('grid', { name: 'Scene timeline' });

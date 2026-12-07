@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import type { PacketBlock } from '../dataBlock';
 import type { StoredDataBlock } from '../dataBlocks/registry';
@@ -40,16 +42,6 @@ import {
 } from './pitchSetRingModel';
 import { SequenceEditor } from './SequenceEditor';
 
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    playing: false,
-    play: async () => undefined,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
-
 let desk: ReturnType<typeof useDesk>;
 
 function StripHarness({ dataBlockId }: { dataBlockId: string }) {
@@ -72,9 +64,11 @@ function SequenceHarness() {
 async function renderWithDesk(blocks: readonly StoredDataBlock[], ui: React.ReactNode) {
   await seedDesk([...blocks]);
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>{ui}</DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>{ui}</DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(desk.loading).toBe(false));
 }

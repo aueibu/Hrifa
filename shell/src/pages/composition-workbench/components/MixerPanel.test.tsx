@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { seedDesk } from '../deskTestUtils';
@@ -13,17 +15,10 @@ import {
   trackBlock,
 } from '../scene/sceneTestHelpers';
 import { MixerPanel } from './MixerPanel';
-import { mockEngineState } from './sceneEngineMock';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
 });
 
 describe('DockStage MixerPanel', () => {
@@ -42,11 +37,13 @@ describe('DockStage MixerPanel', () => {
     writeSceneSession({ activeSceneId: 's1', selectedId: 'kick' });
 
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <MixerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <MixerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     expect(await screen.findByLabelText('Mixer')).toBeInTheDocument();
@@ -99,11 +96,13 @@ describe('DockStage MixerPanel', () => {
     ]);
     writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <MixerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <MixerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const strip = (await screen.findByText('Main Out 1/2')).closest('[data-kind="master"]');
     expect(strip).toHaveAttribute('data-selected', 'false');
@@ -119,11 +118,13 @@ describe('DockStage MixerPanel', () => {
     ]);
     writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <MixerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <MixerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     fireEvent.click(await screen.findByRole('button', { name: 'Add insert to Master' }));

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { act, render, renderHook, screen, userEvent, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { TransportBar } from './components/TransportBar';
 import { CompositionSettingsProvider } from './compositionSettings';
 import { acceptsDataBlocks, captureDataBlock, type PacketBlock } from './dataBlock';
@@ -13,15 +15,6 @@ import { packet } from './model';
 import { musicalDuration } from './musicalTime';
 import { interpretPitchList } from './pitch';
 import { compositionStateKeys } from './usePersistentState';
-
-vi.mock('./audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    playing: false,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
 
 function noteDataBlock(id = 'data-block-1', name = 'Gesture'): PacketBlock {
   const rhythm = packet(
@@ -227,13 +220,15 @@ describe('Undo and Redo buttons', () => {
     localStorage.clear();
     resetHistory();
     const rendered = render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <TransportBar selectedInstanceId={null} />
-          <Seed />
-          <input aria-label="field" />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <TransportBar selectedInstanceId={null} />
+            <Seed />
+            <input aria-label="field" />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(screen.getByRole('button', { name: 'seed' })).toBeEnabled());
     return rendered;

@@ -1,7 +1,9 @@
 import { Profiler } from 'react';
 import { fireEvent, render, screen } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
 import { createInsertFxSlot } from '../audio/audioSchema';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { seedDesk } from '../deskTestUtils';
@@ -15,18 +17,11 @@ import {
 } from '../scene/sceneTestHelpers';
 import { ChannelStripInspector } from './ChannelStripInspector';
 import { MixerPanel } from './MixerPanel';
-import { mockEngineState } from './sceneEngineMock';
 import { VuGainPill } from './VuGainPill';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
 });
 
 describe('Phase P2 UI smoothness and scrub ergonomics', () => {
@@ -42,18 +37,20 @@ describe('Phase P2 UI smoothness and scrub ergonomics', () => {
 
     let renderCount = 0;
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <Profiler
-            id="mixer"
-            onRender={() => {
-              renderCount += 1;
-            }}
-          >
-            <MixerPanel />
-          </Profiler>
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <Profiler
+              id="mixer"
+              onRender={() => {
+                renderCount += 1;
+              }}
+            >
+              <MixerPanel />
+            </Profiler>
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     const reverbSend = await screen.findByLabelText('Reverb send for Lead');
@@ -74,7 +71,11 @@ describe('Phase P2 UI smoothness and scrub ergonomics', () => {
     const onChange = vi.fn((next: number | null) => {
       latest = next;
     });
-    render(<VuGainPill busId="t1" label="Lead" gainDb={0} onChange={onChange} />);
+    render(
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <VuGainPill busId="t1" label="Lead" gainDb={0} onChange={onChange} />
+      </AudioEngineProvider>
+    );
 
     const slider = screen.getByRole('slider', { name: 'Gain Lead' });
     fireEvent.pointerDown(slider, { button: 0, clientY: 100, pointerId: 1 });
@@ -94,13 +95,15 @@ describe('Phase P2 UI smoothness and scrub ergonomics', () => {
   it('renders formatted logarithmic FX readouts in ChannelStripInspector', () => {
     const filterSlot = createInsertFxSlot('fx-f', 'filter');
     render(
-      <ChannelStripInspector
-        busId="t1"
-        sceneId="s1"
-        track={{ mute: false, inserts: [filterSlot] }}
-        disabled={false}
-        apply={() => ({ ok: true, blocks: [] })}
-      />
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <ChannelStripInspector
+          busId="t1"
+          sceneId="s1"
+          track={{ mute: false, inserts: [filterSlot] }}
+          disabled={false}
+          apply={() => ({ ok: true, blocks: [] })}
+        />
+      </AudioEngineProvider>
     );
 
     const cutoff = screen.getByLabelText('Filter Cutoff');

@@ -1,6 +1,8 @@
 import { act, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { pitchFromMidicents } from '../../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../../audio/audioTestUtils';
 import { DataBlockOperatorsPanel } from '../../components/DataBlockOperatorsPanel';
 import { SequenceEditor } from '../../components/SequenceEditor';
 import { CompositionSettingsProvider } from '../../compositionSettings';
@@ -43,16 +45,6 @@ import {
 } from '../registry';
 import './index';
 
-vi.mock('../../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    playing: false,
-    play: async () => undefined,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
-
 const CANONICAL_CONTAINERS: readonly DataBlockContainer[] = [
   'sequence',
   'events',
@@ -83,11 +75,13 @@ function PanelHarness({ block }: { block: PacketBlock }) {
 
 async function renderWithDesk(block: PacketBlock) {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <PanelHarness block={block} />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <PanelHarness block={block} />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(desk.loading).toBe(false));
   act(() => {

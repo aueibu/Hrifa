@@ -1,5 +1,7 @@
 import { render, screen, userEvent, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { seedDesk } from '../deskTestUtils';
@@ -7,12 +9,12 @@ import { resetHistory } from '../history';
 import { writeSceneSession } from '../scene/sceneSession';
 import { claveBlock, collectionBlock, objectBlock, sceneBlock } from '../scene/sceneTestHelpers';
 import { ArrangerPanel } from './ArrangerPanel';
-import { mockEngineState } from './sceneEngineMock';
+import { mockEngine, mockEngineState } from './sceneEngineMock';
 
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
+const testEngine = Object.defineProperties(
+  silentAudioEngine(),
+  Object.getOwnPropertyDescriptors(mockEngine)
+);
 
 async function renderFamily() {
   await seedDesk([
@@ -30,11 +32,13 @@ async function renderFamily() {
   ]);
   writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <ArrangerPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <ArrangerPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByRole('button', { name: 'Block P' });
 }
@@ -110,11 +114,13 @@ describe('shared data (W-79)', () => {
     ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <ArrangerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <ArrangerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await screen.findByRole('button', { name: 'Block A' });
   }

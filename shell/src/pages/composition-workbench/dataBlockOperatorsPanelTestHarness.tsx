@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@test-utils';
 import { pitchFromMidicents, pitchToMidicents } from '../../lib/pitch-output/pitch';
+import * as audioEngineProviderMod from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { CompositionInspector } from './components/CompositionInspector';
 import { NotesEditor } from './components/NotesEditor';
 import { CompositionSettingsProvider } from './compositionSettings';
@@ -91,13 +93,18 @@ export function oldDataBlock(
 }
 
 export async function open(seed: PacketBlock) {
-  render(
+  const tree = (
     <CompositionSettingsProvider>
       <DeskProvider initialDataBlocks={[seed]}>
         <Harness />
       </DeskProvider>
     </CompositionSettingsProvider>
   );
+  // Some callers (e.g. dataBlockOperatorsPanel.test.tsx) still mock ./audio/AudioEngineProvider without AudioEngineProvider.
+  const Provider = Object.keys(audioEngineProviderMod).includes('AudioEngineProvider')
+    ? audioEngineProviderMod.AudioEngineProvider
+    : undefined;
+  render(Provider ? <Provider engine={silentAudioEngine()}>{tree}</Provider> : tree);
   return screen.findByRole('group', { name: /Notes piano roll/ });
 }
 

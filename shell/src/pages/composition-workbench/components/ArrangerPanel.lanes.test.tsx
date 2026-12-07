@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { seedDesk } from '../deskTestUtils';
@@ -8,13 +10,13 @@ import { PIXELS_PER_QUARTER } from '../scene/arrangerGeometry';
 import { writeSceneSession } from '../scene/sceneSession';
 import { collectionBlock, objectBlock, sceneBlock, trackBlock } from '../scene/sceneTestHelpers';
 import { ArrangerPanel } from './ArrangerPanel';
-import { mockEngineState } from './sceneEngineMock';
+import { mockEngine, mockEngineState } from './sceneEngineMock';
 import { OutlinerPanel } from './ScenePanels';
 
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
+const testEngine = Object.defineProperties(
+  silentAudioEngine(),
+  Object.getOwnPropertyDescriptors(mockEngine)
+);
 
 const px = (quarters: number) => quarters * PIXELS_PER_QUARTER;
 
@@ -40,12 +42,14 @@ async function renderLanes(extra: Parameters<typeof seedDesk>[0] = []) {
   ]);
   writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <OutlinerPanel />
-        <ArrangerPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <OutlinerPanel />
+          <ArrangerPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByRole('button', { name: 'Block A' });
 }
@@ -265,11 +269,13 @@ describe('the shared edge of touching blocks (L1a)', () => {
     ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <ArrangerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <ArrangerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await screen.findByRole('button', { name: 'Block L' });
     // The facing outer strips are gone; the far ones stay.

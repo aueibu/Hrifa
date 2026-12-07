@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { frameLoop } from '../../../lib/core';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { transportStore } from '../audio/transportStore';
+import type { AudioEngine } from '../audio/types';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import { DeskProvider } from '../desk';
@@ -23,50 +26,54 @@ import { mockEngine, mockEngineState } from './sceneEngineMock';
 import { OutlinerPanel, PropertiesPanel } from './ScenePanels';
 import { TransportBar } from './TransportBar';
 
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
+const testEngine = Object.defineProperties(
+  silentAudioEngine(),
+  Object.getOwnPropertyDescriptors(mockEngine)
+);
+delete (testEngine as Partial<AudioEngine>).getChannelMeterDb;
+delete (testEngine as Partial<AudioEngine>).getChannelMeterStereoDb;
 
 async function renderArranger() {
   writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider
-        initialDataBlocks={[
-          claveBlock(),
-          sceneBlock('scene-1', 'root'),
-          collectionBlock('root', ['t1']),
-          trackBlock('t1', false, 'Track 1'),
-          objectBlock(
-            'lead',
-            { start: 4, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
-            'Lead'
-          ),
-          objectBlock(
-            'bass',
-            { parentRef: { id: 'lead' }, start: 2, duration: 2, trackRef: { id: 't1' } },
-            'Bass'
-          ),
-          objectBlock(
-            'tail',
-            { parentRef: { id: 'lead' }, start: 3, duration: 3, trackRef: { id: 't1' } },
-            'Tail'
-          ),
-          objectBlock(
-            'echo',
-            { start: 0, duration: 4, mute: true, trackRef: { id: 't1' } },
-            'Echo'
-          ),
-        ]}
-      >
-        <OutlinerPanel />
-        <ScenePlaybackHost />
-        <ArrangerPanel />
-        <PropertiesPanel />
-        <TransportBar selectedInstanceId={null} />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            sceneBlock('scene-1', 'root'),
+            collectionBlock('root', ['t1']),
+            trackBlock('t1', false, 'Track 1'),
+            objectBlock(
+              'lead',
+              { start: 4, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+              'Lead'
+            ),
+            objectBlock(
+              'bass',
+              { parentRef: { id: 'lead' }, start: 2, duration: 2, trackRef: { id: 't1' } },
+              'Bass'
+            ),
+            objectBlock(
+              'tail',
+              { parentRef: { id: 'lead' }, start: 3, duration: 3, trackRef: { id: 't1' } },
+              'Tail'
+            ),
+            objectBlock(
+              'echo',
+              { start: 0, duration: 4, mute: true, trackRef: { id: 't1' } },
+              'Echo'
+            ),
+          ]}
+        >
+          <OutlinerPanel />
+          <ScenePlaybackHost />
+          <ArrangerPanel />
+          <PropertiesPanel />
+          <TransportBar selectedInstanceId={null} />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await screen.findByRole('button', { name: 'Block Lead' });
 }
@@ -220,19 +227,21 @@ describe('the playhead and the header transport', () => {
   it('the header Play stays enabled on a scene with no sound: Space and Play always run the playhead', async () => {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            sceneBlock('scene-1', 'root'),
-            collectionBlock('root', ['o']),
-            objectBlock('o'),
-          ]}
-        >
-          <ScenePlaybackHost />
-          <ArrangerPanel />
-          <TransportBar selectedInstanceId={null} />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              sceneBlock('scene-1', 'root'),
+              collectionBlock('root', ['o']),
+              objectBlock('o'),
+            ]}
+          >
+            <ScenePlaybackHost />
+            <ArrangerPanel />
+            <TransportBar selectedInstanceId={null} />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() =>
       expect(playButton().getAttribute('data-info') ?? '').not.toMatch(/Create or choose a scene/)
@@ -246,18 +255,20 @@ describe('a click on a block (no dead zone used to move it)', () => {
   async function renderOffGrid() {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            sceneBlock('scene-1', 'root'),
-            collectionBlock('root', ['t1']),
-            trackBlock('t1'),
-            objectBlock('short', { start: 0.75, duration: 0.5, trackRef: { id: 't1' } }, 'Short'),
-          ]}
-        >
-          <ArrangerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              sceneBlock('scene-1', 'root'),
+              collectionBlock('root', ['t1']),
+              trackBlock('t1'),
+              objectBlock('short', { start: 0.75, duration: 0.5, trackRef: { id: 't1' } }, 'Short'),
+            ]}
+          >
+            <ArrangerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await screen.findByRole('button', { name: 'Block Short' });
   }
@@ -369,23 +380,29 @@ describe('Play while the engine is still starting', () => {
   it('changing the active scene stops the old scene', async () => {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            claveBlock(),
-            sceneBlock('scene-1', 'root'),
-            collectionBlock('root', ['lead']),
-            objectBlock('lead', { start: 0, duration: 4, primaryDataRef: { id: 'clave' } }, 'Lead'),
-            sceneBlock('scene-2', 'root2'),
-            collectionBlock('root2', []),
-          ]}
-        >
-          <OutlinerPanel />
-          <ScenePlaybackHost />
-          <ArrangerPanel />
-          <TransportBar selectedInstanceId={null} />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              sceneBlock('scene-1', 'root'),
+              collectionBlock('root', ['lead']),
+              objectBlock(
+                'lead',
+                { start: 0, duration: 4, primaryDataRef: { id: 'clave' } },
+                'Lead'
+              ),
+              sceneBlock('scene-2', 'root2'),
+              collectionBlock('root2', []),
+            ]}
+          >
+            <OutlinerPanel />
+            <ScenePlaybackHost />
+            <ArrangerPanel />
+            <TransportBar selectedInstanceId={null} />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(playButton()).toBeEnabled());
     mockEngineState.hold = false;
@@ -401,36 +418,38 @@ describe('edge strips and row height (O2d)', () => {
   async function renderTwo() {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            claveBlock(),
-            sceneBlock('scene-1', 'root'),
-            collectionBlock('root', ['t1', 'second']),
-            collectionBlock('second', ['t2']),
-            trackBlock('t1'),
-            trackBlock('t2'),
-            objectBlock(
-              'loop',
-              { start: 4, duration: 8, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
-              'Loop'
-            ),
-            objectBlock(
-              'shot',
-              {
-                start: 20,
-                duration: 8,
-                mapping: 'one-shot',
-                primaryDataRef: { id: 'clave' },
-                trackRef: { id: 't2' },
-              },
-              'Shot'
-            ),
-          ]}
-        >
-          <ArrangerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              sceneBlock('scene-1', 'root'),
+              collectionBlock('root', ['t1', 'second']),
+              collectionBlock('second', ['t2']),
+              trackBlock('t1'),
+              trackBlock('t2'),
+              objectBlock(
+                'loop',
+                { start: 4, duration: 8, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+                'Loop'
+              ),
+              objectBlock(
+                'shot',
+                {
+                  start: 20,
+                  duration: 8,
+                  mapping: 'one-shot',
+                  primaryDataRef: { id: 'clave' },
+                  trackRef: { id: 't2' },
+                },
+                'Shot'
+              ),
+            ]}
+          >
+            <ArrangerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await screen.findByRole('button', { name: 'Block Loop' });
   }
@@ -498,30 +517,32 @@ describe('two objects of one collection (W-77)', () => {
   it('a drop onto its neighbor on one Track overlaps it where it lands, and the Track draws a second sub-row', async () => {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            claveBlock(),
-            sceneBlock('scene-1', 'root'),
-            collectionBlock('root', ['t1']),
-            trackBlock('t1'),
-            objectBlock(
-              'a',
-              { primaryDataRef: { id: 'clave' }, start: 4, duration: 4, trackRef: { id: 't1' } },
-              'A'
-            ),
-            objectBlock(
-              'b',
-              { primaryDataRef: { id: 'clave' }, start: 12, duration: 8, trackRef: { id: 't1' } },
-              'B'
-            ),
-          ]}
-        >
-          <OutlinerPanel />
-          <ArrangerPanel />
-          <PropertiesPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              sceneBlock('scene-1', 'root'),
+              collectionBlock('root', ['t1']),
+              trackBlock('t1'),
+              objectBlock(
+                'a',
+                { primaryDataRef: { id: 'clave' }, start: 4, duration: 4, trackRef: { id: 't1' } },
+                'A'
+              ),
+              objectBlock(
+                'b',
+                { primaryDataRef: { id: 'clave' }, start: 12, duration: 8, trackRef: { id: 't1' } },
+                'B'
+              ),
+            ]}
+          >
+            <OutlinerPanel />
+            <ArrangerPanel />
+            <PropertiesPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const first = await screen.findByRole('button', { name: 'Block A' });
     const second = screen.getByRole('button', { name: 'Block B' });
@@ -597,20 +618,22 @@ describe('the Master row (M4f)', () => {
   it('is the last row, below a return track; Mute writes masterMute and a click selects the master', async () => {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            sceneBlock('scene-1', 'root'),
-            collectionBlock('root', ['t1', 'ret']),
-            trackBlock('t1', false, 'Track 1'),
-            returnTrackBlock('ret', 'Reverb'),
-          ]}
-        >
-          <ScenePlaybackHost />
-          <ArrangerPanel />
-          <PropertiesPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              sceneBlock('scene-1', 'root'),
+              collectionBlock('root', ['t1', 'ret']),
+              trackBlock('t1', false, 'Track 1'),
+              returnTrackBlock('ret', 'Reverb'),
+            ]}
+          >
+            <ScenePlaybackHost />
+            <ArrangerPanel />
+            <PropertiesPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const rows = await screen.findAllByRole('row');
     const last = rows[rows.length - 1];
@@ -640,20 +663,22 @@ describe('the Master row (M4f)', () => {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     const openChain = vi.fn();
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            sceneBlock('scene-1', 'root'),
-            collectionBlock('root', ['t1']),
-            trackBlock('t1', false, 'Track 1'),
-          ]}
-        >
-          <OpenDeviceChainContext.Provider value={openChain}>
-            <ScenePlaybackHost />
-            <ArrangerPanel />
-          </OpenDeviceChainContext.Provider>
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              sceneBlock('scene-1', 'root'),
+              collectionBlock('root', ['t1']),
+              trackBlock('t1', false, 'Track 1'),
+            ]}
+          >
+            <OpenDeviceChainContext.Provider value={openChain}>
+              <ScenePlaybackHost />
+              <ArrangerPanel />
+            </OpenDeviceChainContext.Provider>
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const rows = await screen.findAllByRole('row');
     const last = rows[rows.length - 1];
@@ -667,12 +692,14 @@ describe('the Master row (M4f)', () => {
   function renderBottom(blocks: readonly StoredDataBlock[]) {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider initialDataBlocks={blocks}>
-          <ScenePlaybackHost />
-          <ArrangerPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider initialDataBlocks={blocks}>
+            <ScenePlaybackHost />
+            <ArrangerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
   }
 

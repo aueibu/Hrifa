@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
 import { createInsertFxSlot, type InsertFxSlot, type SendConfig } from '../audio/audioSchema';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import { DeskProvider } from '../desk';
@@ -23,18 +25,11 @@ import { ChannelStripInspector } from './ChannelStripInspector';
 import { DeviceChainPanel } from './DeviceChainPanel';
 import { MixerPanel } from './MixerPanel';
 import { PropertiesPanel } from './PropertiesPanel';
-import { mockEngineState } from './sceneEngineMock';
 import { defaultPatchForKind } from './SynthPatchControls';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
 });
 
 describe('M2a: Inspector/DeviceChain parity & stale-closure safety', () => {
@@ -49,12 +44,14 @@ describe('M2a: Inspector/DeviceChain parity & stale-closure safety', () => {
     writeSceneSession({ activeSceneId: 's1', selectedId: 't1', propertiesTab: 'track' });
 
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <MixerPanel />
-          <PropertiesPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <MixerPanel />
+            <PropertiesPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     const mixer = await screen.findByLabelText('Mixer', {}, { timeout: 4000 });
@@ -92,12 +89,14 @@ describe('M2a: Inspector/DeviceChain parity & stale-closure safety', () => {
     writeSceneSession({ activeSceneId: 's1', selectedId: 't1', propertiesTab: 'track' });
 
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <PropertiesPanel />
-          <DeviceChainPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <PropertiesPanel />
+            <DeviceChainPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     expect(
@@ -157,13 +156,15 @@ describe('M2a: Inspector/DeviceChain parity & stale-closure safety', () => {
 
     // Render with stale snapshot props (blocks[2]), then mutate twice synchronously without rerender
     render(
-      <ChannelStripInspector
-        busId="t1"
-        sceneId="s1"
-        track={trackDataOf(seeded) ?? undefined}
-        disabled={false}
-        apply={apply}
-      />
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <ChannelStripInspector
+          busId="t1"
+          sceneId="s1"
+          track={trackDataOf(seeded) ?? undefined}
+          disabled={false}
+          apply={apply}
+        />
+      </AudioEngineProvider>
     );
 
     // 1. Synchronous list-based commits from helpers preserve sibling changes without rerender

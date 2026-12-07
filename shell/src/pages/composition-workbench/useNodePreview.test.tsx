@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
 import type { AudioEngine, PerformancePlan, PlaybackRequest } from './audio/types';
 import { stripSegments } from './components/DurationStrip';
 import { useNodePreview } from './useNodePreview';
@@ -37,8 +38,6 @@ const fakeEngine = {
   },
 } as unknown as AudioEngine;
 
-vi.mock('./audio/AudioEngineProvider', () => ({ useAudioEngine: () => fakeEngine }));
-
 const plan = { id: 'p', sourceId: 'm1', events: [] } as unknown as PerformancePlan;
 
 function setup(volume = 30, onEnd = vi.fn()) {
@@ -52,7 +51,12 @@ function setup(volume = 30, onEnd = vi.fn()) {
         transportPlay: () => {},
         onEnd,
       }),
-    { initialProps: { volume, grouping: 0 } }
+    {
+      initialProps: { volume, grouping: 0 },
+      wrapper: ({ children }) => (
+        <AudioEngineProvider engine={fakeEngine}>{children}</AudioEngineProvider>
+      ),
+    }
   );
   return { ...hook, onEnd };
 }

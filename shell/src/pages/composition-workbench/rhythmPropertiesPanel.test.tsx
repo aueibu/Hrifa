@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { RhythmPropertiesPanel } from './components/RhythmPropertiesPanel';
 import { CompositionSettingsProvider } from './compositionSettings';
 import type { PacketBlock } from './dataBlock';
@@ -9,16 +11,6 @@ import { DeskProvider, useDesk } from './desk';
 import { canUndo, resetHistory, undo } from './history';
 import type { DataItem } from './model';
 import { musicalDuration, rational } from './musicalTime';
-
-vi.mock('./audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    playing: false,
-    play: async () => undefined,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
 
 let desk: ReturnType<typeof useDesk>;
 
@@ -63,11 +55,13 @@ function hits(): PacketBlock {
 
 async function open() {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Harness />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Harness />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(desk.loading).toBe(false));
   act(() => desk.addDataBlock(hits()));

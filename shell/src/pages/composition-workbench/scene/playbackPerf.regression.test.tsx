@@ -1,7 +1,9 @@
 import { Profiler } from 'react';
 import { act, fireEvent, render, screen } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
 import { createInsertFxSlot } from '../audio/audioSchema';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { transportStore } from '../audio/transportStore';
 import * as arrangerControllerMod from '../components/arrangerController';
 import { ArrangerPanel } from '../components/ArrangerPanel';
@@ -34,41 +36,17 @@ let fakeAudioSeconds = 0;
 const triggerAtSpy = vi.fn();
 const setChannelParamSpy = vi.fn();
 
-vi.mock('../audio/AudioEngineProvider', () => {
-  const listeners = new Set<() => void>();
-  return {
-    useAudioEngine: () => ({
-      playing: false,
-      ensureReady: async () => undefined,
-      getAudioTime: () => fakeAudioSeconds,
-      triggerAt: triggerAtSpy,
-      releaseChannel: () => undefined,
-      releaseAllChannels: () => undefined,
-      configureChannel: () => undefined,
-      removeChannel: () => undefined,
-      configureGroupBus: () => undefined,
-      removeGroupBus: () => undefined,
-      setGroupInserts: () => undefined,
-      setMasterGainDb: () => undefined,
-      setMasterMute: () => undefined,
-      setChannelParam: setChannelParamSpy,
-      getChannelMeterDb: () => [-60, -60] as [number, number],
-      getMasterMeterDb: () => [-60, -60] as [number, number],
-      clock: () => null,
-      play: async () => ({
-        id: 'stub-session',
-        sourceId: 'scene-1',
-        active: true,
-        stop: () => undefined,
-      }),
-      subscribe: (listener: () => void) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      setTransport: () => undefined,
-      stopAll: () => undefined,
-    }),
-  };
+const testEngine = silentAudioEngine({
+  getAudioTime: () => fakeAudioSeconds,
+  triggerAt: triggerAtSpy,
+  setChannelParam: setChannelParamSpy,
+  play: async () => ({
+    id: 'stub-session',
+    sourceId: 'scene-1',
+    active: true,
+    stop: () => undefined,
+    setBusGain: () => undefined,
+  }),
 });
 
 function NotesHost() {
@@ -142,38 +120,40 @@ describe('P0 playback & mix performance regression guards', () => {
     let notesRenders = 0;
 
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <DataBlockOpsProvider instances={[]} setInstances={() => undefined}>
-            <WorkbenchSessions>
-              <Profiler
-                id="arranger"
-                onRender={() => {
-                  arrangerRenders += 1;
-                }}
-              >
-                <ArrangerPanel />
-              </Profiler>
-              <Profiler
-                id="outliner"
-                onRender={() => {
-                  outlinerRenders += 1;
-                }}
-              >
-                <OutlinerPanel />
-              </Profiler>
-              <Profiler
-                id="notes"
-                onRender={() => {
-                  notesRenders += 1;
-                }}
-              >
-                <NotesHost />
-              </Profiler>
-            </WorkbenchSessions>
-          </DataBlockOpsProvider>
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <DataBlockOpsProvider instances={[]} setInstances={() => undefined}>
+              <WorkbenchSessions>
+                <Profiler
+                  id="arranger"
+                  onRender={() => {
+                    arrangerRenders += 1;
+                  }}
+                >
+                  <ArrangerPanel />
+                </Profiler>
+                <Profiler
+                  id="outliner"
+                  onRender={() => {
+                    outlinerRenders += 1;
+                  }}
+                >
+                  <OutlinerPanel />
+                </Profiler>
+                <Profiler
+                  id="notes"
+                  onRender={() => {
+                    notesRenders += 1;
+                  }}
+                >
+                  <NotesHost />
+                </Profiler>
+              </WorkbenchSessions>
+            </DataBlockOpsProvider>
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     await screen.findByRole('button', { name: 'Block Lead' }, { timeout: 5000 });
@@ -228,27 +208,29 @@ describe('P0 playback & mix performance regression guards', () => {
     const seenEvaluations = new Set<unknown>();
     const seenPreviewEvaluations = new Set<unknown>();
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <DataBlockOpsProvider instances={[]} setInstances={() => undefined}>
-            <WorkbenchSessions>
-              <MixScrubHarness
-                onCommitReady={(editor) => {
-                  editorRef.current = editor;
-                }}
-                onEvaluation={(evalResult, previewResult) => {
-                  if (evalResult !== null) {
-                    seenEvaluations.add(evalResult);
-                  }
-                  if (previewResult !== null) {
-                    seenPreviewEvaluations.add(previewResult);
-                  }
-                }}
-              />
-            </WorkbenchSessions>
-          </DataBlockOpsProvider>
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <DataBlockOpsProvider instances={[]} setInstances={() => undefined}>
+              <WorkbenchSessions>
+                <MixScrubHarness
+                  onCommitReady={(editor) => {
+                    editorRef.current = editor;
+                  }}
+                  onEvaluation={(evalResult, previewResult) => {
+                    if (evalResult !== null) {
+                      seenEvaluations.add(evalResult);
+                    }
+                    if (previewResult !== null) {
+                      seenPreviewEvaluations.add(previewResult);
+                    }
+                  }}
+                />
+              </WorkbenchSessions>
+            </DataBlockOpsProvider>
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     await screen.findByTestId('mix-harness');
@@ -331,40 +313,42 @@ describe('P0 playback & mix performance regression guards', () => {
     let mixerRenders = 0;
 
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <DataBlockOpsProvider instances={[]} setInstances={() => undefined}>
-            <WorkbenchSessions>
-              <DeskReader />
-              <Profiler
-                id="arranger-scrub"
-                onRender={() => {
-                  arrangerRenders += 1;
-                }}
-              >
-                <ArrangerPanel />
-              </Profiler>
-              <Profiler
-                id="outliner-scrub"
-                onRender={() => {
-                  outlinerRenders += 1;
-                }}
-              >
-                <OutlinerPanel />
-              </Profiler>
-              <Profiler
-                id="mixer-scrub"
-                onRender={() => {
-                  mixerRenders += 1;
-                }}
-              >
-                <MixerPanel />
-              </Profiler>
-              <DeviceChainPanel />
-            </WorkbenchSessions>
-          </DataBlockOpsProvider>
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <DataBlockOpsProvider instances={[]} setInstances={() => undefined}>
+              <WorkbenchSessions>
+                <DeskReader />
+                <Profiler
+                  id="arranger-scrub"
+                  onRender={() => {
+                    arrangerRenders += 1;
+                  }}
+                >
+                  <ArrangerPanel />
+                </Profiler>
+                <Profiler
+                  id="outliner-scrub"
+                  onRender={() => {
+                    outlinerRenders += 1;
+                  }}
+                >
+                  <OutlinerPanel />
+                </Profiler>
+                <Profiler
+                  id="mixer-scrub"
+                  onRender={() => {
+                    mixerRenders += 1;
+                  }}
+                >
+                  <MixerPanel />
+                </Profiler>
+                <DeviceChainPanel />
+              </WorkbenchSessions>
+            </DataBlockOpsProvider>
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     const thresholdControl = await screen.findByLabelText(

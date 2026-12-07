@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { seedDesk } from '../deskTestUtils';
@@ -15,12 +17,6 @@ import {
 } from '../scene/sceneTestHelpers';
 import { ObjectsPanel } from './ObjectsPanel';
 import { PropertiesPanel } from './PropertiesPanel';
-import { mockEngineState } from './sceneEngineMock';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 async function seedWithLibraryAndAliases() {
   const notes = notesBlock('notes-1', [{ at: 0, pitches: [6000] }], 'Verse Notes');
@@ -59,7 +55,6 @@ async function seedWithLibraryAndAliases() {
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
 });
 
 describe('ObjectsPanel and Properties alias/library views (M5d)', () => {
@@ -68,12 +63,14 @@ describe('ObjectsPanel and Properties alias/library views (M5d)', () => {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'alias-1' });
 
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <ObjectsPanel />
-          <PropertiesPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <ObjectsPanel />
+            <PropertiesPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
 
     const card = await screen.findByTestId('library-object-card-lib-verse', undefined, {

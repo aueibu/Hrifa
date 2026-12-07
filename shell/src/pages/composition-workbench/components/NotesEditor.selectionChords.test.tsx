@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pitchFromMidicents, pitchToMidicents } from '../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
+import type { AudioEngine } from '../audio/types';
 import { ChordSessionProvider } from '../chordInput/ChordSessionProvider';
 import { ChordPanelStandIn } from '../chordInput/chordTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
@@ -21,12 +24,17 @@ import { NotesEditor } from './NotesEditor';
 // notes while another tool is active. The panel stands in for the dock Stage; the editor and the panel share one chord
 // session, exactly as on the page.
 
-const engine = vi.hoisted(() => ({
-  play: vi.fn(async () => ({ active: true, stop: () => undefined, setBusGain: () => undefined })),
-}));
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: engine.play, subscribe: () => () => undefined }),
-}));
+const engine = {
+  play: vi.fn(async () => ({
+    id: 'silent',
+    sourceId: 'silent',
+    active: true,
+    stop: () => undefined,
+    setBusGain: () => undefined,
+  })),
+};
+const testEngine = silentAudioEngine({ play: engine.play });
+delete (testEngine as Partial<AudioEngine>).noteOn;
 
 let desk: ReturnType<typeof useDesk>;
 
@@ -83,14 +91,16 @@ function dataBlockOf(notes: DataItem<NoteEventValue>[]): PacketBlock {
 
 async function open(seed: PacketBlock) {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <ChordSessionProvider>
-          <Harness />
-          <ChordPanelStandIn always />
-        </ChordSessionProvider>
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <ChordSessionProvider>
+            <Harness />
+            <ChordPanelStandIn always />
+          </ChordSessionProvider>
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(desk.loading).toBe(false));
   act(() => desk.addDataBlock(seed));

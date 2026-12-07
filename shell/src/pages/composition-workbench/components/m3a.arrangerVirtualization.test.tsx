@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { seedDesk } from '../deskTestUtils';
@@ -8,18 +10,11 @@ import { computeArrangerVerticalWindow } from '../scene/arrangerVirtualization';
 import { writeSceneSession } from '../scene/sceneSession';
 import { collectionBlock, sceneBlock, trackBlock } from '../scene/sceneTestHelpers';
 import { ArrangerPanel } from './ArrangerPanel';
-import { mockEngineState } from './sceneEngineMock';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 describe('M3a: ArrangerPanel vertical track virtualization', () => {
   beforeEach(() => {
     localStorage.clear();
     resetHistory();
-    mockEngineState.reset();
   });
 
   it('computes bounded slices with matching top/bottom spacer heights', () => {
@@ -64,11 +59,13 @@ describe('M3a: ArrangerPanel vertical track virtualization', () => {
 
     try {
       render(
-        <CompositionSettingsProvider>
-          <DeskProvider>
-            <ArrangerPanel />
-          </DeskProvider>
-        </CompositionSettingsProvider>
+        <AudioEngineProvider engine={silentAudioEngine()}>
+          <CompositionSettingsProvider>
+            <DeskProvider>
+              <ArrangerPanel />
+            </DeskProvider>
+          </CompositionSettingsProvider>
+        </AudioEngineProvider>
       );
 
       const grid = await screen.findByRole('grid', { name: 'Scene timeline' }, { timeout: 4000 });

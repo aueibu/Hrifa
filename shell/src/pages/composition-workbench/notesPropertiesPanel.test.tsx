@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { pitchFromMidicents } from '../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { CompositionInspector } from './components/CompositionInspector';
 import { DeskView } from './components/DeskView';
 import { NotesEditor } from './components/NotesEditor';
@@ -15,16 +17,6 @@ import { packet, type DataItem } from './model';
 import { musicalDuration, musicalPosition, rational } from './musicalTime';
 import { editNotesProperties, readNotesProperties, withNotesProperties } from './notesProperties';
 import { openProject, saveProject } from './projects';
-
-vi.mock('./audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    playing: false,
-    play: async () => undefined,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
 
 /** The data-block inspector as the workbench mounts it, for the data-block the desk holds. */
 function InspectorHarness() {
@@ -103,11 +95,13 @@ function legacyDataBlock(id = 'old', extent = 8): PacketBlock {
 
 async function open(seed?: PacketBlock) {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <Harness />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <Harness />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(desk.loading).toBe(false));
   act(() => {
@@ -388,11 +382,13 @@ describe('notes properties robustness', () => {
       },
     };
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <Harness />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <Harness />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(desk.loading).toBe(false));
     act(() => desk.addDataBlock(pulse));
@@ -530,11 +526,13 @@ describe('freezing an old data-block at its first edit', () => {
 describe('the data-block inspector', () => {
   function mountInspector() {
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <InspectorHarness />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <InspectorHarness />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
   }
 

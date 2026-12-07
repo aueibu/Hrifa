@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { dataBlockEditorFor } from '../dataBlockEditors';
 import { DATA_BLOCK_SCHEMA_VERSION } from '../dataBlocks/registry';
@@ -9,10 +11,6 @@ import { packet } from '../model';
 import { readNoteEditor } from '../noteEditorChannel';
 import { DataBlockOperatorsPanel } from './DataBlockOperatorsPanel';
 import { RhythmRollEditor } from './RhythmRollEditor';
-
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: async () => undefined, subscribe: () => () => undefined }),
-}));
 
 let desk: ReturnType<typeof useDesk>;
 
@@ -35,11 +33,13 @@ beforeEach(() => {
 describe('RhythmRollEditor for list | duration rhythm blocks', () => {
   it('opens list | duration blocks with named generator rows, edits inter-onsets, and converts to Notes', async () => {
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <Harness />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <Harness />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(desk.loading).toBe(false));
     act(() => {
@@ -121,11 +121,13 @@ describe('RhythmRollEditor for list | duration rhythm blocks', () => {
 
   it('starts blank blocks with 1 lane, supports + Lane / - Lane, keeps cross-lane durations intact, and mounts VelocityLane', async () => {
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <Harness />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <Harness />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(desk.loading).toBe(false));
     act(() => {
@@ -203,11 +205,13 @@ describe('RhythmRollEditor for list | duration rhythm blocks', () => {
 describe('RhythmRollEditor shows the block length and loop like the Notes editor', () => {
   async function openRhythm(metadata: Record<string, unknown>) {
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <Harness />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <Harness />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(desk.loading).toBe(false));
     act(() => {

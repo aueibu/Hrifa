@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { pitchFromMidicents } from '../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import type { ChordSession } from '../chordInput/chordSession';
 import { ChordSessionProvider, useChordSession } from '../chordInput/ChordSessionProvider';
 import { ChordPanelStandIn } from '../chordInput/chordTestUtils';
@@ -15,13 +17,6 @@ import { NotesEditor } from './NotesEditor';
 
 // M6c: in selection mode the roll draws ghosts for the chord the picker would insert on EVERY selected note, by the
 // same code Insert runs, so the ghosts equal the notes Insert then adds.
-
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({
-    play: async () => ({ active: true, stop: () => undefined, setBusGain: () => undefined }),
-    subscribe: () => () => undefined,
-  }),
-}));
 
 let desk: ReturnType<typeof useDesk>;
 let chordSession: ChordSession;
@@ -79,14 +74,16 @@ function dataBlockOf(notes: DataItem<NoteEventValue>[]): PacketBlock {
 
 async function open(seed: PacketBlock) {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <ChordSessionProvider>
-          <Harness />
-          <ChordPanelStandIn always />
-        </ChordSessionProvider>
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <ChordSessionProvider>
+            <Harness />
+            <ChordPanelStandIn always />
+          </ChordSessionProvider>
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   await waitFor(() => expect(desk.loading).toBe(false));
   act(() => desk.addDataBlock(seed));

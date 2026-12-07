@@ -1,16 +1,12 @@
 import { act } from 'react';
 import { fireEvent, render, screen, userEvent } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { transportStore } from '../audio/transportStore';
 import { CompositionSettingsProvider, useCompositionSettingsActions } from '../compositionSettings';
 import { writePositionFormat } from '../positionFormatPreference';
 import { PositionReadout } from './PositionReadout';
-import { mockEngineState } from './sceneEngineMock';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 let setMeter: (meter: string) => void = () => undefined;
 
@@ -22,17 +18,18 @@ function MeterHandle() {
 
 beforeEach(() => {
   localStorage.clear();
-  mockEngineState.reset();
   transportStore.reset();
   writePositionFormat('ticks');
 });
 
 function renderReadout() {
   return render(
-    <CompositionSettingsProvider>
-      <MeterHandle />
-      <PositionReadout />
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <MeterHandle />
+        <PositionReadout />
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
 }
 

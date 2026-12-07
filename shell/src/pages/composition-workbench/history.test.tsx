@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { act, fireEvent, render, renderHook, screen, userEvent } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { TransportBar } from './components/TransportBar';
 import { CompositionSettingsProvider, useCompositionSettings } from './compositionSettings';
 import {
@@ -25,16 +27,6 @@ import {
   isRecordedStateKey,
   usePersistentState,
 } from './usePersistentState';
-
-vi.mock('./audio/AudioEngineProvider', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./audio/AudioEngineProvider')>()),
-  useAudioEngine: () => ({
-    playing: false,
-    subscribe: () => () => undefined,
-    setTransport: () => undefined,
-    stopAll: () => undefined,
-  }),
-}));
 
 const KEY = 'hrifa.composition-workbench.test.value.v1';
 
@@ -353,10 +345,12 @@ describe('Ctrl+Z in a focused field', () => {
 
   it('reverts a typing burst in one step through the workbench history', async () => {
     render(
-      <CompositionSettingsProvider>
-        <TransportBar selectedInstanceId={null} />
-        <Field />
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <TransportBar selectedInstanceId={null} />
+          <Field />
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const field = screen.getByLabelText('field');
     await userEvent.click(field);
@@ -379,10 +373,12 @@ describe('Ctrl+Z in a focused field', () => {
 
   it('does nothing when Alt is held', async () => {
     render(
-      <CompositionSettingsProvider>
-        <TransportBar selectedInstanceId={null} />
-        <Field />
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <TransportBar selectedInstanceId={null} />
+          <Field />
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const field = screen.getByLabelText('field');
     await userEvent.type(field, 'x');
@@ -400,11 +396,13 @@ describe('Ctrl+Z in a focused field', () => {
       );
     }
     render(
-      <CompositionSettingsProvider>
-        <TransportBar selectedInstanceId={null} />
-        <Field />
-        <Probe />
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <TransportBar selectedInstanceId={null} />
+          <Field />
+          <Probe />
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const undoButton = screen.getByRole('button', { name: 'Undo' });
     expect(undoButton).toBeDisabled();

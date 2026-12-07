@@ -9,6 +9,8 @@ import {
   within,
 } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from './audio/AudioEngineProvider';
+import { silentAudioEngine } from './audio/audioTestUtils';
 import { ProjectMenu } from './components/ProjectMenu';
 import {
   CompositionSettingsProvider,
@@ -48,9 +50,6 @@ import { compositionStateKeys } from './stateKeys';
 import { usePersistentState } from './usePersistentState';
 
 const stopAll = vi.fn();
-vi.mock('./audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ stopAll }),
-}));
 
 const nodeKey = 'hrifa.composition-workbench.fractioning.a.v1';
 const extraKey = 'hrifa.composition-workbench.interference.generators.v1.instance.x';
@@ -471,10 +470,12 @@ describe('the page closing for a reload', () => {
     }
     const reload = vi.fn();
     render(
-      <DeskProvider>
-        <Probe />
-        <ProjectMenu reload={reload} />
-      </DeskProvider>
+      <AudioEngineProvider engine={silentAudioEngine({ stopAll })}>
+        <DeskProvider>
+          <Probe />
+          <ProjectMenu reload={reload} />
+        </DeskProvider>
+      </AudioEngineProvider>
     );
     await waitFor(() => expect(desk!.loading).toBe(false));
     act(() => desk!.addDataBlock(dataBlock('a')));
@@ -579,10 +580,12 @@ describe('ProjectMenu', () => {
       return null;
     }
     render(
-      <DeskProvider>
-        <Probe />
-        <ProjectMenu reload={reload} />
-      </DeskProvider>
+      <AudioEngineProvider engine={silentAudioEngine({ stopAll })}>
+        <DeskProvider>
+          <Probe />
+          <ProjectMenu reload={reload} />
+        </DeskProvider>
+      </AudioEngineProvider>
     );
     return { desk: () => desk!, reload };
   }
@@ -639,12 +642,14 @@ describe('ProjectMenu', () => {
       return null;
     }
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider>
-          <Probe />
-          <ProjectMenu reload={vi.fn()} />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={silentAudioEngine({ stopAll })}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <Probe />
+            <ProjectMenu reload={vi.fn()} />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await saveAs(user, 'P');
     expect(readCurrentProject()?.dirty).toBe(false);

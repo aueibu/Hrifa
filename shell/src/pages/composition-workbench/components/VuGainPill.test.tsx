@@ -1,9 +1,13 @@
+import type { ReactNode } from 'react';
 import { fireEvent, render, screen } from '@test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
 import { GAIN_DB_MIN } from '../audio/audioSchema';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { VuGainPill } from './VuGainPill';
 
-vi.mock('../audio/AudioEngineProvider', () => ({ useAudioEngine: () => ({}) }));
+const renderWithAudio = (ui: ReactNode) =>
+  render(<AudioEngineProvider engine={silentAudioEngine()}>{ui}</AudioEngineProvider>);
 
 const pill = () => screen.getByRole('slider', { name: 'Gain Lead' });
 const wheel = (deltaY: number, init: WheelEventInit = {}) => {
@@ -17,7 +21,7 @@ describe('VuGainPill held wheel (M10)', () => {
   it('previews each notch, commits once on release, and prevents scrolling', () => {
     const onPreview = vi.fn();
     const onChange = vi.fn();
-    render(
+    renderWithAudio(
       <VuGainPill busId="t" label="Lead" gainDb={0} onPreview={onPreview} onChange={onChange} />
     );
     press();
@@ -36,7 +40,7 @@ describe('VuGainPill held wheel (M10)', () => {
     const lock = vi.fn();
     Element.prototype.requestPointerLock = lock;
     const onChange = vi.fn();
-    render(
+    renderWithAudio(
       <VuGainPill busId="t" label="Lead" gainDb={0} onPreview={vi.fn()} onChange={onChange} />
     );
     expect(wheel(-100).defaultPrevented).toBe(false);
@@ -49,7 +53,7 @@ describe('VuGainPill held wheel (M10)', () => {
   it('Escape reverts the preview, and wheel then drag both count', () => {
     const onPreview = vi.fn();
     const onChange = vi.fn();
-    render(
+    renderWithAudio(
       <VuGainPill busId="t" label="Lead" gainDb={-10} onPreview={onPreview} onChange={onChange} />
     );
     press();
@@ -65,7 +69,7 @@ describe('VuGainPill held wheel (M10)', () => {
 
   it('steps down from the minimum to -inf', () => {
     const onChange = vi.fn();
-    render(
+    renderWithAudio(
       <VuGainPill
         busId="t"
         label="Lead"
@@ -82,7 +86,7 @@ describe('VuGainPill held wheel (M10)', () => {
 
   it('without a preview path each notch commits, as the drag does', () => {
     const onChange = vi.fn();
-    render(<VuGainPill busId="t" label="Lead" gainDb={0} onChange={onChange} />);
+    renderWithAudio(<VuGainPill busId="t" label="Lead" gainDb={0} onChange={onChange} />);
     press();
     wheel(-100);
     expect(onChange).toHaveBeenCalledWith(1);
@@ -104,7 +108,7 @@ describe('VuGainPill held wheel ends with every kind of press end (M10)', () => 
     for (const end of ends) {
       const onPreview = vi.fn();
       const onChange = vi.fn();
-      const { unmount } = render(
+      const { unmount } = renderWithAudio(
         <VuGainPill busId="t" label="Lead" gainDb={0} onPreview={onPreview} onChange={onChange} />
       );
       press();
@@ -122,7 +126,7 @@ describe('VuGainPill held wheel ends with every kind of press end (M10)', () => 
 describe('VuGainPill Shift drag (M10 c)', () => {
   it('needs 5 times the distance: 10 px plain = 50 px with Shift', () => {
     const plainPreview = vi.fn();
-    const first = render(
+    const first = renderWithAudio(
       <VuGainPill busId="t" label="Lead" gainDb={0} onPreview={plainPreview} onChange={vi.fn()} />
     );
     press();
@@ -131,7 +135,7 @@ describe('VuGainPill Shift drag (M10 c)', () => {
     fireEvent.pointerUp(pill());
     first.unmount();
     const finePreview = vi.fn();
-    render(
+    renderWithAudio(
       <VuGainPill busId="t" label="Lead" gainDb={0} onPreview={finePreview} onChange={vi.fn()} />
     );
     press();

@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { redo, resetHistory, undo } from '../history';
@@ -16,24 +18,24 @@ import {
 } from '../scene/sceneTestHelpers';
 import type { ModifierInstance } from '../scene/sceneTypes';
 import { OpenDataBlockContext } from './OpenDataBlockContext';
-import { mockEngineState } from './sceneEngineMock';
+import { mockEngine, mockEngineState } from './sceneEngineMock';
 import { OutlinerPanel, PropertiesPanel } from './ScenePanels';
 
 // A stand-in engine (components/sceneEngineMock.ts): sessions per source id, like the real one.
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 const played = mockEngineState.played;
+const sceneTestEngine = () =>
+  Object.defineProperties(silentAudioEngine(), Object.getOwnPropertyDescriptors(mockEngine));
 
 function renderPanels() {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider initialDataBlocks={[claveBlock()]}>
-        <OutlinerPanel />
-        <PropertiesPanel />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={sceneTestEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider initialDataBlocks={[claveBlock()]}>
+          <OutlinerPanel />
+          <PropertiesPanel />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
   expect(screen.getByText('No scene yet')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'New scene' })).toBeEnabled();
@@ -279,36 +281,38 @@ describe('the Used by table in Properties (L5)', () => {
       propertiesTab: 'data',
     });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            claveBlock(),
-            trackBlock('tv'),
-            trackBlock('tc'),
-            objectBlock(
-              'a',
-              { primaryDataRef: { id: 'clave' }, start: 16, duration: 6, trackRef: { id: 'tv' } },
-              'Late'
-            ),
-            objectBlock(
-              'b',
-              { primaryDataRef: { id: 'clave' }, start: 0, duration: 8, trackRef: { id: 'tv' } },
-              'First'
-            ),
-            objectBlock(
-              'd',
-              { primaryDataRef: { id: 'clave' }, start: 4, trackRef: { id: 'tc' } },
-              'Middle'
-            ),
-            collectionBlock('verse', ['tv'], {}, 'Verse'),
-            collectionBlock('chorus', ['tc'], {}, 'Chorus'),
-            collectionBlock('root', ['verse', 'chorus']),
-            sceneBlock('s', 'root'),
-          ]}
-        >
-          <PropertiesPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={sceneTestEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              trackBlock('tv'),
+              trackBlock('tc'),
+              objectBlock(
+                'a',
+                { primaryDataRef: { id: 'clave' }, start: 16, duration: 6, trackRef: { id: 'tv' } },
+                'Late'
+              ),
+              objectBlock(
+                'b',
+                { primaryDataRef: { id: 'clave' }, start: 0, duration: 8, trackRef: { id: 'tv' } },
+                'First'
+              ),
+              objectBlock(
+                'd',
+                { primaryDataRef: { id: 'clave' }, start: 4, trackRef: { id: 'tc' } },
+                'Middle'
+              ),
+              collectionBlock('verse', ['tv'], {}, 'Verse'),
+              collectionBlock('chorus', ['tc'], {}, 'Chorus'),
+              collectionBlock('root', ['verse', 'chorus']),
+              sceneBlock('s', 'root'),
+            ]}
+          >
+            <PropertiesPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const toggle = screen.getByRole('button', { name: /Used by 3/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -335,19 +339,21 @@ describe('the Modifiers section of Properties (O3-ii)', () => {
   function renderObject(modifiers: ModifierInstance[], withPitchSet = true) {
     writeSceneSession({ activeSceneId: 's', selectedId: 'o', propertiesTab: 'modifiers' });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            claveBlock(),
-            ...(withPitchSet ? [pitchSetBlock('P', [6000, 6400, 6700], 'P')] : []),
-            objectBlock('o', { primaryDataRef: { id: 'clave' }, modifiers }, 'Obj'),
-            collectionBlock('c', ['o']),
-            sceneBlock('s', 'c'),
-          ]}
-        >
-          <PropertiesPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={sceneTestEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              ...(withPitchSet ? [pitchSetBlock('P', [6000, 6400, 6700], 'P')] : []),
+              objectBlock('o', { primaryDataRef: { id: 'clave' }, modifiers }, 'Obj'),
+              collectionBlock('c', ['o']),
+              sceneBlock('s', 'c'),
+            ]}
+          >
+            <PropertiesPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     expect(screen.getByRole('button', { name: 'Add Modifier' })).toBeEnabled();
   }
@@ -448,29 +454,31 @@ describe('the tabs of Properties (U6)', () => {
   function renderTabs(session: Parameters<typeof writeSceneSession>[0]) {
     writeSceneSession({ activeSceneId: 's', ...session });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            claveBlock(),
-            trackBlock('tv'),
-            objectBlock(
-              'a',
-              { primaryDataRef: { id: 'clave' }, start: 0, trackRef: { id: 'tv' } },
-              'First'
-            ),
-            objectBlock(
-              'b',
-              { primaryDataRef: { id: 'clave' }, start: 4, trackRef: { id: 'tv' } },
-              'Second'
-            ),
-            collectionBlock('verse', ['tv'], {}, 'Verse'),
-            collectionBlock('root', ['verse']),
-            sceneBlock('s', 'root'),
-          ]}
-        >
-          <PropertiesPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={sceneTestEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              trackBlock('tv'),
+              objectBlock(
+                'a',
+                { primaryDataRef: { id: 'clave' }, start: 0, trackRef: { id: 'tv' } },
+                'First'
+              ),
+              objectBlock(
+                'b',
+                { primaryDataRef: { id: 'clave' }, start: 4, trackRef: { id: 'tv' } },
+                'Second'
+              ),
+              collectionBlock('verse', ['tv'], {}, 'Verse'),
+              collectionBlock('root', ['verse']),
+              sceneBlock('s', 'root'),
+            ]}
+          >
+            <PropertiesPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     const first = session.selectedId === 'a' ? 'First' : '';
@@ -554,21 +562,23 @@ describe('the tabs of Properties (U6)', () => {
     const open = vi.fn();
     writeSceneSession({ activeSceneId: 's', selectedId: 'a', propertiesTab: 'data' });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            claveBlock(),
-            objectBlock('a', { primaryDataRef: { id: 'clave' }, start: 0 }, 'First'),
-            objectBlock('e', { start: 4 }, 'Hollow'),
-            collectionBlock('root', ['a', 'e']),
-            sceneBlock('s', 'root'),
-          ]}
-        >
-          <OpenDataBlockContext.Provider value={open}>
-            <PropertiesPanel />
-          </OpenDataBlockContext.Provider>
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={sceneTestEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              objectBlock('a', { primaryDataRef: { id: 'clave' }, start: 0 }, 'First'),
+              objectBlock('e', { start: 4 }, 'Hollow'),
+              collectionBlock('root', ['a', 'e']),
+              sceneBlock('s', 'root'),
+            ]}
+          >
+            <OpenDataBlockContext.Provider value={open}>
+              <PropertiesPanel />
+            </OpenDataBlockContext.Provider>
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const button = screen.getByRole('button', { name: 'Edit data' });
     expect(button).toBeEnabled();
@@ -590,28 +600,38 @@ describe('Tracks in the Outliner and Properties (TK2)', () => {
   function renderTracks(selectedId: string | null = null) {
     writeSceneSession({ activeSceneId: 's', selectedId });
     render(
-      <CompositionSettingsProvider>
-        <DeskProvider
-          initialDataBlocks={[
-            claveBlock(),
-            sceneBlock('s', 'root'),
-            collectionBlock('root', ['rh', 'pedal'], {}, 'Piano'),
-            trackBlock('rh', false, 'RH'),
-            trackBlock('pedal', false, 'Pedal'),
-            objectBlock('theme', { start: 0, duration: 4, trackRef: { id: 'rh' } }, 'Theme'),
-            objectBlock('hold1', { start: 0, duration: 4, trackRef: { id: 'pedal' } }, 'Hold one'),
-            objectBlock('hold2', { start: 4, duration: 4, trackRef: { id: 'pedal' } }, 'Hold two'),
-            objectBlock(
-              'chord',
-              { parentRef: { id: 'theme' }, start: 1, duration: 2, trackRef: { id: 'pedal' } },
-              'Chord'
-            ),
-          ]}
-        >
-          <OutlinerPanel />
-          <PropertiesPanel />
-        </DeskProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={sceneTestEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              sceneBlock('s', 'root'),
+              collectionBlock('root', ['rh', 'pedal'], {}, 'Piano'),
+              trackBlock('rh', false, 'RH'),
+              trackBlock('pedal', false, 'Pedal'),
+              objectBlock('theme', { start: 0, duration: 4, trackRef: { id: 'rh' } }, 'Theme'),
+              objectBlock(
+                'hold1',
+                { start: 0, duration: 4, trackRef: { id: 'pedal' } },
+                'Hold one'
+              ),
+              objectBlock(
+                'hold2',
+                { start: 4, duration: 4, trackRef: { id: 'pedal' } },
+                'Hold two'
+              ),
+              objectBlock(
+                'chord',
+                { parentRef: { id: 'theme' }, start: 1, duration: 2, trackRef: { id: 'pedal' } },
+                'Chord'
+              ),
+            ]}
+          >
+            <OutlinerPanel />
+            <PropertiesPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     expect(screen.getByRole('treeitem', { name: /Theme/ })).toBeInTheDocument();
   }

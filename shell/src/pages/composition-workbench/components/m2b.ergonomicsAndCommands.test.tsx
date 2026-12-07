@@ -2,16 +2,13 @@ import { fireEvent, render, screen } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { commandRouter } from '../../../lib/commands';
 import { edoPitch } from '../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { packet as createNotePacket } from '../model';
 import { musicalDuration, musicalPosition } from '../musicalTime';
 import { startMixerGainDrag, startMixerPanDrag } from './mixerDrag';
 import { NOTES_EDITOR_PANEL_ID, useNotesEditorKeyboard } from './useNotesEditorKeyboard';
 import { VuGainPill } from './VuGainPill';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 describe('M2b: detents, lostpointercapture cleanup, and CommandRouter migration', () => {
   beforeEach(() => {
@@ -90,7 +87,15 @@ describe('M2b: detents, lostpointercapture cleanup, and CommandRouter migration'
     const onPreview = vi.fn();
     const onChange = vi.fn();
     render(
-      <VuGainPill busId="t1" label="Bass" gainDb={-1.0} onPreview={onPreview} onChange={onChange} />
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <VuGainPill
+          busId="t1"
+          label="Bass"
+          gainDb={-1.0}
+          onPreview={onPreview}
+          onChange={onChange}
+        />
+      </AudioEngineProvider>
     );
     const pill = screen.getByRole('slider', { name: 'Gain Bass' });
     fireEvent.pointerDown(pill, { button: 0, clientY: 100, pointerId: 7 });
@@ -155,7 +160,11 @@ describe('M2b: detents, lostpointercapture cleanup, and CommandRouter migration'
       );
     }
 
-    render(<Harness />);
+    render(
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <Harness />
+      </AudioEngineProvider>
+    );
     const panelIds = commandRouter
       .listBindings('panel')
       .filter((b) => b.panelId === NOTES_EDITOR_PANEL_ID)

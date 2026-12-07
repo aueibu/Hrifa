@@ -1,33 +1,30 @@
 import { act } from 'react';
 import { render, renderHook, screen } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { transportStore } from '../audio/transportStore';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
 import { resetHistory } from '../history';
 import { useScenePlayback } from '../scene/useScenePlayback';
-import { mockEngineState } from './sceneEngineMock';
 import { TransportBar } from './TransportBar';
-
-vi.mock('../audio/AudioEngineProvider', async () => {
-  const { mockEngine } = await import('./sceneEngineMock');
-  return { useAudioEngine: () => mockEngine };
-});
 
 beforeEach(() => {
   localStorage.clear();
   resetHistory();
-  mockEngineState.reset();
   transportStore.reset();
 });
 
 function renderBar() {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <TransportBar selectedInstanceId={null} />
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <TransportBar selectedInstanceId={null} />
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
 }
 
@@ -57,7 +54,11 @@ describe('header Play refusal', () => {
 describe('single playback owner', () => {
   it('one useScenePlayback registers exactly one toggle and publishes its refusal', () => {
     const spy = vi.spyOn(transportStore, 'registerToggle');
-    const { unmount } = renderHook(() => useScenePlayback(null, null));
+    const { unmount } = renderHook(() => useScenePlayback(null, null), {
+      wrapper: ({ children }) => (
+        <AudioEngineProvider engine={silentAudioEngine()}>{children}</AudioEngineProvider>
+      ),
+    });
     expect(spy).toHaveBeenCalledTimes(1);
     expect(transportStore.getCoarseSnapshot().refusal).toBe('Create or choose a scene first.');
     unmount();

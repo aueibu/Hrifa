@@ -2,6 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pitchToMidicents } from '../../../lib/pitch-output/pitch';
+import { AudioEngineProvider } from '../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../audio/audioTestUtils';
+import type { AudioEngine } from '../audio/types';
 import { NotesEditor } from '../components/NotesEditor';
 import { CompositionSettingsProvider, defaultProjectPitchSet } from '../compositionSettings';
 import { DeskProvider, useDesk } from '../desk';
@@ -15,12 +18,17 @@ import { ChordsPanel } from './ChordsPanel';
 import { ChordPanelStandIn } from './chordTestUtils';
 
 // The audition path: a stand-in audio engine that makes no sound and records what was played.
-const engine = vi.hoisted(() => ({
-  play: vi.fn(async () => ({ active: true, stop: () => undefined, setBusGain: () => undefined })),
-}));
-vi.mock('../audio/AudioEngineProvider', () => ({
-  useAudioEngine: () => ({ play: engine.play, subscribe: () => () => undefined }),
-}));
+const engine = {
+  play: vi.fn(async () => ({
+    id: 'silent',
+    sourceId: 'silent',
+    active: true,
+    stop: () => undefined,
+    setBusGain: () => undefined,
+  })),
+};
+const testEngine = silentAudioEngine({ play: engine.play });
+delete (testEngine as Partial<AudioEngine>).noteOn;
 
 beforeEach(() => {
   localStorage.clear();
@@ -75,11 +83,13 @@ describe('a second chord host that is not a data-block', () => {
     const user = userEvent.setup();
     const lastRequest = { current: null as unknown };
     render(
-      <CompositionSettingsProvider>
-        <WorkbenchSessions>
-          <ProgressionList lastRequest={lastRequest} />
-        </WorkbenchSessions>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <WorkbenchSessions>
+            <ProgressionList lastRequest={lastRequest} />
+          </WorkbenchSessions>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     expect(screen.getByText('Pick a position in the list.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Choose position' }));
@@ -92,11 +102,13 @@ describe('a second chord host that is not a data-block', () => {
   it('Enter from the page body inserts the current chord and Esc closes the picker (the keys work in any host)', async () => {
     const user = userEvent.setup();
     render(
-      <CompositionSettingsProvider>
-        <WorkbenchSessions>
-          <ProgressionList />
-        </WorkbenchSessions>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <WorkbenchSessions>
+            <ProgressionList />
+          </WorkbenchSessions>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     await user.click(screen.getByRole('button', { name: 'Choose position' }));
     fireEvent.keyDown(document.body, { key: 'Enter' });
@@ -107,11 +119,13 @@ describe('a second chord host that is not a data-block', () => {
 
   it('shows an empty state with no claim', () => {
     render(
-      <CompositionSettingsProvider>
-        <WorkbenchSessions>
-          <ChordsPanel />
-        </WorkbenchSessions>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <WorkbenchSessions>
+            <ChordsPanel />
+          </WorkbenchSessions>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     expect(document.querySelector('[data-ready-line]')).toHaveTextContent(
       'No target: open a data-block to insert'
@@ -121,11 +135,13 @@ describe('a second chord host that is not a data-block', () => {
   it('with no claim the panel still auditions: a chord click sounds, nothing is inserted (A7)', async () => {
     const user = userEvent.setup();
     render(
-      <CompositionSettingsProvider>
-        <WorkbenchSessions>
-          <ChordsPanel />
-        </WorkbenchSessions>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <WorkbenchSessions>
+            <ChordsPanel />
+          </WorkbenchSessions>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     expect(document.querySelector('[data-ready-line]')).toHaveTextContent(
       'No target: open a data-block to insert'
@@ -199,11 +215,13 @@ const pitches = () =>
 
 function mountWithDesk(content: ReactNode) {
   render(
-    <CompositionSettingsProvider>
-      <DeskProvider>
-        <WorkbenchSessions>{content}</WorkbenchSessions>
-      </DeskProvider>
-    </CompositionSettingsProvider>
+    <AudioEngineProvider engine={testEngine}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <WorkbenchSessions>{content}</WorkbenchSessions>
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
   );
 }
 
@@ -302,13 +320,15 @@ describe('the session store', () => {
       return null;
     }
     render(
-      <CompositionSettingsProvider>
-        <ChordSessionProvider session={session}>
-          <HoverReader />
-          <AnchorReader />
-          <Child />
-        </ChordSessionProvider>
-      </CompositionSettingsProvider>
+      <AudioEngineProvider engine={testEngine}>
+        <CompositionSettingsProvider>
+          <ChordSessionProvider session={session}>
+            <HoverReader />
+            <AnchorReader />
+            <Child />
+          </ChordSessionProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
     );
     const before = { ...renders };
     for (const start of [1, 2, 3]) {
