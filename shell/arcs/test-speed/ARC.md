@@ -32,58 +32,49 @@ Cut wall-clock runtime of Hrifa's heaviest UI test suites and gates (`check:hfl`
 Checkbox rule (GOVERNANCE-8, GOVERNANCE-13): tick `[x]` only when `PROGRESS.md` records the gate command, pass/fail counts, and a passing `RECEIPTS.md` receipt for the staged code (or the human's quoted answer for human-only checks).
 
 ### Setup (orchestrator, after human approves this file and before C0)
-- Lock `package.json`, add `check:test-speed`, confirm green, commit `arcs/test-speed/` + `package.json`, release lock.
+- DONE (`2265ed3`, `9c2ee25`).
 - Acceptance:
-  - [ ] `check:test-speed` exists in `package.json` and passes.
+  - [x] `check:test-speed` exists in `package.json` and passes.
 
 ### C0: Context scan (orchestrator)
-- Read `shell/ARCHITECTURE.md` (relevant headings), grep `DECISIONS.md` (for `LabTooltip`, `test-utils`, `MantineProvider`, `userEvent`, `DeskProvider`, `check:hfl`, `check:workbench`, plus newest rows), check `BACKLOG.md`, active arc statuses under `arcs/`, and `arcs/LOCKS.md`. Note any cross-page imports of edited modules. Record baseline timings for the 5 benchmark suites in `PROGRESS.md` and write `arcs/test-speed/DIGEST.md`.
+- DONE (`9c2ee25`).
 - Acceptance:
-  - [ ] `PROGRESS.md` records the scan result (other arcs, locks, relevant decisions/backlog, baseline timings) and `DIGEST.md` exists.
-- Human checkpoint after: no
+  - [x] `PROGRESS.md` records the scan result (other arcs, locks, relevant decisions/backlog, baseline timings) and `DIGEST.md` exists.
 
-### M1: Lazy `LabTooltip` & test-harness fast-paths (builder, 100k tokens, target 45 calls)
-- Scope:
-  - `src/pages/harmonic-field-lab/components/ui.tsx`: lazy-mount Mantine `<Tooltip>` inside `LabTooltip` on first hover/focus/touch so idle controls do not mount `@floating-ui` hooks; preserve nested-tooltip suppression, keyboard focus, disabled state, and developer-menu options.
-  - `test-utils/render.tsx` & `test-utils/index.ts`: streamline `MantineProvider` test flags (`withCssVariables={false}`, `withGlobalClasses={false}`, zero-duration transitions where safe for all existing tests) and provide fast `userEvent` pointer-events defaults while preserving opt-in real checks for overlay/shield tests.
-  - Register `TESTSPEED-1` in `DECISIONS.md` and add/verify tooltip behavior tests.
+### M1: Lazy `LabTooltip` & test-harness fast-paths (`TESTSPEED-1`)
+- DONE (`b9dd515`, `4e7cd63`; reviewed by: antigravity Carbon, PASS).
 - Acceptance:
-  - [ ] Tooltip tests prove hover open, focus open, nested inner-wins suppression, and disabled/delay options still work.
-  - [ ] `ChordLibrary.test.tsx` and `HarmonicFieldLab.moderoot.test.tsx` pass with measurable speedup and zero assertion changes.
-  - [ ] `TESTSPEED-1` appended to `DECISIONS.md`.
-  - [ ] `check:test-speed` passes (at arc close).
-- Human checkpoint after: no (waived by human 2026-12-06: test at end)
+  - [x] Tooltip tests prove hover open, focus open, nested inner-wins suppression, and disabled/delay options still work.
+  - [x] `ChordLibrary.test.tsx` and `HarmonicFieldLab.moderoot.test.tsx` pass with measurable speedup and zero assertion changes.
+  - [x] `TESTSPEED-1` appended to `DECISIONS.md`.
+  - [x] `check:test-speed` passes (at arc close).
 
-### M2a: HFL state seeding helper & repeat-setup full-page suites (builder, 100k tokens, target 50 calls)
-- Scope: Add `seedLabState(...)` in `src/pages/harmonic-field-lab/testUtils.tsx` (seeding `KEY_TABS`/`KEY_LAYOUT`/`KEY_SETTINGS` before `render()`) and convert the heaviest repeat-setup suites (`moderoot`, `keys`, `beats`, `pairs`, plus top `pickPreset` repeaters found in C0) away from click-choreography setup. Keep real Preset-browser / Subset-UI tests (`live`, `library`, etc.) exercising the real UI.
+### M2a: HFL state seeding helper & repeat-setup full-page suites
+- DONE (`7fec239`; reviewed by: antigravity Carbon, PASS).
 - Acceptance:
-  - [ ] Every converted HFL test file passes with the same test count and assertions.
-  - [ ] `HarmonicFieldLab.moderoot.test.tsx` runtime drops substantially vs. C0 baseline.
-  - [ ] `check:test-speed` passes (at arc close).
-- Human checkpoint after: no
+  - [x] Every converted HFL test file passes with the same test count and assertions.
+  - [x] `HarmonicFieldLab.moderoot.test.tsx` runtime drops substantially vs. C0 baseline.
+  - [x] `check:test-speed` passes (at arc close).
 
-### M2b: Panel-scoped HFL suites (builder, 100k tokens, target 50 calls)
-- Scope: Narrow single-panel HFL test suites that do not test page chrome or panel layout (`shelf`, `reach`, `roughness`, `composites2`, `positional`, `positional2`, and `ChordLibrary` if panel-scopeable) to mount `<LabProvider>` + target panel instead of full `<HarmonicFieldLabPage />`.
+### M2b: Panel-scoped HFL suites
+- DONE (`7b8cf4f`; reviewed by: antigravity Carbon, PASS).
 - Acceptance:
-  - [ ] Every narrowed HFL test file passes with the same test count and assertions.
-  - [ ] `check:test-speed` passes (at arc close).
-- Human checkpoint after: no
+  - [x] Every narrowed HFL test file passes with the same test count and assertions.
+  - [x] `check:test-speed` passes (at arc close).
 
-### M3a: Workbench fast synchronous desk seeding (builder, 100k tokens, target 45 calls)
-- Scope: Add optional synchronous initial data-blocks support on `DeskProvider` (`src/pages/composition-workbench/desk.tsx`) so non-storage UI tests skip `fake-indexeddb` async boot + `waitFor` polling; keep real IndexedDB persistence tests unchanged. Record `TESTSPEED-2` in `DECISIONS.md`.
+### M3a: Workbench fast synchronous desk seeding (`TESTSPEED-2`)
+- DONE (`d5341ec`; reviewed by: antigravity Carbon, PASS).
 - Acceptance:
-  - [ ] Existing desk persistence tests (`desk.test.tsx`, etc.) pass unchanged.
-  - [ ] New synchronous seed path is covered by tests and recorded in `DECISIONS.md` (`TESTSPEED-2`).
-  - [ ] `check:test-speed` passes (at arc close).
-- Human checkpoint after: no
+  - [x] Existing desk persistence tests (`desk.test.tsx`, etc.) pass unchanged.
+  - [x] New synchronous seed path is covered by tests and recorded in `DECISIONS.md` (`TESTSPEED-2`).
+  - [x] `check:test-speed` passes (at arc close).
 
-### M3b: Split workbench long-pole test files (builder, 100k tokens, target 45 calls)
-- Scope: Split `dataBlockOperatorsPanel.test.tsx` (77 tests) and `components/NotesEditor.test.tsx` (116 tests) into 2–3 logical sibling files each so Vitest's 6 workers share the critical path, adopting fast desk seeding where tests do not test IndexedDB loading.
+### M3b: Split workbench long-pole test files
+- DONE (`983851a`, plus human-approved pick-list cleanups `18d8139` and `4e7cd63`; reviewed by: antigravity Carbon, PASS).
 - Acceptance:
-  - [ ] Total test count across the split files equals the pre-split count (77 and 116) with all tests passing.
-  - [ ] Wall-clock time of the workbench benchmark files drops vs. C0 baseline.
-  - [ ] `check:test-speed` passes (at arc close).
-- Human checkpoint after: no
+  - [x] Total test count across the split files equals the pre-split count (77 and 116) with all tests passing (later reduced only by human-approved pick-list #1–#3).
+  - [x] Wall-clock time of the workbench benchmark files drops vs. C0 baseline.
+  - [x] `check:test-speed` passes (at arc close).
 
 ### Close (orchestrator, requires human permission per GOVERNANCE-14)
 - Present plain-English extraneous/duplicate test candidates (if any found during M2–M3) for human review before pruning anything, plus before/after timings.
