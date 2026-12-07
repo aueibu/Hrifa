@@ -18,4 +18,4 @@ Adding or removing your own row needs no lock on this file; any session may `git
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
 | src/theme/ | theme-dark-ramp | 2026-12-06 | Update dark neutral ramp for AAA muted text contrast on --panel |
-| package.json | test-speed | 2026-12-06 | Add check:test-speed script (new-arc setup) |
+| package.json | test-speed | 2026-12-06 | Fix ChordLibrary.test.tsx path in check:test-speed |
