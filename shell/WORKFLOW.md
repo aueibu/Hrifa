@@ -65,3 +65,4 @@ The root `CLAUDE.md` and `.claude/agents/` (the `builder`, `reviewer` and `scout
 ## Delegation
 
 - Delegation: builder + reviewer for real milestones (features, persistence, audio, state). The orchestrator does small or look-only changes and short, well-specified review fixes directly. Scout only when the location is unknown.
+- **No self-certifying `FAIL` reviews (GOVERNANCE-22):** When a reviewer returns `FAIL` with any High or Medium finding, do not commit and mark it reviewed on your own say-so. Either send the fix diff + original numbered findings back to the reviewer for a focused `PASS` verification, or present a 1-to-1 finding-to-fix table to the human (explicitly calling out any shortcut or trade-off vs. the reviewer's recommendation) and get human sign-off before committing.

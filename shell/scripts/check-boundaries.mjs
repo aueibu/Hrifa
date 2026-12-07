@@ -18,6 +18,7 @@ const AUDIO_HOST_FILE = 'src/lib/audio/contextHost.ts';
 const SAFE_PARAM_FILE = 'src/lib/audio/safeParam.ts';
 const FRAME_LOOP_FILE = 'src/lib/core/frameLoop.ts';
 const STORAGE_HOST_FILE = 'src/lib/core/storage.ts';
+const COMMAND_ROUTER_FILE = 'src/lib/commands/router.ts';
 const DEFAULT_MAX_FILE_BYTES = 40 * 1024;
 const GROWTH_ALLOWANCE_BYTES = 1024; // GOVERNANCE-15: per-commit growth allowed for a file over the cap
 const PAGES_PREFIX = 'src/pages/';
@@ -37,7 +38,8 @@ const IMPORT_RE =
 // `AudioContextLike`, `instanceof`) do not match.
 const RAW_AUDIO_CTX_RE =
   /\bnew\s+(?:[\w$]+\.)*(?:webkit)?(?:Offline)?AudioContext\b\s*\(|\.\s*(?:webkit)?(?:Offline)?AudioContext\b|\[\s*['"](?:webkit)?(?:Offline)?AudioContext['"]\s*\]/g;
-const RAW_KEYDOWN_RE = /\baddEventListener\s*\(\s*['"]keydown['"]/g;
+const RAW_KEYDOWN_RE =
+  /\baddEventListener\s*\(\s*['"]keydown['"]|\blisten\s*\(\s*(?:window|document|globalThis|win|doc)\b\s*,\s*['"]keydown['"]/g;
 const RAW_TONE_CTX_RE = /\bnew\s+(?:[A-Za-z_$][\w$]*\.)?Context\s*\(|\.\s*setContext\s*\(/;
 const TRANSPORT_FULL_SUB_RE = /\buseSyncExternalStore\s*\(\s*transportStore\.subscribe\b/;
 /** A call (not a definition) that subscribes a component to the WHOLE desk, settings, scene editor or project (W-131). */
@@ -261,7 +263,7 @@ const LEGACY_LOCALSTORAGE_ALLOWLIST = {
   },
 };
 
-/** Frozen allowlist of legacy raw `addEventListener('keydown'` sites. New shortcuts must use `commandRouter` (`FOUNDATION-3`). */
+/** Frozen allowlist of legacy raw `addEventListener('keydown'` and global `listen(window|document, 'keydown'` sites. New global shortcuts must use `commandRouter` (`FOUNDATION-3`, `GOVERNANCE-22`). */
 const LEGACY_KEYDOWN_ALLOWLIST = {
   'src/components/PianoRoll/VelocityLane.tsx': {
     max: 3,
@@ -271,13 +273,33 @@ const LEGACY_KEYDOWN_ALLOWLIST = {
     max: 1,
     reason: 'AUDITFIXES-1: legacy keydown ratchet (use commandRouter, FOUNDATION-3)',
   },
-  'src/components/Stage/dock/DockStage.tsx': {
+  'src/components/PianoRoll/usePianoRollNavigation.ts': {
     max: 1,
-    reason: 'AUDITFIXES-1: legacy keydown ratchet (use commandRouter, FOUNDATION-3)',
+    reason: 'GOVERNANCE-22: legacy global listen(window, keydown) ratchet (use commandRouter)',
+  },
+  'src/components/Stage/dock/DockStage.tsx': {
+    max: 2,
+    reason: 'GOVERNANCE-22: legacy keydown ratchet (1 addEventListener + 1 drag-cancel listen)',
   },
   'src/pages/composition-workbench/chordInput/ChordSessionProvider.tsx': {
     max: 2,
     reason: 'AUDITFIXES-1: legacy keydown ratchet (use commandRouter, FOUNDATION-3)',
+  },
+  'src/pages/composition-workbench/components/ModifierPopover.tsx': {
+    max: 1,
+    reason: 'GOVERNANCE-22: legacy global listen(document, keydown) ratchet (use commandRouter)',
+  },
+  'src/pages/composition-workbench/components/PositionScrub.tsx': {
+    max: 1,
+    reason: 'GOVERNANCE-22: legacy global listen(window, keydown) ratchet (use commandRouter)',
+  },
+  'src/pages/composition-workbench/components/SelectionQuickBar.tsx': {
+    max: 1,
+    reason: 'GOVERNANCE-22: legacy global listen(window, keydown) ratchet (use commandRouter)',
+  },
+  'src/pages/composition-workbench/components/TransportBar.tsx': {
+    max: 1,
+    reason: 'GOVERNANCE-22: legacy global listen(window, keydown) ratchet (use commandRouter)',
   },
   'src/pages/composition-workbench/components/VuGainPill.tsx': {
     max: 1,
@@ -287,6 +309,14 @@ const LEGACY_KEYDOWN_ALLOWLIST = {
     max: 3,
     reason: 'AUDITFIXES-1: legacy keydown ratchet (use commandRouter, FOUNDATION-3)',
   },
+  'src/pages/composition-workbench/components/useRadialRatioSession.ts': {
+    max: 2,
+    reason: 'GOVERNANCE-22: legacy global listen(window, keydown) ratchet (use commandRouter)',
+  },
+  'src/pages/composition-workbench/inputScope.ts': {
+    max: 1,
+    reason: 'GOVERNANCE-22: legacy global listen(win, keydown) ratchet (use commandRouter)',
+  },
   'src/pages/harmonic-field-lab/audio/useLabAudio.ts': {
     max: 1,
     reason: 'AUDITFIXES-1: legacy keydown ratchet (use commandRouter, FOUNDATION-3)',
@@ -295,6 +325,10 @@ const LEGACY_KEYDOWN_ALLOWLIST = {
     max: 1,
     reason: 'AUDITFIXES-1: legacy keydown ratchet (use commandRouter, FOUNDATION-3)',
   },
+  'src/pages/harmonic-field-lab/components/RelativeMenu.tsx': {
+    max: 1,
+    reason: 'GOVERNANCE-22: legacy global listen(window, keydown) ratchet (use commandRouter)',
+  },
   'src/pages/harmonic-field-lab/components/Send.tsx': {
     max: 1,
     reason: 'AUDITFIXES-1: legacy keydown ratchet (use commandRouter, FOUNDATION-3)',
@@ -302,6 +336,23 @@ const LEGACY_KEYDOWN_ALLOWLIST = {
   'src/ui/Kit.tsx': {
     max: 1,
     reason: 'AUDITFIXES-1: legacy keydown ratchet (use commandRouter, FOUNDATION-3)',
+  },
+};
+
+/**
+ * Frozen allowlist of legacy JSX `role="dialog"` elements without an explicit `aria-modal` or
+ * `data-non-modal-overlay` classification (`GOVERNANCE-22`, `W-174`). Every new dialog must declare
+ * whether it is a blocking modal (`aria-modal="true"`) or an in-panel non-modal overlay
+ * (`data-non-modal-overlay="true"`).
+ */
+const LEGACY_DIALOG_OVERLAY_ALLOWLIST = {
+  'src/components/Stage/dock/GoToDocker.tsx': {
+    max: 1,
+    reason: 'GOVERNANCE-22: legacy GoToDocker dialog ratchet (classify with aria-modal)',
+  },
+  'src/pages/harmonic-field-lab/components/Send.tsx': {
+    max: 1,
+    reason: 'GOVERNANCE-22: legacy Send popup dialog ratchet (classify with aria-modal or data-non-modal-overlay)',
   },
 };
 
@@ -538,6 +589,79 @@ export function countRawAudioContext(code) {
   return [...withoutTypeof.matchAll(RAW_AUDIO_CTX_RE)].length;
 }
 
+const DIALOG_ROLE_ATTR_RE = /\brole\s*=\s*(?:['"]dialog['"]|\{\s*['"]dialog['"]\s*\})/;
+const DIALOG_CLASSIFIED_RE = /\b(?:aria-modal|data-non-modal-overlay)\b/;
+
+/**
+ * Counts JSX opening tags with `role="dialog"` that declare neither `aria-modal` nor
+ * `data-non-modal-overlay` (`GOVERNANCE-22`). Tracks `{...}` brace depth and quotes so arrow
+ * functions in props do not end the tag scan early and selector strings like `'[role="dialog"]'`
+ * outside JSX tags are ignored.
+ */
+export function countUnclassifiedDialogs(code) {
+  let count = 0;
+  const n = code.length;
+  let i = 0;
+  while (i < n) {
+    const ch = code[i];
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const q = ch;
+      i += 1;
+      while (i < n && code[i] !== q) {
+        if (code[i] === '\\' && i + 1 < n) {
+          i += 2;
+        } else {
+          i += 1;
+        }
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '<' && i + 1 < n && /[A-Za-z]/.test(code[i + 1])) {
+      const prev = i > 0 ? code[i - 1] : '';
+      if (/[A-Za-z0-9_$]/.test(prev)) {
+        i += 1;
+        continue;
+      }
+      const start = i;
+      i += 1;
+      let braceDepth = 0;
+      while (i < n) {
+        const c = code[i];
+        if (c === '"' || c === "'" || c === '`') {
+          const q = c;
+          i += 1;
+          while (i < n && code[i] !== q) {
+            if (code[i] === '\\' && i + 1 < n) {
+              i += 2;
+            } else {
+              i += 1;
+            }
+          }
+          i += 1;
+          continue;
+        }
+        if (c === '{') {
+          braceDepth += 1;
+        } else if (c === '}' && braceDepth > 0) {
+          braceDepth -= 1;
+        } else if (c === '>' && braceDepth === 0) {
+          const tag = code.slice(start, i + 1);
+          if (DIALOG_ROLE_ATTR_RE.test(tag) && !DIALOG_CLASSIFIED_RE.test(tag)) {
+            count += 1;
+          }
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    i += 1;
+  }
+  return count;
+}
+
 /** Per-file max-count ratchet: absent file = max 0; over max fails; under max or no match warns. */
 export function checkCountRatchet({ tag, rel, count, table, hint }) {
   const violations = [];
@@ -639,6 +763,7 @@ export const DEFAULT_CONFIG = {
   raf: LEGACY_RAF_ALLOWLIST,
   localStorage: LEGACY_LOCALSTORAGE_ALLOWLIST,
   keydown: LEGACY_KEYDOWN_ALLOWLIST,
+  dialogOverlay: LEGACY_DIALOG_OVERLAY_ALLOWLIST,
   baseSizes: null,
   typography: LEGACY_TYPOGRAPHY_ALLOWLIST,
 };
@@ -738,13 +863,24 @@ export function analyzeSource(rel, text, size, config = DEFAULT_CONFIG) {
       })
     );
   }
+  if (rel !== COMMAND_ROUTER_FILE) {
+    add(
+      checkCountRatchet({
+        tag: 'raw-keydown',
+        rel,
+        count: [...codeOnly.matchAll(RAW_KEYDOWN_RE)].length,
+        table: config.keydown,
+        hint: 'route global shortcuts through commandRouter or scope to element onKeyDown (FOUNDATION-3, GOVERNANCE-22)',
+      })
+    );
+  }
   add(
     checkCountRatchet({
-      tag: 'raw-keydown',
+      tag: 'dialog-overlay-classification',
       rel,
-      count: [...codeOnly.matchAll(RAW_KEYDOWN_RE)].length,
-      table: config.keydown,
-      hint: 'route shortcuts through commandRouter and clean up with listen/Terminator (FOUNDATION-3)',
+      count: countUnclassifiedDialogs(codeOnly),
+      table: config.dialogOverlay ?? {},
+      hint: 'classify role="dialog" with aria-modal="true" (blocking modal) or data-non-modal-overlay="true" (in-panel tool yielding Escape to fullscreen; GOVERNANCE-22, W-174)',
     })
   );
   if (!rel.startsWith('src/theme/') && !Object.hasOwn(config.typography, rel)) {
@@ -786,6 +922,7 @@ function main() {
     LEGACY_RAF_ALLOWLIST: DEFAULT_CONFIG.raf,
     LEGACY_LOCALSTORAGE_ALLOWLIST: DEFAULT_CONFIG.localStorage,
     LEGACY_KEYDOWN_ALLOWLIST: DEFAULT_CONFIG.keydown,
+    LEGACY_DIALOG_OVERLAY_ALLOWLIST: DEFAULT_CONFIG.dialogOverlay,
     LEGACY_TYPOGRAPHY_ALLOWLIST: DEFAULT_CONFIG.typography,
   };
   for (const [name, table] of Object.entries(tables)) {

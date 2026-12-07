@@ -17,3 +17,6 @@ Adding or removing your own row needs no lock on this file; any session may `git
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
+| scripts/check-boundaries.mjs | workbench | 2026-12-06 | GOVERNANCE-22: catch listen(..., 'keydown') global listeners and unclassified role="dialog" overlays |
+| shell/WORKFLOW.md | workbench | 2026-12-06 | GOVERNANCE-22: add no-self-certifying FAIL review close rule |
+| src/lib/core/ | workbench | 2026-12-06 | GOVERNANCE-22: add negative/positive boundary tests in boundaries.test.ts |

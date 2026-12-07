@@ -29,8 +29,9 @@ All active work happens in `shell/` (React + Vite + Mantine, TypeScript, Yarn Be
 - The arc's gate (`corepack yarn check:<arc>`, in its `ARC.md`) runs only at the END of the arc, with the human's explicit permission (GOVERNANCE-14); never per milestone or per commit. `check:boundaries` runs inside every gate.
 - Before ticking an `ARC.md` acceptance box, from `shell/` run `node scripts/gate-receipt.mjs check:<arc> --arc <name>` and stage `arcs/<name>/RECEIPTS.md` with the tick; the pre-commit hook refuses the tick without a passing receipt for the staged code (GOVERNANCE-13).
 
-## Review (GOVERNANCE-13)
+## Review (GOVERNANCE-13, GOVERNANCE-22)
 Highest available wins: (1) the Claude `reviewer` agent; (2) a fresh session in another tool with `shell/.claude/agents/reviewer.md` as its prompt, given only the diff and the milestone's criteria, never the builder's report; (3) none: log "built, unreviewed" in `PROGRESS.md`, keep the work off `main`, batch-review later. A session never reviews its own work. Log `reviewed by: <tool>`.
+- **No self-certifying `FAIL` reviews (GOVERNANCE-22):** When a reviewer returns `FAIL` with any High or Medium finding, the orchestrator must NOT commit and mark it "reviewed / fixed" on its own say-so. Either (a) send the fix diff and numbered findings back to the reviewer for a focused `PASS` confirmation, or (b) present a 1-to-1 finding-to-fix table (explicitly stating any deviation from the reviewer's recommendation) and wait for human sign-off before committing.
 
 ## Antigravity specifics
 - **Model names & subagent tiers (matching `.claude/agents/*.md`):** The UI names models **Carbon** (~Opus), **Neon** (~Sonnet), and **Hydrogen** (~Haiku), whereas `invoke_subagent`'s internal `Model` parameter still uses legacy enum strings (`"pro"` = Carbon, `"flash"` = Neon, `"flash_lite"` = Hydrogen). Pass `"pro"` for `reviewer`, `"flash"` for `builder`, and `"flash_lite"` for `scout`. Always say **Carbon / Neon / Hydrogen** to the human, never `"flash"` or `"pro"`.

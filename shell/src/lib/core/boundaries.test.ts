@@ -18,6 +18,7 @@ interface Config {
   raf: Record<string, { max: number; reason: string }>;
   localStorage: Record<string, { max: number; reason: string }>;
   keydown: Record<string, { max: number; reason: string }>;
+  dialogOverlay: Record<string, { max: number; reason: string }>;
   baseSizes: Record<string, number> | null;
   typography: Record<string, unknown>;
 }
@@ -45,6 +46,7 @@ const emptyConfig = (): Config => ({
   raf: {},
   localStorage: {},
   keydown: {},
+  dialogOverlay: {},
   baseSizes: {},
   typography: {},
 });
@@ -124,6 +126,7 @@ const f = (c: OfflineAudioContext, d: AudioContextLike) => c instanceof AudioCon
       script.DEFAULT_CONFIG.raf,
       script.DEFAULT_CONFIG.localStorage,
       script.DEFAULT_CONFIG.keydown,
+      script.DEFAULT_CONFIG.dialogOverlay,
     ]) {
       expect(script.checkAllowlistMetadata('real', table, ids)).toEqual([]);
     }
@@ -145,6 +148,35 @@ window.addEventListener('keydown', f); document.addEventListener("keydown", g);`
     expect(r.violations.filter((v) => v.startsWith('[raw-keydown]'))).toHaveLength(1);
     const fresh = run('window.addEventListener("keydown", f);');
     expect(fresh.violations.filter((v) => v.startsWith('[raw-keydown]'))).toHaveLength(1);
+  });
+
+  it('catches global listen(window|document, keydown) while allowing element-scoped listen (GOVERNANCE-22)', () => {
+    const winListen = run(`listen(window, 'keydown', onKey, true);`);
+    expect(winListen.violations.filter((v) => v.startsWith('[raw-keydown]'))).toHaveLength(1);
+    const docMultiline = run(`listen(\n  document,\n  "keydown",\n  onKey\n);`);
+    expect(docMultiline.violations.filter((v) => v.startsWith('[raw-keydown]'))).toHaveLength(1);
+    const localEl = run(`listen(scroller, 'keydown', onKey);`);
+    expect(localEl.violations.filter((v) => v.startsWith('[raw-keydown]'))).toEqual([]);
+  });
+
+  it('requires every JSX role="dialog" to declare aria-modal or data-non-modal-overlay (GOVERNANCE-22)', () => {
+    const dialogViolations = (r: Result) =>
+      r.violations.filter((v) => v.startsWith('[dialog-overlay-classification]'));
+    const unclassified = run(
+      `export const A = () => <div role="dialog" aria-label="Tool" onClick={(e) => e.stopPropagation()} />;`
+    );
+    expect(dialogViolations(unclassified)).toHaveLength(1);
+
+    const nonModal = run(
+      `export const B = () => <div role="dialog" onClick={(e) => e.stopPropagation()} data-non-modal-overlay="true" />;`
+    );
+    expect(dialogViolations(nonModal)).toEqual([]);
+
+    const modal = run(`export const C = () => <div role="dialog" aria-modal="true" />;`);
+    expect(dialogViolations(modal)).toEqual([]);
+
+    const selectorOnly = run(`const q = document.querySelector<HTMLElement>('[role="dialog"]');`);
+    expect(dialogViolations(selectorOnly)).toEqual([]);
   });
 
   it('accepts counts at max and warns (not fails) when the max is stale', () => {
