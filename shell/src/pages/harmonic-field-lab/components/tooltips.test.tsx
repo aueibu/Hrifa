@@ -1,6 +1,6 @@
 /** The Developer menu's tooltip options: sanitizing, storage round trip, and `Tip` honoring off and the delay. */
 import { act, fireEvent, render, screen, userEvent } from '@test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   LAB_DEVELOPER_KEY,
   TOOLTIP_DELAY_DEFAULT,
@@ -154,6 +154,137 @@ describe('Tip', () => {
     hover();
     await wait(400);
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('does not render any tooltip element while idle before interaction', () => {
+    writeDeveloperOptions({ tooltipDelay: 0 });
+    render(
+      <>
+        <Tip k="wave">Wave</Tip>
+        <Hint dynamic="Idle hint">
+          <button type="button">Target</button>
+        </Hint>
+      </>
+    );
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('focus opens and blur closes a lazy Tip and Hint while keeping child handlers intact', () => {
+    writeDeveloperOptions({ tooltipDelay: 0 });
+    let focused = 0;
+    let blurred = 0;
+    render(
+      <>
+        <Tip k="wave">Wave</Tip>
+        <Hint dynamic="Focused hint">
+          <button
+            type="button"
+            onFocus={() => {
+              focused += 1;
+            }}
+            onBlur={() => {
+              blurred += 1;
+            }}
+          >
+            FocusMe
+          </button>
+        </Hint>
+      </>
+    );
+    const tipButton = screen.getByRole('button', { name: 'Wave' });
+    fireEvent.focus(tipButton);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.blur(tipButton);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    const hintButton = screen.getByRole('button', { name: 'FocusMe' });
+    fireEvent.focus(hintButton);
+    expect(focused).toBe(1);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Focused hint');
+    fireEvent.blur(hintButton);
+    expect(blurred).toBe(1);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('opens on touchStart for Hint and suppresses outer Hint when inner Hint is focused', () => {
+    writeDeveloperOptions({ tooltipDelay: 0 });
+    render(
+      <Hint dynamic="OUTER-FOCUS">
+        <div>
+          <span>outer</span>
+          <Hint dynamic="INNER-FOCUS">
+            <button type="button">innerBtn</button>
+          </Hint>
+        </div>
+      </Hint>
+    );
+    const outer = screen.getByText('outer').parentElement!;
+    fireEvent.mouseEnter(outer);
+    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toEqual(['OUTER-FOCUS']);
+
+    const innerBtn = screen.getByRole('button', { name: 'innerBtn' });
+    fireEvent.focus(innerBtn);
+    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toEqual(['INNER-FOCUS']);
+
+    fireEvent.blur(innerBtn);
+    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toEqual(['OUTER-FOCUS']);
+
+    fireEvent.mouseLeave(outer);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    fireEvent.touchStart(innerBtn);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('INNER-FOCUS');
+  });
+
+  it('ignores non-focus-visible click focus in real browsers and opens immediately on focus-visible', () => {
+    writeDeveloperOptions({ tooltipDelay: 1500 });
+    render(<Tip k="wave">Wave</Tip>);
+    const btn = screen.getByRole('button', { name: 'Wave' });
+    const uaSpy = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/120');
+    const matchesSpy = vi.spyOn(btn, 'matches').mockReturnValue(false);
+    try {
+      fireEvent.focus(btn);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      matchesSpy.mockReturnValue(true);
+      fireEvent.focus(btn);
+      // opens immediately without waiting the 1500 ms hover delay
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      fireEvent.blur(btn);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    } finally {
+      matchesSpy.mockRestore();
+      uaSpy.mockRestore();
+    }
+  });
+
+  it('dismisses an open hovered tooltip on Escape and an open touch tooltip on outside pointerdown', () => {
+    writeDeveloperOptions({ tooltipDelay: 0 });
+    render(
+      <div>
+        <Tip k="wave">Wave</Tip>
+        <Hint dynamic="Touch tip">
+          <span>touch-target</span>
+        </Hint>
+        <button type="button">outside</button>
+      </div>
+    );
+    const wave = screen.getByRole('button', { name: 'Wave' });
+    fireEvent.mouseEnter(wave);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.mouseLeave(wave);
+    fireEvent.mouseEnter(wave);
+    expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    fireEvent.mouseLeave(wave);
+
+    const touchTarget = screen.getByText('touch-target');
+    fireEvent.touchStart(touchTarget);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Touch tip');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'outside' }));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.touchStart(touchTarget);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Touch tip');
   });
 });
 

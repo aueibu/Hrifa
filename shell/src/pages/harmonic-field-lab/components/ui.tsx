@@ -10,6 +10,7 @@ import {
   cloneElement,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from 'react';
 import {
   Text,
@@ -18,7 +19,9 @@ import {
   type TextareaProps,
   type TextInputProps,
 } from '@mantine/core';
+import { useMergedRef } from '@mantine/hooks';
 import { Data } from '../../../components/Data/Data';
+import { listen } from '../../../lib/core/lifecycle';
 import { errorBand } from '../../../lib/harmonic-field';
 import { BlockView } from '../helpMarkup';
 import { glueUnits } from '../markup';
@@ -61,24 +64,56 @@ const LAB_TOOLTIP_STYLES = {
   },
 } as TooltipProps['styles'];
 
+/** Mirrors @floating-ui/react `matchesFocusVisible` so click-focus never pins tooltips open in real browsers. */
+function matchesFocusVisible(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) {
+    return true;
+  }
+  if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) {
+    return true;
+  }
+  try {
+    return target.matches(':focus-visible');
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Innermost tooltip wins (as a native `title` did). A tooltip whose reference contains another tooltip's reference would
  * open both bubbles in a browser (the outer's `mouseenter` fires once and entering the child does not end it). Each lab
  * tooltip reports to the nearest tooltip above it while its own reference is hovered or focused; that one is hidden
  * (`disabled`) meanwhile. Its open state is untouched, so it shows again as soon as the pointer is back on its own area.
+ *
+ * Lazy mount (`TESTSPEED-1`): when `opened` is uncontrolled, Mantine `<Tooltip>` (and its `@floating-ui/react` hooks)
+ * mounts only while the trigger is active, using `defaultOpened` so Mantine's `useDismiss` (`Escape` / outside press)
+ * stays enabled while idle controls render only `<NestContext.Provider>{child}</NestContext.Provider>`.
  */
 export function LabTooltip({
   children,
   disabled,
+  opened,
+  openDelay = 0,
+  events,
+  refProp = 'ref',
   ...rest
 }: TooltipProps & { children: ReactElement }) {
+  const hoverEnabled = events ? Boolean(events.hover) : true;
+  const focusEnabled = Boolean(events?.focus);
+  const touchEnabled = Boolean(events?.touch);
   const parent = useContext(NestContext);
   const [inner, setInner] = useState(0);
+  const [open, setOpen] = useState(false);
   const hovered = useRef(false);
   const focused = useRef(false);
+  const touched = useRef(false);
   const reported = useRef(false);
-  const off = useRef(false);
-  off.current = Boolean(disabled);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const targetRef = useRef<HTMLElement | null>(null);
+  const off = Boolean(disabled);
+  const offRef = useRef(off);
+  offRef.current = off;
+
   const mine = useMemo<NestReporter>(
     () => ({
       enter: () => setInner((n) => n + 1),
@@ -86,8 +121,16 @@ export function LabTooltip({
     }),
     []
   );
-  const sync = () => {
-    const active = (hovered.current || focused.current) && !off.current;
+
+  const clearTimer = useCallback(() => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+  }, []);
+
+  const syncParent = useCallback(() => {
+    const active = (hovered.current || focused.current || touched.current) && !offRef.current;
     if (active === reported.current) {
       return;
     }
@@ -97,32 +140,180 @@ export function LabTooltip({
     } else {
       parent?.leave();
     }
-  };
+  }, [parent]);
+
+  const dismiss = useCallback(() => {
+    hovered.current = false;
+    focused.current = false;
+    touched.current = false;
+    clearTimer();
+    setOpen(false);
+    syncParent();
+  }, [clearTimer, syncParent]);
+
+  useEffect(() => {
+    syncParent();
+    if (off) {
+      clearTimer();
+      setOpen(false);
+    }
+  }, [off, clearTimer, syncParent]);
+
+  useEffect(() => {
+    if (!open || opened !== undefined) {
+      return undefined;
+    }
+    const sub = listen(
+      document,
+      'pointerdown',
+      (e) => {
+        const el = targetRef.current;
+        if (!el || !(e.target instanceof Node) || !el.contains(e.target)) {
+          dismiss();
+        }
+      },
+      true
+    );
+    return () => sub.terminate();
+  }, [open, opened, dismiss]);
+
   useEffect(
     () => () => {
+      clearTimer();
       if (reported.current) {
         parent?.leave();
       }
     },
-    [parent]
+    [parent, clearTimer]
   );
-  const props = children.props as Record<string, ((e: unknown) => void) | undefined>;
-  const wrap = (name: string, set: () => void) => (e: unknown) => {
-    set();
-    sync();
-    props[name]?.(e);
+
+  const isTriggered = () => hovered.current || focused.current || touched.current;
+
+  const scheduleOpen = () => {
+    if (offRef.current) {
+      return;
+    }
+    if (openDelay <= 0) {
+      clearTimer();
+      setOpen(true);
+      return;
+    }
+    if (timer.current !== null || open) {
+      return;
+    }
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      if (!offRef.current && isTriggered()) {
+        setOpen(true);
+      }
+    }, openDelay);
   };
+
+  const maybeClose = () => {
+    if (!isTriggered()) {
+      clearTimer();
+      setOpen(false);
+    }
+  };
+
+  const props = children.props as Record<string, ((e: unknown) => void) | undefined>;
+  const childRef = (children.props as Record<string, unknown>)[refProp] as
+    | Ref<HTMLElement>
+    | undefined;
+  const mergedRef = useMergedRef(targetRef, childRef);
+
   const child = cloneElement(children, {
-    onMouseEnter: wrap('onMouseEnter', () => (hovered.current = true)),
-    onMouseLeave: wrap('onMouseLeave', () => (hovered.current = false)),
-    onFocus: wrap('onFocus', () => (focused.current = true)),
-    onBlur: wrap('onBlur', () => (focused.current = false)),
+    ...(opened === undefined ? { [refProp]: mergedRef } : null),
+    onMouseEnter: (e: unknown) => {
+      if (hoverEnabled) {
+        hovered.current = true;
+        scheduleOpen();
+        syncParent();
+      }
+      props.onMouseEnter?.(e);
+    },
+    onMouseLeave: (e: unknown) => {
+      if (hoverEnabled || touched.current) {
+        hovered.current = false;
+        touched.current = false;
+        maybeClose();
+        syncParent();
+      }
+      props.onMouseLeave?.(e);
+    },
+    onFocus: (e: unknown) => {
+      if (focusEnabled) {
+        const target =
+          (e as { currentTarget?: EventTarget | null } | null)?.currentTarget ?? targetRef.current;
+        if (matchesFocusVisible(target)) {
+          focused.current = true;
+          if (!offRef.current) {
+            clearTimer();
+            setOpen(true);
+          }
+          syncParent();
+        }
+      }
+      props.onFocus?.(e);
+    },
+    onBlur: (e: unknown) => {
+      if (focusEnabled || touched.current) {
+        focused.current = false;
+        touched.current = false;
+        maybeClose();
+        syncParent();
+      }
+      props.onBlur?.(e);
+    },
+    onTouchStart: (e: unknown) => {
+      if (touchEnabled) {
+        touched.current = true;
+        scheduleOpen();
+        syncParent();
+      }
+      props.onTouchStart?.(e);
+    },
+    onKeyDown: (e: unknown) => {
+      if ((e as { key?: string } | null)?.key === 'Escape' && (open || isTriggered())) {
+        dismiss();
+      }
+      props.onKeyDown?.(e);
+    },
   } as object);
+
+  if (opened !== undefined) {
+    return (
+      <NestContext.Provider value={mine}>
+        <Tooltip
+          styles={LAB_TOOLTIP_STYLES}
+          {...rest}
+          openDelay={openDelay}
+          events={events}
+          refProp={refProp}
+          opened={opened}
+          disabled={off || inner > 0}
+        >
+          {child}
+        </Tooltip>
+      </NestContext.Provider>
+    );
+  }
+
   return (
     <NestContext.Provider value={mine}>
-      <Tooltip styles={LAB_TOOLTIP_STYLES} {...rest} disabled={disabled || inner > 0}>
-        {child}
-      </Tooltip>
+      {child}
+      {open && !off && inner === 0 && (
+        <Tooltip
+          styles={LAB_TOOLTIP_STYLES}
+          {...rest}
+          openDelay={openDelay}
+          events={events}
+          refProp={refProp}
+          target={targetRef}
+          defaultOpened
+          disabled={false}
+        />
+      )}
     </NestContext.Provider>
   );
 }
