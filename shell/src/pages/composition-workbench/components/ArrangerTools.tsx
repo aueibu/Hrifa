@@ -9,7 +9,11 @@ import {
   type PointerEvent,
 } from 'react';
 import { EditorPalette, shortcutMatch, type EditorTool } from '../../../components/EditorPalette';
-import { layerSpan, SAFE_TIMELINE_WIDTH } from '../../../components/PianoRoll/timelineLayout';
+import {
+  layerSpan,
+  SAFE_TIMELINE_WIDTH,
+  type TimelineLayout,
+} from '../../../components/PianoRoll/timelineLayout';
 import { toolCursorStyle, useModifierKeys } from '../../../components/PianoRoll/toolCursors';
 import { listen } from '../../../lib/core';
 import { transportStore } from '../audio/transportStore';
@@ -233,7 +237,7 @@ function ArrangerMarquee({
   layout,
 }: {
   marquee: MarqueeBox | null;
-  layout: { origin: number; width: number };
+  layout: TimelineLayout;
 }) {
   if (!marquee) {
     return null;
@@ -267,7 +271,7 @@ function ArrangerKnifeGuide({
 }: {
   guide: { trackId: string; q: number } | null;
   px: number;
-  layout: { origin: number; width: number };
+  layout: TimelineLayout;
   boxes: ReadonlyMap<string, LaneBox>;
   subLanesByTrack: ReadonlyMap<string, number>;
   rem: number;
@@ -646,7 +650,8 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
     if (!activeGesture) {
       return undefined;
     }
-    const onWinMove = (event: globalThis.PointerEvent) => {
+    const onWinMove = (rawEvent: Event) => {
+      const event = rawEvent as globalThis.PointerEvent;
       handleGestureMove(
         event.clientX,
         event.clientY,
@@ -747,7 +752,7 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
         }
       }
     };
-    const onWinUp = (event: globalThis.PointerEvent) => finish(false, event);
+    const onWinUp = (rawEvent: Event) => finish(false, rawEvent as globalThis.PointerEvent);
     const onWinCancel = () => finish(true);
     const stopMove = listen(window, 'pointermove', onWinMove);
     const stopUp = listen(window, 'pointerup', onWinUp);
@@ -1198,7 +1203,7 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
         }}
       />
     ),
-    overlays: (px: number, layout: { origin: number; width: number }) => (
+    overlays: (px: number, layout: TimelineLayout) => (
       <>
         <ArrangerTimeBand
           range={shownRange}

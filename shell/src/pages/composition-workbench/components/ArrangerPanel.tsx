@@ -654,6 +654,9 @@ function ArrangerBody() {
       if (target === from && compareRational(outcome.start, final.base.relativeStart) === 0) {
         return;
       }
+      if (target === null) {
+        return;
+      }
       // Lands where it was dropped (blocks may overlap on a Track); another Track's row moves it onto that
       // Track first, its time unchanged. ONE commit, one undo step.
       report(editor.commit((list) => applyDrop(list, id, from, target, outcome.start)));
