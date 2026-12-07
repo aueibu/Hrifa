@@ -17,5 +17,3 @@ Adding or removing your own row needs no lock on this file; any session may `git
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
-| src/components/Stage/ | workbench | 2026-12-06 | Consume Escape on DockStage restoreMaximized so fullscreen exits before non-modal editor overlays |
-| src/lib/commands/ | workbench | 2026-12-06 | Ignore data-non-modal-overlay="true" in hasOpenOverlay so maximized dockers restore before in-panel overlays |
