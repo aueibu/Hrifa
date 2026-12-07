@@ -3,8 +3,12 @@ import { fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
+import { ReachBody } from './components/ReachView';
+import { RingPanel } from './components/RingStats';
+import { VisualizerPanel } from './components/Visualizer';
+import { LabProvider } from './state/LabProvider';
 import { KEY_SETTINGS } from './state/persist';
-import { pickPreset } from './testUtils';
+import { makeLabState } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -57,7 +61,11 @@ describe('JI reach view', () => {
   });
 
   it('R1, R2: Harmonics 8-15 at the 7-limit: 7/6 is exact for two notes and 63 c flat from the root; 12 of 12 against 3 of 12', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider initial={makeLabState()}>
+        <ReachBody />
+      </LabProvider>
+    );
     expect(within(row('7/6')).getByTestId('reach-any').textContent).toMatch(/^0 c 5→7 ×1$/);
     expect(within(row('7/6')).getByTestId('reach-root').textContent).toMatch(/^−63\.0 c 2$/);
     const line7 = screen.getAllByTestId('reach-line').find((l) => l.textContent?.startsWith('7'))!;
@@ -67,7 +75,11 @@ describe('JI reach view', () => {
   });
 
   it('R14: a click on 3/2 unfolds its three pairs, the wrap pair marked; a second click folds them', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider initial={makeLabState()}>
+        <ReachBody />
+      </LabProvider>
+    );
     expect(screen.queryAllByTestId('reach-pair')).toHaveLength(0);
     fireEvent.click(within(row('3/2')).getByRole('button', { name: /3\/2: show the pairs/ }));
     const pairs = screen.getAllByTestId('reach-pair');
@@ -82,7 +94,11 @@ describe('JI reach view', () => {
   });
 
   it('R20: 7/6 has one pair (12 to 14): no chevron, no unfold; a click on the row plays it', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider initial={makeLabState()}>
+        <ReachBody />
+      </LabProvider>
+    );
     const r = row('7/6');
     expect(within(r).getByRole('button').hasAttribute('aria-expanded')).toBe(false);
     expect(r.querySelector('[data-folded]')).toBeNull();
@@ -95,7 +111,11 @@ describe('JI reach view', () => {
   });
 
   it('the limit and tolerance are saved in settings.v1 only when changed', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <ReachBody />
+      </LabProvider>
+    );
     expect(JSON.parse(window.localStorage.getItem(KEY_SETTINGS) ?? '{}').reach).toBeUndefined();
     fireEvent.change(screen.getByRole('combobox', { name: 'Odd limit' }), {
       target: { value: '5' },
@@ -108,7 +128,11 @@ describe('JI reach view', () => {
   });
 
   it('R16: Expand all unfolds every target, Collapse all folds them again', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider initial={makeLabState()}>
+        <ReachBody />
+      </LabProvider>
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Expand all targets' }));
     // only the rows with several entries open; a one-entry row is its own pair (R20)
     const toggles = screen
@@ -123,9 +147,12 @@ describe('JI reach view', () => {
     expect(screen.queryAllByTestId('reach-pair')).toHaveLength(0);
   });
 
-  it('R17, R18: in 12-EDO, hovering 5/4 and holding 1 or 4 plays the 400 c scale pair; holding 5 plays the pure 386.3 c pair from the same lower note', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
+  it('R17, R18: in 12-EDO, hovering 5/4 and holding 1 or 4 plays the 400 c scale pair; holding 5 plays the pure 386.3 c pair from the same lower note', () => {
+    render(
+      <LabProvider initial={makeLabState({ preset: '12-EDO' })}>
+        <ReachBody />
+      </LabProvider>
+    );
     fireEvent.mouseEnter(row('5/4'));
     const lows: number[] = [];
     for (const [d, gap] of [
@@ -156,7 +183,12 @@ describe('JI reach view', () => {
       .filter((n) => n === 2).length;
 
   it('R14, P3: hovering a row sets the chord highlight on the ring, leaving clears it', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider initial={makeLabState()}>
+        <RingPanel />
+        <ReachBody />
+      </LabProvider>
+    );
     expect(chordEdges()).toBe(0);
     fireEvent.mouseEnter(row('7/6'));
     expect(chordEdges()).toBeGreaterThan(0);
@@ -165,7 +197,16 @@ describe('JI reach view', () => {
   });
 
   it('a hovered row that goes away (the view is switched) clears the ring highlight and the hold preview', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider
+        initial={makeLabState({
+          layout: { left: [], right: [['viz2']], views: { viz2: 'reach' } },
+        })}
+      >
+        <RingPanel />
+        <VisualizerPanel id="viz2" />
+      </LabProvider>
+    );
     fireEvent.mouseEnter(row('7/6'));
     expect(chordEdges()).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /^View: .*JI reach\. Change view$/ }));
@@ -177,13 +218,16 @@ describe('JI reach view', () => {
     fireEvent.keyUp(window, { key: '1', code: 'Digit1' });
   });
 
-  it('the pure pair follows the hovered target even when two targets share the best pair (12-EDO 6/5 then 7/6)', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
+  it('the pure pair follows the hovered target even when two targets share the best pair (12-EDO 6/5 then 7/6)', () => {
+    render(
+      <LabProvider initial={makeLabState({ preset: '12-EDO' })}>
+        <ReachBody />
+      </LabProvider>
+    );
     const hold5 = () => {
-      fireEvent.keyDown(window, { key: '5', code: 'Digit5' });
+      fireEvent.keyDown(window, { key: '5', code: `Digit5` });
       const c = heardCents();
-      fireEvent.keyUp(window, { key: '5', code: 'Digit5' });
+      fireEvent.keyUp(window, { key: '5', code: `Digit5` });
       return c[1] - c[0];
     };
     fireEvent.mouseEnter(row('6/5'));
@@ -193,7 +237,11 @@ describe('JI reach view', () => {
   });
 
   it('R18: the wrapped 3/2 pair (12 to 9 in Harmonics 8-15) plays from the 12/8 note, the pure pair and hold 1 alike', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider initial={makeLabState()}>
+        <ReachBody />
+      </LabProvider>
+    );
     fireEvent.click(within(row('3/2')).getByRole('button', { name: /3\/2: show the pairs/ }));
     const pair = (from: string) =>
       screen.getAllByTestId('reach-pair').find((p) => p.dataset.from === from)!;

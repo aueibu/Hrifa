@@ -1,9 +1,11 @@
 /** M9 step 2: the Positional section of the Chords panel (12-EDO C major scenarios), playing, arming, hold 4 and the pentatonic case. */
 import { act, fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { pickPreset, ungroupShapes } from './testUtils';
+import { ChordsPanel } from './components/ChordsPanel';
+import { RingPanel } from './components/RingStats';
+import { LabProvider } from './state/LabProvider';
+import { makeLabState, ungroupShapes } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -43,11 +45,13 @@ const heardSince = (from: number) =>
     .sort((x, y) => x - y);
 const centsOf = (h: number[]) => h.map((x) => Math.round(cents(x, h[0])));
 
-async function openScale(idx: number[]) {
-  render(<HarmonicFieldLabPage />);
-  await pickPreset('12-EDO');
-  fireEvent.click(screen.getByRole('button', { name: 'None' }));
-  idx.forEach((i) => fireEvent.click(noteDots()[i]));
+function openScale(idx: number[], withRing = false) {
+  render(
+    <LabProvider initial={makeLabState({ preset: '12-EDO', sel: idx, ui: { groupShapes: false } })}>
+      {withRing && <RingPanel />}
+      <ChordsPanel />
+    </LabProvider>
+  );
 }
 
 beforeEach(() => {
@@ -69,9 +73,9 @@ afterEach(() => {
 });
 
 describe('Positional section (12-EDO C major, pattern 2-2)', () => {
-  it('lists 7 rows with the naming; plays Parallel and Relative; arms the Sketch; hold 4 places the same shape', async () => {
+  it('lists 7 rows with the naming; plays Parallel and Relative; arms the Sketch; hold 4 places the same shape', () => {
     vi.useFakeTimers();
-    await openScale(MAJOR);
+    openScale(MAJOR, true);
     expect(rows()).toHaveLength(7);
     // the main label and the tail
     const on1 = row('2-2 on 1');

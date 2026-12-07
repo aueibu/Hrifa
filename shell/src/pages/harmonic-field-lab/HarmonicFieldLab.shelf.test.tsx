@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { pickPreset, ungroupShapes } from './testUtils';
+import { seedLabState, ungroupShapes } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -208,11 +208,9 @@ describe('chord shelf UI', () => {
     fireEvent.mouseLeave(a);
   });
 
-  it('a stashed chord lights its own field notes and follows Parallel | Relative like mode previews (12-EDO, mode root D)', async () => {
+  it('a stashed chord lights its own field notes and follows Parallel | Relative like mode previews (12-EDO, mode root D)', () => {
+    seedLabState({ preset: '12-EDO', sel: [2, 5, 9] });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
-    fireEvent.click(screen.getByRole('button', { name: 'None' }));
-    [2, 5, 9].forEach((k) => fireEvent.click(within(ring()).getAllByRole('button')[k]));
     // D-F-A, mode root D (200 c): the minor triad chip on D
     fireEvent.click(
       screen.getAllByRole('button', { name: /^Stash 10:12:15 on 200.0 c on the shelf/ })[0]
@@ -322,9 +320,9 @@ describe('chord shelf UI', () => {
     expect(parSlot.lit).toBe(3);
   });
 
-  it('hold 4 moves the chord as the field has it, hold 5 plays the exact ratios; the Sketch row follows its switch (12-EDO)', async () => {
+  it('hold 4 moves the chord as the field has it, hold 5 plays the exact ratios; the Sketch row follows its switch (12-EDO)', () => {
+    seedLabState({ preset: '12-EDO' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     vi.useFakeTimers();
     const dotAt = (c: string) => dot(new RegExp(`^${c} c`));
     const sorted = () =>
@@ -379,9 +377,9 @@ describe('chord shelf UI', () => {
     up('4');
   });
 
-  it('a chip arms its real shape: hold 4 keeps its errors, hold 5 is exact (12-EDO, minor triad 10:12:15 is 0, 300, 700 c)', async () => {
+  it('a chip arms its real shape: hold 4 keeps its errors, hold 5 is exact (12-EDO, minor triad 10:12:15 is 0, 300, 700 c)', () => {
+    seedLabState({ preset: '12-EDO' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     vi.useFakeTimers();
     fireEvent.click(
       screen.getAllByRole('button', {

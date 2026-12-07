@@ -2,14 +2,15 @@
 import { fireEvent, render, screen, waitFor, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { roughnessOf, scoreRoughness } from '../../lib/harmonic-field';
-import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
+import { ChordsPanel } from './components/ChordsPanel';
+import { RoughnessBody } from './components/RoughnessView';
+import { LabProvider } from './state/LabProvider';
 import { KEY_SETTINGS } from './state/persist';
-import { pickPreset, ungroupShapes } from './testUtils';
+import { makeLabState, ungroupShapes } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
-const KEY_LAYOUT = 'hrifa.harmonic-field-lab.layout.v1';
 const BASE = 261.6256;
 const total = () => screen.getByTestId('live-total').textContent;
 const note = (c: number) => ({ m: null, c });
@@ -18,12 +19,6 @@ const rowOf = (label: string) =>
   within(screen.getByRole('list', { name: 'Positional chords 2-2' })).getByRole('button', {
     name: new RegExp(`^${label},`),
   });
-const ring = () => screen.getByRole('group', { name: /^Pitch circle/ });
-const pick = (idx: number[]) => {
-  fireEvent.click(screen.getByRole('button', { name: 'None' }));
-  const dots = within(ring()).getAllByRole('button');
-  idx.forEach((i) => fireEvent.click(dots[i]));
-};
 const mode = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
 
 const ctxs: FakeCtx[] = [];
@@ -39,10 +34,6 @@ beforeEach(() => {
   ungroupShapes();
   window.innerWidth = 3840;
   (window as unknown as { AudioContext: unknown }).AudioContext = TestCtx;
-  window.localStorage.setItem(
-    KEY_LAYOUT,
-    JSON.stringify({ left: [['keys', 'chords']], right: [['viz4']] })
-  );
 });
 afterEach(() => {
   window.innerWidth = 1024;
@@ -52,10 +43,19 @@ afterEach(() => {
 });
 
 describe('Live roughness register', () => {
-  it('minor shape 2-2 on 2 (D F A): Shape = the card score, Pitch = the real pitch', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
-    pick([0, 2, 4, 5, 7, 9, 11]);
+  it('minor shape 2-2 on 2 (D F A): Shape = the card score, Pitch = the real pitch', () => {
+    render(
+      <LabProvider
+        initial={makeLabState({
+          preset: '12-EDO',
+          sel: [0, 2, 4, 5, 7, 9, 11],
+          ui: { groupShapes: false },
+        })}
+      >
+        <ChordsPanel />
+        <RoughnessBody id="viz4" />
+      </LabProvider>
+    );
     const r = rowOf('2-2 on 2');
     fireEvent.mouseEnter(r);
     const card = roughnessOf([note(200), note(500), note(900)]);
@@ -73,9 +73,18 @@ describe('Live roughness register', () => {
   });
 
   it('a chord that stacks past the repeat keeps its real pitches (pentatonic D G C), hovered and sounding', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
-    pick([0, 2, 4, 7, 9]);
+    render(
+      <LabProvider
+        initial={makeLabState({
+          preset: '12-EDO',
+          sel: [0, 2, 4, 7, 9],
+          ui: { groupShapes: false },
+        })}
+      >
+        <ChordsPanel />
+        <RoughnessBody id="viz4" />
+      </LabProvider>
+    );
     const r = rowOf('2-2 on 2');
     fireEvent.mouseEnter(r);
     const stacked = roughnessOf([note(200), note(700), note(1200)]);
@@ -97,7 +106,11 @@ describe('Live roughness register', () => {
     const settings = JSON.stringify({ viz: { viz4: { register: 'pitch' } } });
     window.localStorage.setItem(KEY_SETTINGS, settings);
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <RoughnessBody id="viz4" />
+      </LabProvider>
+    );
     expect(screen.getByRole('radio', { name: 'Pitch' })).toBeChecked();
     expect(setItem.mock.calls.filter((c) => c[0] === KEY_SETTINGS)).toHaveLength(0);
     expect(window.localStorage.getItem(KEY_SETTINGS)).toBe(settings);
@@ -106,7 +119,11 @@ describe('Live roughness register', () => {
 
   it('an old entry with no register, or a bad one, reads as Shape', () => {
     window.localStorage.setItem(KEY_SETTINGS, JSON.stringify({ viz: { viz4: { register: 'x' } } }));
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <RoughnessBody id="viz4" />
+      </LabProvider>
+    );
     expect(screen.getByRole('radio', { name: 'Shape' })).toBeChecked();
   });
 });

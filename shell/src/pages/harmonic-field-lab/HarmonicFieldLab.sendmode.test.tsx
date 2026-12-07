@@ -7,7 +7,7 @@ import { fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { pickPreset, ungroupShapes } from './testUtils';
+import { seedLabState, ungroupShapes } from './testUtils';
 
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -48,8 +48,8 @@ afterEach(() => {
 
 describe('the - popup mode and the right-click menu (a, b, c, d)', () => {
   it('a: as in field sends C E G; b: Exact (slider or E) sends 0, 386.3, 702 and the preview shows it first; E only while open; c: the shelf switch seeds the popup', async () => {
+    seedLabState({ preset: '12-EDO' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
     const major = chip(EDO_MAJOR);
     fireEvent.mouseEnter(major);
     // a: the shelf switch is on Field, so the popup opens on it and shows the field's notes as text
@@ -166,14 +166,9 @@ function expectedKinds(it: StoredItem): boolean {
 }
 
 describe('positional chords: Scale order, score and rank, tail (d, e, f)', () => {
-  it('d: a positional chord is fixed; e: Scale order lists degrees 1..7 with score and rank; f: stash and composite keep the tail and show it', async () => {
+  it('d: a positional chord is fixed; e: Scale order lists degrees 1..7 with score and rank; f: stash and composite keep the tail and show it', () => {
+    seedLabState({ preset: '12-EDO', sel: [0, 2, 4, 5, 7, 9, 11] });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
-    fireEvent.click(screen.getByRole('button', { name: 'None' }));
-    const ringBtns = within(screen.getByRole('group', { name: /^Pitch circle/ })).getAllByRole(
-      'button'
-    );
-    [0, 2, 4, 5, 7, 9, 11].forEach((i) => fireEvent.click(ringBtns[i]));
     const list = () => screen.getByRole('list', { name: 'Positional chords 2-2' });
     const labels = () =>
       within(list())
@@ -237,9 +232,9 @@ describe('positional chords: Scale order, score and rank, tail (d, e, f)', () =>
 });
 
 describe('CPS chip roots follow the factor labels (root position)', () => {
-  it('otonal 3:5:7 sits on its 3, utonal 1/(3:5:7) on its 1/7 note (this field is normalized so the 3 is 1/1); the chip arms the Sketch with its template', async () => {
+  it('otonal 3:5:7 sits on its 3, utonal 1/(3:5:7) on its 1/7 note (this field is normalized so the 3 is 1/1); the chip arms the Sketch with its template', () => {
+    seedLabState({ preset: 'Hexany (1 3 5 7, choose 2)' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('Hexany (1 3 5 7, choose 2)');
     const section = screen.getByRole('region', { name: 'Chords inside this CPS' });
     const oto = within(section).getByRole('button', { name: /chord 3:5:7:/ });
     fireEvent.mouseEnter(oto);
@@ -283,8 +278,8 @@ describe('CPS chip roots follow the factor labels (root position)', () => {
 
 describe('CPS chips behave like ratio chips (g)', () => {
   it('g: the + stashes an otonal chip; - and right-click send it; the popup lists its notes', async () => {
+    seedLabState({ preset: 'Hexany (1 3 5 7, choose 2)' });
     render(<HarmonicFieldLabPage />);
-    await pickPreset('Hexany (1 3 5 7, choose 2)');
     const section = screen.getByRole('region', { name: 'Chords inside this CPS' });
     const otonal = within(
       within(section).getByRole('group', { name: 'CPS otonal chords' })

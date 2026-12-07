@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { pickPreset, ungroupShapes } from './testUtils';
+import { seedLabState, ungroupShapes } from './testUtils';
 
 vi.setConfig({ testTimeout: 15_000 });
 
@@ -13,8 +13,6 @@ const hz = (o: { frequency: { events: { v?: number }[] } }) => o.frequency.event
 const down = (key: string) => fireEvent.keyDown(window, { key });
 const rail = () => screen.getByRole('navigation', { name: 'Analysis panels' });
 const railTab = (name: RegExp) => within(rail()).getByRole('tab', { name });
-const ring = () => screen.getByRole('group', { name: /^Pitch circle/ });
-const noteDots = () => within(ring()).getAllByRole('button');
 const sketch = () => screen.getByRole('group', { name: 'Sketch a chord' });
 const template = () =>
   within(sketch()).getByRole<HTMLSelectElement>('combobox', { name: 'Sketch template' });
@@ -32,10 +30,8 @@ const SHELF_KEY = 'hrifa.harmonic-field-lab.chordshelf.v1';
 const PATTERNS_KEY = 'hrifa.harmonic-field-lab.patterns.v1';
 
 async function openC12() {
+  seedLabState({ preset: '12-EDO', sel: MAJOR });
   render(<HarmonicFieldLabPage />);
-  await pickPreset('12-EDO');
-  fireEvent.click(screen.getByRole('button', { name: 'None' }));
-  MAJOR.forEach((i) => fireEvent.click(noteDots()[i]));
 }
 
 beforeEach(() => {
