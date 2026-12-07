@@ -1,12 +1,11 @@
 import { Profiler, type ReactNode } from 'react';
-import { act, render, screen, waitFor } from '@test-utils';
+import { act, render, screen } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompositionSettingsProvider, useCompositionSettingsActions } from '../compositionSettings';
 import { DataBlockOpsProvider } from '../dataBlockOps';
 import { registerDataBlockType } from '../dataBlocks/registry';
 import { collectionBlock as bundleBlock, collectionTestType } from '../dataBlocks/testTypes';
-import { DeskProvider, useDeskActions, useDeskStatus, type DeskActions } from '../desk';
-import { seedDesk } from '../deskTestUtils';
+import { DeskProvider, useDeskActions, type DeskActions } from '../desk';
 import { resetHistory } from '../history';
 import { rational } from '../musicalTime';
 import { ParkGate } from '../PanelParkGate';
@@ -55,13 +54,11 @@ function redrawn(before: Record<string, number>): string[] {
 }
 
 let actions: DeskActions | undefined;
-let loading = true;
 let settingsActions: ReturnType<typeof useCompositionSettingsActions> | undefined;
 /** Every distinct scene evaluation the shared store published (one entry per new value). */
 const evaluations: unknown[] = [];
 function Grab() {
   actions = useDeskActions();
-  loading = useDeskStatus().loading;
   settingsActions = useCompositionSettingsActions();
   const evaluation = useOptionalSceneEvaluationContext()?.evaluation;
   if (evaluation && evaluations[evaluations.length - 1] !== evaluation) {
@@ -71,25 +68,26 @@ function Grab() {
 }
 
 async function renderScenePanels() {
-  await seedDesk([
-    claveBlock(),
-    sceneBlock('s1', 'root'),
-    returnTrackBlock('s1:return:reverb', 'Reverb'),
-    returnTrackBlock('s1:return:delay', 'Delay'),
-    collectionBlock('root', ['t1', 't2', 's1:return:reverb', 's1:return:delay']),
-    trackBlock('t1', false, 'Track One'),
-    trackBlock('t2', false, 'Track Two'),
-    objectBlock(
-      'o1',
-      { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
-      'Lead'
-    ),
-    claveBlock('spare', 'Spare'),
-  ]);
   writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
   render(
     <CompositionSettingsProvider>
-      <DeskProvider>
+      <DeskProvider
+        initialDataBlocks={[
+          claveBlock(),
+          sceneBlock('s1', 'root'),
+          returnTrackBlock('s1:return:reverb', 'Reverb'),
+          returnTrackBlock('s1:return:delay', 'Delay'),
+          collectionBlock('root', ['t1', 't2', 's1:return:reverb', 's1:return:delay']),
+          trackBlock('t1', false, 'Track One'),
+          trackBlock('t2', false, 'Track Two'),
+          objectBlock(
+            'o1',
+            { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+            'Lead'
+          ),
+          claveBlock('spare', 'Spare'),
+        ]}
+      >
         <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
           {/* The real provider stack the page uses, so the shared scene evaluation reaches every panel. */}
           <WorkbenchSessions>
@@ -117,7 +115,6 @@ async function renderScenePanels() {
       </DeskProvider>
     </CompositionSettingsProvider>
   );
-  await waitFor(() => expect(loading).toBe(false));
   await screen.findByLabelText('Mixer');
   await screen.findByRole('button', { name: 'Block Lead' });
   // Let the load settle, then count from here.
@@ -142,7 +139,6 @@ beforeEach(() => {
   evaluations.length = 0;
   settingsActions = undefined;
   actions = undefined;
-  loading = true;
 });
 
 describe('scene panels redraw only for their own data (M4d)', () => {
@@ -299,25 +295,26 @@ describe('data-blocks reached through another data-block (M4d)', () => {
   it('editing a block used only through another block redraws the panels that show its parent', async () => {
     const unregister = registerDataBlockType(collectionTestType);
     try {
-      await seedDesk([
-        claveBlock(),
-        claveBlock('deep', 'Deep'),
-        bundleBlock('bundle', 'Bundle', [['a', 'part', 'deep']]),
-        sceneBlock('s1', 'root'),
-        returnTrackBlock('s1:return:reverb', 'Reverb'),
-        returnTrackBlock('s1:return:delay', 'Delay'),
-        collectionBlock('root', ['t1', 's1:return:reverb', 's1:return:delay']),
-        trackBlock('t1', false, 'Track One'),
-        objectBlock(
-          'o1',
-          { start: 0, duration: 4, primaryDataRef: { id: 'bundle' }, trackRef: { id: 't1' } },
-          'Lead'
-        ),
-      ]);
       writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
       render(
         <CompositionSettingsProvider>
-          <DeskProvider>
+          <DeskProvider
+            initialDataBlocks={[
+              claveBlock(),
+              claveBlock('deep', 'Deep'),
+              bundleBlock('bundle', 'Bundle', [['a', 'part', 'deep']]),
+              sceneBlock('s1', 'root'),
+              returnTrackBlock('s1:return:reverb', 'Reverb'),
+              returnTrackBlock('s1:return:delay', 'Delay'),
+              collectionBlock('root', ['t1', 's1:return:reverb', 's1:return:delay']),
+              trackBlock('t1', false, 'Track One'),
+              objectBlock(
+                'o1',
+                { start: 0, duration: 4, primaryDataRef: { id: 'bundle' }, trackRef: { id: 't1' } },
+                'Lead'
+              ),
+            ]}
+          >
             <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
               <WorkbenchSessions>
                 <Grab />
@@ -335,7 +332,6 @@ describe('data-blocks reached through another data-block (M4d)', () => {
           </DeskProvider>
         </CompositionSettingsProvider>
       );
-      await waitFor(() => expect(loading).toBe(false));
       await screen.findByLabelText('Mixer');
       await act(async () => {
         await Promise.resolve();
@@ -360,24 +356,25 @@ describe('parked panels (M4d)', () => {
   }
 
   async function renderParked() {
-    await seedDesk([
-      claveBlock(),
-      sceneBlock('s1', 'root'),
-      returnTrackBlock('s1:return:reverb', 'Reverb'),
-      returnTrackBlock('s1:return:delay', 'Delay'),
-      collectionBlock('root', ['t1', 's1:return:reverb', 's1:return:delay']),
-      trackBlock('t1', false, 'Track One'),
-      objectBlock(
-        'o1',
-        { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
-        'Lead'
-      ),
-    ]);
     writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
     const hosts = ['mixer', 'properties', 'editor', 'arranger', 'outliner'] as const;
     const utils = render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            sceneBlock('s1', 'root'),
+            returnTrackBlock('s1:return:reverb', 'Reverb'),
+            returnTrackBlock('s1:return:delay', 'Delay'),
+            collectionBlock('root', ['t1', 's1:return:reverb', 's1:return:delay']),
+            trackBlock('t1', false, 'Track One'),
+            objectBlock(
+              'o1',
+              { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+              'Lead'
+            ),
+          ]}
+        >
           <DataBlockOpsProvider instances={NO_INSTANCES} setInstances={ignoreInstances}>
             {/* The real provider stack the page uses (scene evaluation, audio sync, playback host), so no
                 context path (the scene evaluation reaches panels through one) can be missed. */}
@@ -407,7 +404,6 @@ describe('parked panels (M4d)', () => {
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    await waitFor(() => expect(loading).toBe(false));
     await screen.findByLabelText('Mixer');
     await act(async () => {
       await Promise.resolve();

@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@tes
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
-import { seedDesk } from '../deskTestUtils';
 import { redo, resetHistory, undo } from '../history';
 import { HARMONIZE_ID, MELODICIZE_ID, SNAP_TO_PITCH_SET_ID } from '../scene/modifiers';
 import { writeSceneSession } from '../scene/sceneSession';
@@ -27,21 +26,17 @@ vi.mock('../audio/AudioEngineProvider', async () => {
 });
 const played = mockEngineState.played;
 
-async function renderPanels() {
-  await seedDesk([claveBlock()]);
+function renderPanels() {
   render(
     <CompositionSettingsProvider>
-      <DeskProvider>
+      <DeskProvider initialDataBlocks={[claveBlock()]}>
         <OutlinerPanel />
         <PropertiesPanel />
       </DeskProvider>
     </CompositionSettingsProvider>
   );
-  await screen.findByText('No scene yet');
-  // The desk loads asynchronously and the button stays disabled until it has: wait, never click early.
-  await waitFor(() => expect(screen.getByRole('button', { name: 'New scene' })).toBeEnabled(), {
-    timeout: 5000,
-  });
+  expect(screen.getByText('No scene yet')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'New scene' })).toBeEnabled();
 }
 
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
@@ -59,7 +54,7 @@ beforeEach(() => {
 
 describe('the Outliner and Properties panels (O2a)', () => {
   it('adds a scene and an Empty, renames it, sets Mapping and Data, and has no Play button', async () => {
-    await renderPanels();
+    renderPanels();
     // The only Play is the header transport (AUDITFIXES-6, human 2026-11-30).
     expect(screen.queryByRole('button', { name: /▶ Play|■ Stop/ })).toBeNull();
     await click('New scene');
@@ -87,13 +82,14 @@ describe('the Outliner and Properties panels (O2a)', () => {
     expect(played).toHaveLength(0);
   });
 
-  it('Register: Fold and the span land in the record, the readout follows, and Low cannot pass High', async () => {
-    await renderPanels();
+  it('Register (Fold + Low/High clamp), Start, and Duration edits land in the record', async () => {
+    renderPanels();
     await click('New scene');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add Empty' })).toBeEnabled());
     await click('Add Empty');
     await screen.findByRole('treeitem', { name: /Empty/ });
 
+    // Register: Fold and the span land in the record, the readout follows, and Low cannot pass High.
     expect(screen.getByText('Data range')).toBeInTheDocument();
     expect(screen.getByText('none')).toBeInTheDocument();
     expect(screen.queryByText(/moved/)).not.toBeInTheDocument();
@@ -123,56 +119,42 @@ describe('the Outliner and Properties panels (O2a)', () => {
     await scrub('Low', '9000');
     await waitFor(() => expect(value('Low')).toBe('7200'));
     expect(value('High')).toBe('7200');
-  });
 
-  it('Start: a bar drag and typed text land in the record', async () => {
-    await renderPanels();
-    await click('New scene');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Add Empty' })).toBeEnabled());
-    await click('Add Empty');
-    await screen.findByRole('treeitem', { name: /Empty/ });
+    // Start: a bar drag and typed text land in the record.
+    const startSpin = () => screen.getByRole('spinbutton', { name: 'Start' });
+    expect(startSpin()).toHaveAttribute('aria-valuetext', '1.1.1.00');
+    const startBar = startSpin().querySelector('[data-part="bar"]') as HTMLElement;
+    fireEvent.pointerDown(startBar, { button: 0, clientX: 100, clientY: 50 });
+    fireEvent.pointerMove(startSpin(), { clientX: 112, clientY: 50 });
+    fireEvent.pointerUp(startSpin(), { button: 0, clientX: 112, clientY: 50 });
+    await waitFor(() => expect(startSpin()).toHaveAttribute('aria-valuetext', '3.1.1.00'));
 
-    const spin = () => screen.getByRole('spinbutton', { name: 'Start' });
-    expect(spin()).toHaveAttribute('aria-valuetext', '1.1.1.00');
-    const bar = spin().querySelector('[data-part="bar"]') as HTMLElement;
-    fireEvent.pointerDown(bar, { button: 0, clientX: 100, clientY: 50 });
-    fireEvent.pointerMove(spin(), { clientX: 112, clientY: 50 });
-    fireEvent.pointerUp(spin(), { button: 0, clientX: 112, clientY: 50 });
-    await waitFor(() => expect(spin()).toHaveAttribute('aria-valuetext', '3.1.1.00'));
+    fireEvent.pointerDown(startSpin(), { button: 0, clientX: 10 });
+    fireEvent.pointerUp(startSpin(), { button: 0, clientX: 10, ctrlKey: true });
+    const startInput = await screen.findByRole('textbox', { name: 'Start' });
+    fireEvent.change(startInput, { target: { value: '1/4n' } });
+    fireEvent.keyDown(startInput, { key: 'Enter' });
+    await waitFor(() => expect(startSpin()).toHaveAttribute('aria-valuetext', '1.2.1.00'));
 
-    fireEvent.pointerDown(spin(), { button: 0, clientX: 10 });
-    fireEvent.pointerUp(spin(), { button: 0, clientX: 10, ctrlKey: true });
-    const input = await screen.findByRole('textbox', { name: 'Start' });
-    fireEvent.change(input, { target: { value: '1/4n' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    await waitFor(() => expect(spin()).toHaveAttribute('aria-valuetext', '1.2.1.00'));
-  });
+    // Duration: a bar drag and typed text land in the record.
+    const durationSpin = () => screen.getByRole('spinbutton', { name: 'Duration' });
+    expect(durationSpin()).toHaveAttribute('aria-valuetext', '1.0.0.00');
+    const durationBar = durationSpin().querySelector('[data-part="bar"]') as HTMLElement;
+    fireEvent.pointerDown(durationBar, { button: 0, clientX: 100, clientY: 50 });
+    fireEvent.pointerMove(durationSpin(), { clientX: 106, clientY: 50 });
+    fireEvent.pointerUp(durationSpin(), { button: 0, clientX: 106, clientY: 50 });
+    await waitFor(() => expect(durationSpin()).toHaveAttribute('aria-valuetext', '2.0.0.00'));
 
-  it('Duration: a bar drag and typed text land in the record', async () => {
-    await renderPanels();
-    await click('New scene');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Add Empty' })).toBeEnabled());
-    await click('Add Empty');
-    await screen.findByRole('treeitem', { name: /Empty/ });
-
-    const spin = () => screen.getByRole('spinbutton', { name: 'Duration' });
-    expect(spin()).toHaveAttribute('aria-valuetext', '1.0.0.00');
-    const bar = spin().querySelector('[data-part="bar"]') as HTMLElement;
-    fireEvent.pointerDown(bar, { button: 0, clientX: 100, clientY: 50 });
-    fireEvent.pointerMove(spin(), { clientX: 106, clientY: 50 });
-    fireEvent.pointerUp(spin(), { button: 0, clientX: 106, clientY: 50 });
-    await waitFor(() => expect(spin()).toHaveAttribute('aria-valuetext', '2.0.0.00'));
-
-    fireEvent.pointerDown(spin(), { button: 0, clientX: 10 });
-    fireEvent.pointerUp(spin(), { button: 0, clientX: 10, ctrlKey: true });
-    const input = await screen.findByRole('textbox', { name: 'Duration' });
-    fireEvent.change(input, { target: { value: '3' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    await waitFor(() => expect(spin()).toHaveAttribute('aria-valuetext', '3.0.0.00'));
+    fireEvent.pointerDown(durationSpin(), { button: 0, clientX: 10 });
+    fireEvent.pointerUp(durationSpin(), { button: 0, clientX: 10, ctrlKey: true });
+    const durationInput = await screen.findByRole('textbox', { name: 'Duration' });
+    fireEvent.change(durationInput, { target: { value: '3' } });
+    fireEvent.keyDown(durationInput, { key: 'Enter' });
+    await waitFor(() => expect(durationSpin()).toHaveAttribute('aria-valuetext', '3.0.0.00'));
   });
 
   it('one Start drag is one undo step: undo restores the value from before the drag', async () => {
-    await renderPanels();
+    renderPanels();
     await click('New scene');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add Empty' })).toBeEnabled());
     await click('Add Empty');
@@ -192,7 +174,7 @@ describe('the Outliner and Properties panels (O2a)', () => {
   });
 
   it('deleting a parent keeps the child in place, and undo and redo restore and remove it', async () => {
-    await renderPanels();
+    renderPanels();
     await click('New scene');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add Empty' })).toBeEnabled());
     await click('Add Empty');
@@ -217,7 +199,7 @@ describe('the Outliner and Properties panels (O2a)', () => {
   });
 
   it('inline rename: Escape cancels, Enter commits once (one undo step)', async () => {
-    await renderPanels();
+    renderPanels();
     await click('New scene');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add Empty' })).toBeEnabled());
     await click('Add Empty');
@@ -236,7 +218,7 @@ describe('the Outliner and Properties panels (O2a)', () => {
   });
 
   it('a selected collection shows only Name and Mute, and Delete moves its items up', async () => {
-    await renderPanels();
+    renderPanels();
     await click('New scene');
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Add Collection' })).toBeEnabled()
@@ -267,7 +249,7 @@ describe('the Outliner and Properties panels (O2a)', () => {
 
 describe('Duplicate Object and Duplicate Linked in Properties (W-77)', () => {
   it('Duplicate Object adds a copy after the original and selects it; Duplicate Linked shares the data', async () => {
-    await renderPanels();
+    renderPanels();
     await click('New scene');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add Empty' })).toBeEnabled());
     await click('Add Empty');
@@ -290,16 +272,6 @@ describe('Duplicate Object and Duplicate Linked in Properties (W-77)', () => {
 
 describe('the Used by table in Properties (L5)', () => {
   it('is folded by default, opens sorted by start, marks this one and selects a clicked row', async () => {
-    await seedDesk([
-      claveBlock(),
-      objectBlock('a', { primaryDataRef: { id: 'clave' }, start: 16, duration: 6 }, 'Late'),
-      objectBlock('b', { primaryDataRef: { id: 'clave' }, start: 0, duration: 8 }, 'First'),
-      objectBlock('d', { primaryDataRef: { id: 'clave' }, start: 4 }, 'Middle'),
-      collectionBlock('verse', ['a', 'b'], {}, 'Verse'),
-      collectionBlock('chorus', ['d'], {}, 'Chorus'),
-      collectionBlock('root', ['verse', 'chorus']),
-      sceneBlock('s', 'root'),
-    ]);
     writeSceneSession({
       activeSceneId: 's',
       selectedId: 'a',
@@ -308,13 +280,37 @@ describe('the Used by table in Properties (L5)', () => {
     });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            trackBlock('tv'),
+            trackBlock('tc'),
+            objectBlock(
+              'a',
+              { primaryDataRef: { id: 'clave' }, start: 16, duration: 6, trackRef: { id: 'tv' } },
+              'Late'
+            ),
+            objectBlock(
+              'b',
+              { primaryDataRef: { id: 'clave' }, start: 0, duration: 8, trackRef: { id: 'tv' } },
+              'First'
+            ),
+            objectBlock(
+              'd',
+              { primaryDataRef: { id: 'clave' }, start: 4, trackRef: { id: 'tc' } },
+              'Middle'
+            ),
+            collectionBlock('verse', ['tv'], {}, 'Verse'),
+            collectionBlock('chorus', ['tc'], {}, 'Chorus'),
+            collectionBlock('root', ['verse', 'chorus']),
+            sceneBlock('s', 'root'),
+          ]}
+        >
           <PropertiesPanel />
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    // The desk loads asynchronously (IndexedDB): the first wait allows for a loaded machine.
-    const toggle = await screen.findByRole('button', { name: /Used by 3/ }, { timeout: 5000 });
+    const toggle = screen.getByRole('button', { name: /Used by 3/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
@@ -336,86 +332,31 @@ describe('the Used by table in Properties (L5)', () => {
 });
 
 describe('the Modifiers section of Properties (O3-ii)', () => {
-  async function renderObject(modifiers: ModifierInstance[], withPitchSet = true) {
-    await seedDesk([
-      claveBlock(),
-      ...(withPitchSet ? [pitchSetBlock('P', [6000, 6400, 6700], 'P')] : []),
-      objectBlock('o', { primaryDataRef: { id: 'clave' }, modifiers }, 'Obj'),
-      collectionBlock('c', ['o']),
-      sceneBlock('s', 'c'),
-    ]);
+  function renderObject(modifiers: ModifierInstance[], withPitchSet = true) {
     writeSceneSession({ activeSceneId: 's', selectedId: 'o', propertiesTab: 'modifiers' });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            ...(withPitchSet ? [pitchSetBlock('P', [6000, 6400, 6700], 'P')] : []),
+            objectBlock('o', { primaryDataRef: { id: 'clave' }, modifiers }, 'Obj'),
+            collectionBlock('c', ['o']),
+            sceneBlock('s', 'c'),
+          ]}
+        >
           <PropertiesPanel />
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    await screen.findByRole('button', { name: 'Add Modifier' }, { timeout: 5000 });
-    await waitFor(
-      () => expect(screen.getByRole('button', { name: 'Add Modifier' })).toBeEnabled(),
-      {
-        timeout: 5000,
-      }
-    );
+    expect(screen.getByRole('button', { name: 'Add Modifier' })).toBeEnabled();
   }
   const stack = () =>
     screen.queryAllByRole('button', { name: /^Remove / }).map((button) => button.ariaLabel);
 
-  it('Add Modifier adds at the bottom of the stack', async () => {
-    await renderObject([modifierOf('m1', MELODICIZE_ID, { pitches: 'P' })]);
+  it('the M button mutes a modifier (Apply warns), and Add Modifier adds at the bottom of the stack', async () => {
+    renderObject([modifierOf('m1', MELODICIZE_ID, { pitches: 'P' })]);
     expect(stack()).toEqual(['Remove Melodicize']);
-    await click('Add Modifier');
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Harmonize' }));
-    await waitFor(() => expect(stack()).toEqual(['Remove Melodicize', 'Remove Harmonize']));
-  });
-
-  it('Apply is enabled on any card (including lower cards) and shows mute guidance when muted', async () => {
-    await renderObject([
-      modifierOf('m1', MELODICIZE_ID, { pitches: 'P' }),
-      modifierOf('m2', SNAP_TO_PITCH_SET_ID, { set: 'P' }),
-      modifierOf('m3', HARMONIZE_ID, { set: 'P' }, {}, true),
-    ]);
-    expect(screen.getByRole('button', { name: 'Apply Melodicize' })).toBeEnabled();
-    const lower = screen.getByRole('button', { name: 'Apply Snap to Pitch Set' });
-    expect(lower).toBeEnabled();
-    const muted = screen.getByRole('button', { name: 'Apply Harmonize' });
-    expect(muted.getAttribute('data-info')).toBe('Turn the modifier on to apply it.');
-    expect(screen.getByRole('button', { name: 'Move Melodicize Up' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move Harmonize Down' })).toBeDisabled();
-  });
-
-  it('Apply on the top card bakes a Notes block and the stack shrinks', async () => {
-    await renderObject([
-      modifierOf('m1', MELODICIZE_ID, { pitches: 'P' }),
-      modifierOf('m2', HARMONIZE_ID, { set: 'P' }),
-    ]);
-    await click('Apply Melodicize');
-    await waitFor(() => expect(stack()).toEqual(['Remove Harmonize']));
-    await openTab('Data');
-    expect(screen.getByLabelText('Name')).toHaveValue('Clave (applied)');
-  });
-
-  it('Apply All clears the stack and is disabled with no modifiers', async () => {
-    await renderObject([
-      modifierOf('m1', MELODICIZE_ID, { pitches: 'P' }),
-      modifierOf('m2', HARMONIZE_ID, { set: 'P' }),
-    ]);
-    await click('Apply All');
-    await waitFor(() => expect(stack()).toEqual([]));
-    expect(screen.getByRole('button', { name: 'Apply All' })).toBeDisabled();
-    await openTab('Data');
-    expect(screen.getByLabelText('Name')).toHaveValue('Clave (applied)');
-  });
-
-  it('a deleted pitch set shows the missing line inside its card', async () => {
-    await renderObject([modifierOf('m1', MELODICIZE_ID, { pitches: 'P' })], false);
-    expect(await screen.findByText('Melodicize: Pitch set is missing')).toBeInTheDocument();
-  });
-
-  it('the M button mutes a modifier, and Apply on a muted top card says to turn it on', async () => {
-    await renderObject([modifierOf('m1', MELODICIZE_ID, { pitches: 'P' })]);
     const mute = screen.getByRole('button', { name: 'Mute Melodicize' });
     expect(mute).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(mute);
@@ -430,10 +371,26 @@ describe('the Modifiers section of Properties (O3-ii)', () => {
       'Turn the modifier on to apply it.'
     );
     expect(stack()).toEqual(['Remove Melodicize']);
+
+    await click('Add Modifier');
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Harmonize' }));
+    await waitFor(() => expect(stack()).toEqual(['Remove Melodicize', 'Remove Harmonize']));
   });
 
-  it('a Period edit lands and a bad one shows the refusal', async () => {
-    await renderObject([modifierOf('m1', SNAP_TO_PITCH_SET_ID, { set: 'P' })]);
+  it('Apply/Move states and mute guidance hold across cards, and Period edits validate', async () => {
+    renderObject([
+      modifierOf('m1', MELODICIZE_ID, { pitches: 'P' }),
+      modifierOf('m2', SNAP_TO_PITCH_SET_ID, { set: 'P' }),
+      modifierOf('m3', HARMONIZE_ID, { set: 'P' }, {}, true),
+    ]);
+    expect(screen.getByRole('button', { name: 'Apply Melodicize' })).toBeEnabled();
+    const lower = screen.getByRole('button', { name: 'Apply Snap to Pitch Set' });
+    expect(lower).toBeEnabled();
+    const muted = screen.getByRole('button', { name: 'Apply Harmonize' });
+    expect(muted.getAttribute('data-info')).toBe('Turn the modifier on to apply it.');
+    expect(screen.getByRole('button', { name: 'Move Melodicize Up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Harmonize Down' })).toBeDisabled();
+
     const editPeriod = async (text: string) => {
       const spin = screen.getByRole('spinbutton', { name: 'Period of Snap to Pitch Set' });
       fireEvent.pointerDown(spin, { button: 0, clientX: 10 });
@@ -457,32 +414,67 @@ describe('the Modifiers section of Properties (O3-ii)', () => {
       ).toHaveAttribute('aria-valuenow', '1300')
     );
   });
+
+  it('Apply on the top card bakes a Notes block and the stack shrinks', async () => {
+    renderObject([
+      modifierOf('m1', MELODICIZE_ID, { pitches: 'P' }),
+      modifierOf('m2', HARMONIZE_ID, { set: 'P' }),
+    ]);
+    await click('Apply Melodicize');
+    await waitFor(() => expect(stack()).toEqual(['Remove Harmonize']));
+    await openTab('Data');
+    expect(screen.getByLabelText('Name')).toHaveValue('Clave (applied)');
+  });
+
+  it('Apply All clears the stack and is disabled with no modifiers', async () => {
+    renderObject([
+      modifierOf('m1', MELODICIZE_ID, { pitches: 'P' }),
+      modifierOf('m2', HARMONIZE_ID, { set: 'P' }),
+    ]);
+    await click('Apply All');
+    await waitFor(() => expect(stack()).toEqual([]));
+    expect(screen.getByRole('button', { name: 'Apply All' })).toBeDisabled();
+    await openTab('Data');
+    expect(screen.getByLabelText('Name')).toHaveValue('Clave (applied)');
+  });
+
+  it('a deleted pitch set shows the missing line inside its card', async () => {
+    renderObject([modifierOf('m1', MELODICIZE_ID, { pitches: 'P' })], false);
+    expect(await screen.findByText('Melodicize: Pitch set is missing')).toBeInTheDocument();
+  });
 });
 
 describe('the tabs of Properties (U6)', () => {
-  async function renderTabs(session: Parameters<typeof writeSceneSession>[0]) {
-    await seedDesk([
-      claveBlock(),
-      objectBlock('a', { primaryDataRef: { id: 'clave' }, start: 0 }, 'First'),
-      objectBlock('b', { primaryDataRef: { id: 'clave' }, start: 4 }, 'Second'),
-      collectionBlock('verse', ['a', 'b'], {}, 'Verse'),
-      collectionBlock('root', ['verse']),
-      sceneBlock('s', 'root'),
-    ]);
+  function renderTabs(session: Parameters<typeof writeSceneSession>[0]) {
     writeSceneSession({ activeSceneId: 's', ...session });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            trackBlock('tv'),
+            objectBlock(
+              'a',
+              { primaryDataRef: { id: 'clave' }, start: 0, trackRef: { id: 'tv' } },
+              'First'
+            ),
+            objectBlock(
+              'b',
+              { primaryDataRef: { id: 'clave' }, start: 4, trackRef: { id: 'tv' } },
+              'Second'
+            ),
+            collectionBlock('verse', ['tv'], {}, 'Verse'),
+            collectionBlock('root', ['verse']),
+            sceneBlock('s', 'root'),
+          ]}
+        >
           <PropertiesPanel />
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    await screen.findByRole('tablist', undefined, { timeout: 5000 });
-    // The desk loads asynchronously: wait until the selection is found.
+    expect(screen.getByRole('tablist')).toBeInTheDocument();
     const first = session.selectedId === 'a' ? 'First' : '';
-    await waitFor(() => expect(screen.getByLabelText('Path').textContent).toContain(first), {
-      timeout: 5000,
-    });
+    expect(screen.getByLabelText('Path').textContent).toContain(first);
   }
   const tab = (name: string) => screen.getByRole('tab', { name });
   const dimmed = () =>
@@ -491,8 +483,8 @@ describe('the tabs of Properties (U6)', () => {
       .filter((item) => item.getAttribute('aria-disabled') === 'true')
       .map((item) => item.getAttribute('aria-label'));
 
-  it('dims the tabs that do not apply, with the reason on hover, and the rail never changes', async () => {
-    await renderTabs({ selectedId: 'a' });
+  it('dims the tabs that do not apply, shows Scene settings, and keeps the rail stable', async () => {
+    renderTabs({ selectedId: 'a' });
     expect(screen.getAllByRole('tab').map((item) => item.getAttribute('aria-label'))).toEqual([
       'Scene',
       'Collection',
@@ -503,6 +495,12 @@ describe('the tabs of Properties (U6)', () => {
     ]);
     expect(screen.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
     expect(dimmed()).toEqual([]);
+
+    // The Scene tab shows the settings.
+    await openTab('Scene');
+    expect(screen.getByRole('group', { name: 'Pitches in the set' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('s');
+
     act(() => writeSceneSession({ selectedId: 'verse' }));
     await waitFor(() => expect(dimmed()).toEqual(['Track', 'Object', 'Modifiers', 'Data']));
     expect(tab('Track')).toHaveAttribute(
@@ -521,7 +519,7 @@ describe('the tabs of Properties (U6)', () => {
   });
 
   it('falls back to the tab that applies, and remembers the last tab for an object', async () => {
-    await renderTabs({ selectedId: 'a' });
+    renderTabs({ selectedId: 'a' });
     await openTab('Modifiers');
     expect(tab('Modifiers')).toHaveAttribute('aria-selected', 'true');
     act(() => writeSceneSession({ selectedId: 'verse' }));
@@ -537,18 +535,11 @@ describe('the tabs of Properties (U6)', () => {
     );
   });
 
-  it('the Scene tab shows the settings', async () => {
-    await renderTabs({ selectedId: 'a' });
-    await openTab('Scene');
-    expect(screen.getByRole('group', { name: 'Pitches in the set' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Name')).toHaveValue('s');
-  });
-
   it('the Data row shows the user count, makes a single user copy, and unlinks', async () => {
-    await renderTabs({ selectedId: 'a', propertiesTab: 'data' });
-    const count = await screen.findByRole('button', { name: 'Make single user' });
+    renderTabs({ selectedId: 'a', propertiesTab: 'data' });
+    const count = screen.getByRole('button', { name: 'Make single user' });
     expect(count).toHaveTextContent('2');
-    await waitFor(() => expect(count).toBeEnabled());
+    expect(count).toBeEnabled();
     await userEvent.click(count);
     await waitFor(() => expect(screen.getByLabelText('Name')).not.toHaveValue('Clave'));
     expect(screen.getByRole('button', { name: 'Make single user' })).toHaveTextContent('1');
@@ -561,25 +552,26 @@ describe('the tabs of Properties (U6)', () => {
 
   it('Edit data opens the primary data-block, and is disabled for an Empty', async () => {
     const open = vi.fn();
-    await seedDesk([
-      claveBlock(),
-      objectBlock('a', { primaryDataRef: { id: 'clave' }, start: 0 }, 'First'),
-      objectBlock('e', { start: 4 }, 'Hollow'),
-      collectionBlock('root', ['a', 'e']),
-      sceneBlock('s', 'root'),
-    ]);
     writeSceneSession({ activeSceneId: 's', selectedId: 'a', propertiesTab: 'data' });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            objectBlock('a', { primaryDataRef: { id: 'clave' }, start: 0 }, 'First'),
+            objectBlock('e', { start: 4 }, 'Hollow'),
+            collectionBlock('root', ['a', 'e']),
+            sceneBlock('s', 'root'),
+          ]}
+        >
           <OpenDataBlockContext.Provider value={open}>
             <PropertiesPanel />
           </OpenDataBlockContext.Provider>
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    const button = await screen.findByRole('button', { name: 'Edit data' }, { timeout: 5000 });
-    await waitFor(() => expect(button).toBeEnabled());
+    const button = screen.getByRole('button', { name: 'Edit data' });
+    expect(button).toBeEnabled();
     await userEvent.click(button);
     expect(open).toHaveBeenCalledWith('clave');
     act(() => writeSceneSession({ selectedId: 'e' }));
@@ -587,44 +579,45 @@ describe('the tabs of Properties (U6)', () => {
   });
 
   it('New copies the data-block for this object', async () => {
-    await renderTabs({ selectedId: 'a', propertiesTab: 'data' });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled());
+    renderTabs({ selectedId: 'a', propertiesTab: 'data' });
+    expect(screen.getByRole('button', { name: 'New' })).toBeEnabled();
     await click('New');
     await waitFor(() => expect(screen.getByLabelText('Name')).not.toHaveValue('Clave'));
   });
 });
 
 describe('Tracks in the Outliner and Properties (TK2)', () => {
-  async function renderTracks(selectedId: string | null = null) {
-    await seedDesk([
-      claveBlock(),
-      sceneBlock('s', 'root'),
-      collectionBlock('root', ['rh', 'pedal'], {}, 'Piano'),
-      trackBlock('rh', false, 'RH'),
-      trackBlock('pedal', false, 'Pedal'),
-      objectBlock('theme', { start: 0, duration: 4, trackRef: { id: 'rh' } }, 'Theme'),
-      objectBlock('hold1', { start: 0, duration: 4, trackRef: { id: 'pedal' } }, 'Hold one'),
-      objectBlock('hold2', { start: 4, duration: 4, trackRef: { id: 'pedal' } }, 'Hold two'),
-      objectBlock(
-        'chord',
-        { parentRef: { id: 'theme' }, start: 1, duration: 2, trackRef: { id: 'pedal' } },
-        'Chord'
-      ),
-    ]);
+  function renderTracks(selectedId: string | null = null) {
     writeSceneSession({ activeSceneId: 's', selectedId });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            sceneBlock('s', 'root'),
+            collectionBlock('root', ['rh', 'pedal'], {}, 'Piano'),
+            trackBlock('rh', false, 'RH'),
+            trackBlock('pedal', false, 'Pedal'),
+            objectBlock('theme', { start: 0, duration: 4, trackRef: { id: 'rh' } }, 'Theme'),
+            objectBlock('hold1', { start: 0, duration: 4, trackRef: { id: 'pedal' } }, 'Hold one'),
+            objectBlock('hold2', { start: 4, duration: 4, trackRef: { id: 'pedal' } }, 'Hold two'),
+            objectBlock(
+              'chord',
+              { parentRef: { id: 'theme' }, start: 1, duration: 2, trackRef: { id: 'pedal' } },
+              'Chord'
+            ),
+          ]}
+        >
           <OutlinerPanel />
           <PropertiesPanel />
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    await screen.findByRole('treeitem', { name: /Theme/ }, { timeout: 5000 });
+    expect(screen.getByRole('treeitem', { name: /Theme/ })).toBeInTheDocument();
   }
 
   it('deleting a Track asks first with its object count, then removes the Track and its objects', async () => {
-    await renderTracks();
+    renderTracks();
     await userEvent.click(screen.getByRole('treeitem', { name: /Pedal/ }));
     await click('Delete');
     // Two objects sit on Pedal (the child Chord is on it too: three).
@@ -636,34 +629,10 @@ describe('Tracks in the Outliner and Properties (TK2)', () => {
     expect(screen.getByRole('treeitem', { name: /Theme/ })).toBeInTheDocument();
   });
 
-  it('the bottom Master row selects the master and has no rename, delete or drag', async () => {
-    await renderTracks();
-    const master = screen.getAllByRole('treeitem').at(-1) as HTMLElement;
-    expect(master.hasAttribute('data-master-row')).toBe(true);
-    expect(master.getAttribute('draggable')).toBe('false');
-    await userEvent.click(master);
-    await waitFor(() => expect(master).toHaveAttribute('aria-selected', 'true'));
-    await userEvent.dblClick(master);
-    expect(screen.queryByRole('textbox', { name: /Rename/ })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
-  });
-
-  it('a child on another Track shows a child-of icon that selects the parent', async () => {
-    await renderTracks();
-    const icon = screen.getByRole('button', { name: 'Child of Theme: select the parent' });
-    await userEvent.click(icon);
-    await waitFor(() =>
-      expect(screen.getByRole('treeitem', { name: /Theme/ })).toHaveAttribute(
-        'aria-selected',
-        'true'
-      )
-    );
-  });
-
-  it('a selected Track shows the Track tab (the root collection is not a tab); an object shows its Track', async () => {
-    await renderTracks('pedal');
+  it('shows Track tab and path, selects parent from child-of icon, and protects the Master row', async () => {
+    renderTracks('pedal');
     // The slot that holds a Collection shows the Track's own name and icon while a Track is selected.
-    await waitFor(() => expect(screen.getByRole('tab', { name: 'Track' })).toBeInTheDocument());
+    expect(screen.getByRole('tab', { name: 'Track' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Collection' })).toHaveAttribute(
       'aria-disabled',
       'true'
@@ -683,5 +652,25 @@ describe('Tracks in the Outliner and Properties (TK2)', () => {
         document.querySelector('[data-info^="The track this object sits on"]')?.textContent
       ).toBe('Pedal')
     );
+
+    // A child on another Track shows a child-of icon that selects the parent.
+    const icon = screen.getByRole('button', { name: 'Child of Theme: select the parent' });
+    await userEvent.click(icon);
+    await waitFor(() =>
+      expect(screen.getByRole('treeitem', { name: /Theme/ })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+    );
+
+    // The bottom Master row selects the master and has no rename, delete or drag.
+    const master = screen.getAllByRole('treeitem').at(-1) as HTMLElement;
+    expect(master.hasAttribute('data-master-row')).toBe(true);
+    expect(master.getAttribute('draggable')).toBe('false');
+    await userEvent.click(master);
+    await waitFor(() => expect(master).toHaveAttribute('aria-selected', 'true'));
+    await userEvent.dblClick(master);
+    expect(screen.queryByRole('textbox', { name: /Rename/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
   });
 });

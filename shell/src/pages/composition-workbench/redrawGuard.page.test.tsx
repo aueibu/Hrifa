@@ -126,11 +126,35 @@ function everyPanelWorkspace() {
   );
 }
 
+/** Lean workspace with only the Desk and Data-block editor panels for editor-only redraw checks. */
+function editorGuardWorkspace() {
+  const dockers = [
+    makeDocker('d-desk', 'Dsk', [DESK_PANEL]),
+    makeDocker('d-det', 'Det', [DATA_BLOCK_EDITOR_PANEL]),
+  ];
+  return makeStore(
+    [
+      makeWorkspace({
+        id: 'editor-only',
+        name: 'Editor',
+        defaultDocker: 'd-det',
+        collapsed: [],
+        tree: {
+          kind: 'split',
+          dir: 'row',
+          children: dockers.map((node) => ({ weight: 1, node })),
+        },
+      }),
+    ],
+    'editor-only'
+  );
+}
+
 const commits = new Map<string, number>();
 const nodeCommits = new Map<string, number>();
 const settle = () =>
   act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 const snapshot = () => new Map(commits);
 function redrawnSince(before: Map<string, number>): string[] {
@@ -181,9 +205,7 @@ describe('redraw guard: every panel, every action (M4d)', () => {
     await waitFor(() => expect(held.desk).toBeDefined());
     await screen.findByRole('tab', { name: 'Device Chain' });
     await waitFor(() => expect(commits.get(ARRANGER_PANEL)).toBeGreaterThan(0));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await settle();
 
     const desk = () => held.desk as DeskActions;
     const editDesk = (edit: (list: ReturnType<DeskActions['latestDataBlockList']>) => unknown) =>
@@ -322,9 +344,7 @@ describe('redraw guard: every panel, every action (M4d)', () => {
     for (const row of rows) {
       const before = snapshot();
       await row.run();
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      });
+      await settle();
       const redrew = redrawnSince(before);
       const allowed = [...row.allowed].sort();
       const extra = redrew.filter((id) => !allowed.includes(id));
@@ -374,7 +394,6 @@ describe('redraw guard: every panel, every action (M4d)', () => {
       render(<CompositionWorkbenchPage />);
       await waitFor(() => expect(held.desk).toBeDefined());
       await waitFor(() => expect(commits.get(PROPERTIES_PANEL)).toBeGreaterThan(0));
-      await settle();
       await settle();
 
       const desk = () => held.desk as DeskActions;
@@ -620,57 +639,7 @@ const EDITOR_BLOCK_NAMES: Record<(typeof EDITOR_KINDS)[number], string> = {
 };
 
 describe('settings redraw guard', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    resetHistory();
-    commits.clear();
-    nodeCommits.clear();
-    held.desk = undefined;
-    held.settings = undefined;
-    setPanelCommitProbe((id) => commits.set(id, (commits.get(id) ?? 0) + 1));
-    setNodeCommitProbe((id) => nodeCommits.set(id, (nodeCommits.get(id) ?? 0) + 1));
-    return () => {
-      setPanelCommitProbe(null);
-      setNodeCommitProbe(null);
-    };
-  });
-
-  it('settings changes redraw only the node views, panels and editors that show them', async () => {
-    await seedDesk([
-      claveBlock(),
-      sceneBlock('s1', 'root'),
-      collectionBlock('root', ['t1']),
-      trackBlock('t1', false, 'Track One'),
-      objectBlock(
-        'o1',
-        { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
-        'Lead'
-      ),
-      notesBlock('nb', [{ at: 0, pitches: [6000] }], EDITOR_BLOCK_NAMES.notes),
-      claveBlock('rb', EDITOR_BLOCK_NAMES.rhythm),
-      pitchSetBlock('sb', [6000, 6400], EDITOR_BLOCK_NAMES.sequence),
-    ]);
-    writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
-    localStorage.setItem(compositionStateKeys.workspaces, JSON.stringify(everyPanelWorkspace()));
-    const instances: CompositionNodeInstance[] = NODE_KINDS.map((nodeId, index) => ({
-      id: `guard-${nodeId}`,
-      nodeId,
-      x: index * 20,
-      y: 0,
-      ...(nodeId === 'data-block-source' ? { dataBlockId: 'clave' } : {}),
-    }));
-    localStorage.setItem(compositionStateKeys.compositionInstances, JSON.stringify(instances));
-    render(<CompositionWorkbenchPage />);
-    await waitFor(() => expect(held.settings).toBeDefined());
-    await screen.findByRole('tab', { name: 'Device Chain' });
-    await waitFor(() => expect(commits.get(ARRANGER_PANEL)).toBeGreaterThan(0));
-    await settle();
-
-    const missingKinds = NODE_KINDS.filter((kind) => !(nodeCommits.get(kind) ?? 0));
-    expect(missingKinds, 'node kinds with no counter commit (not mounted, or not listed)').toEqual(
-      []
-    );
-
+  const createSettingsRunner = () => {
     // Each row flips its setting (the first application turns it on) so every run is a real change.
     const flips = new Map<string, boolean>();
     let tempo = 90;
@@ -702,6 +671,59 @@ describe('settings redraw guard', () => {
       await settle();
     };
 
+    return { apply, toggleSolo };
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetHistory();
+    commits.clear();
+    nodeCommits.clear();
+    held.desk = undefined;
+    held.settings = undefined;
+    setPanelCommitProbe((id) => commits.set(id, (commits.get(id) ?? 0) + 1));
+    setNodeCommitProbe((id) => nodeCommits.set(id, (nodeCommits.get(id) ?? 0) + 1));
+    return () => {
+      setPanelCommitProbe(null);
+      setNodeCommitProbe(null);
+    };
+  });
+
+  it('settings changes redraw only the node views and panels that show them', async () => {
+    await seedDesk([
+      claveBlock(),
+      sceneBlock('s1', 'root'),
+      collectionBlock('root', ['t1']),
+      trackBlock('t1', false, 'Track One'),
+      objectBlock(
+        'o1',
+        { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+        'Lead'
+      ),
+    ]);
+    writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
+    localStorage.setItem(compositionStateKeys.workspaces, JSON.stringify(everyPanelWorkspace()));
+    const instances: CompositionNodeInstance[] = NODE_KINDS.map((nodeId, index) => ({
+      id: `guard-${nodeId}`,
+      nodeId,
+      x: index * 20,
+      y: 0,
+      ...(nodeId === 'data-block-source' ? { dataBlockId: 'clave' } : {}),
+    }));
+    localStorage.setItem(compositionStateKeys.compositionInstances, JSON.stringify(instances));
+    render(<CompositionWorkbenchPage />);
+    await waitFor(() => expect(held.settings).toBeDefined());
+    await screen.findByRole('tab', { name: 'Device Chain' });
+    await waitFor(() => expect(commits.get(ARRANGER_PANEL)).toBeGreaterThan(0));
+    await settle();
+
+    const missingKinds = NODE_KINDS.filter((kind) => !(nodeCommits.get(kind) ?? 0));
+    expect(missingKinds, 'node kinds with no counter commit (not mounted, or not listed)').toEqual(
+      []
+    );
+
+    const { apply, toggleSolo } = createSettingsRunner();
+
     const failures: string[] = [];
     for (const row of SETTINGS_ROWS) {
       if (row.soloedTrack) {
@@ -732,7 +754,35 @@ describe('settings redraw guard', () => {
         await toggleSolo(row.soloedTrack);
       }
     }
+    expect(failures, 'nodes or panels that redrew outside the contract').toEqual([]);
+  }, 90_000);
 
+  it('settings changes redraw only the data-block editors that show them', async () => {
+    await seedDesk([
+      claveBlock(),
+      sceneBlock('s1', 'root'),
+      collectionBlock('root', ['t1']),
+      trackBlock('t1', false, 'Track One'),
+      objectBlock(
+        'o1',
+        { start: 0, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+        'Lead'
+      ),
+      notesBlock('nb', [{ at: 0, pitches: [6000] }], EDITOR_BLOCK_NAMES.notes),
+      claveBlock('rb', EDITOR_BLOCK_NAMES.rhythm),
+      pitchSetBlock('sb', [6000, 6400], EDITOR_BLOCK_NAMES.sequence),
+    ]);
+    writeSceneSession({ activeSceneId: 's1', selectedId: 't1' });
+    localStorage.setItem(compositionStateKeys.workspaces, JSON.stringify(editorGuardWorkspace()));
+    localStorage.setItem(compositionStateKeys.compositionInstances, '[]');
+    render(<CompositionWorkbenchPage />);
+    await waitFor(() => expect(held.settings).toBeDefined());
+    await waitFor(() => expect(commits.get(DESK_PANEL)).toBeGreaterThan(0));
+    await settle();
+
+    const { apply, toggleSolo } = createSettingsRunner();
+
+    const failures: string[] = [];
     for (const kind of EDITOR_KINDS) {
       const card = screen
         .getAllByLabelText('Data-block name')
@@ -763,6 +813,6 @@ describe('settings redraw guard', () => {
         }
       }
     }
-    expect(failures, 'nodes, panels or editors that redrew outside the contract').toEqual([]);
-  }, 90_000);
+    expect(failures, 'editors that redrew outside the contract').toEqual([]);
+  }, 60_000);
 });

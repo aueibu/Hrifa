@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { frameLoop } from '../../../lib/core';
 import { transportStore } from '../audio/transportStore';
 import { CompositionSettingsProvider } from '../compositionSettings';
+import type { StoredDataBlock } from '../dataBlocks/registry';
 import { DeskProvider } from '../desk';
-import { seedDesk } from '../deskTestUtils';
 import { historyChangeCount, resetHistory, undo } from '../history';
 import { PIXELS_PER_QUARTER } from '../scene/arrangerGeometry';
 import { ScenePlaybackHost } from '../scene/ScenePlaybackHost';
@@ -29,32 +29,37 @@ vi.mock('../audio/AudioEngineProvider', async () => {
 });
 
 async function renderArranger() {
-  await seedDesk([
-    claveBlock(),
-    sceneBlock('scene-1', 'root'),
-    collectionBlock('root', ['t1']),
-    trackBlock('t1', false, 'Track 1'),
-    objectBlock(
-      'lead',
-      { start: 4, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
-      'Lead'
-    ),
-    objectBlock(
-      'bass',
-      { parentRef: { id: 'lead' }, start: 2, duration: 2, trackRef: { id: 't1' } },
-      'Bass'
-    ),
-    objectBlock(
-      'tail',
-      { parentRef: { id: 'lead' }, start: 3, duration: 3, trackRef: { id: 't1' } },
-      'Tail'
-    ),
-    objectBlock('echo', { start: 0, duration: 4, mute: true, trackRef: { id: 't1' } }, 'Echo'),
-  ]);
   writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
   render(
     <CompositionSettingsProvider>
-      <DeskProvider>
+      <DeskProvider
+        initialDataBlocks={[
+          claveBlock(),
+          sceneBlock('scene-1', 'root'),
+          collectionBlock('root', ['t1']),
+          trackBlock('t1', false, 'Track 1'),
+          objectBlock(
+            'lead',
+            { start: 4, duration: 4, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+            'Lead'
+          ),
+          objectBlock(
+            'bass',
+            { parentRef: { id: 'lead' }, start: 2, duration: 2, trackRef: { id: 't1' } },
+            'Bass'
+          ),
+          objectBlock(
+            'tail',
+            { parentRef: { id: 'lead' }, start: 3, duration: 3, trackRef: { id: 't1' } },
+            'Tail'
+          ),
+          objectBlock(
+            'echo',
+            { start: 0, duration: 4, mute: true, trackRef: { id: 't1' } },
+            'Echo'
+          ),
+        ]}
+      >
         <OutlinerPanel />
         <ScenePlaybackHost />
         <ArrangerPanel />
@@ -63,7 +68,7 @@ async function renderArranger() {
       </DeskProvider>
     </CompositionSettingsProvider>
   );
-  await screen.findByRole('button', { name: 'Block Lead' }, { timeout: 5000 });
+  await screen.findByRole('button', { name: 'Block Lead' });
 }
 
 const block = (name: string) => screen.getByRole('button', { name: `Block ${name}` });
@@ -82,7 +87,7 @@ beforeEach(() => {
 });
 
 describe('the Arranger (O2b)', () => {
-  it('draws ONE row for the Track with a block per object, a child later by its relative start', async () => {
+  it('draws Track row, blocks, muted state, note previews, full-width child, and syncs block selection', async () => {
     await renderArranger();
     // One row per Track (TK2): the Track's name, not one row per object; the root Collection has no band.
     expect(within(screen.getAllByRole('rowheader')[0]).getByText('Track 1')).toBeInTheDocument();
@@ -94,16 +99,29 @@ describe('the Arranger (O2b)', () => {
     // Bass: world start = Lead 4 + relative 2.
     expect(leftOf('Bass')).toBe(6 * PIXELS_PER_QUARTER);
     expect(block('Lead').style.width).toBe(`${4 * PIXELS_PER_QUARTER}px`);
-  });
 
-  it('marks a muted object block', async () => {
-    await renderArranger();
+    // Marks a muted object block.
     expect(block('Echo')).toHaveAttribute('data-muted', 'true');
     expect(block('Lead')).toHaveAttribute('data-muted', 'false');
-  });
 
-  it('clicking a block selects it and its Outliner row', async () => {
-    await renderArranger();
+    // Draws a note preview inside a block with data and none in an empty one.
+    await waitFor(() =>
+      expect(within(block('Lead')).getByTestId('arranger-preview')).toBeInTheDocument()
+    );
+    const leadPath = within(block('Lead')).getByTestId('arranger-preview').querySelector('path');
+    expect(leadPath).toHaveAttribute('d', expect.stringMatching(/^M/));
+    expect(leadPath).toHaveAttribute('vector-effect', 'non-scaling-stroke');
+    expect(leadPath).toHaveAttribute('stroke-width', '2');
+    expect(Number(leadPath?.getAttribute('stroke-opacity'))).toBeGreaterThan(0);
+    expect(within(block('Echo')).queryByTestId('arranger-preview')).toBeNull();
+    expect(within(block('Bass')).queryByTestId('arranger-preview')).toBeNull();
+
+    // A child past its parent end is drawn at full width, with no cut mark (W-79).
+    // Tail: world 7 to 10, Lead ends at 8: the whole 3 quarters stay.
+    expect(block('Tail').style.width).toBe(`${3 * PIXELS_PER_QUARTER}px`);
+    expect(block('Tail').querySelector('[data-cut]')).toBeNull();
+
+    // Clicking a block selects it and its Outliner row.
     await userEvent.click(block('Bass'));
     await waitFor(() => expect(block('Bass')).toHaveAttribute('aria-pressed', 'true'));
     expect(screen.getByRole('treeitem', { name: /Bass/ })).toHaveAttribute('aria-selected', 'true');
@@ -123,27 +141,6 @@ describe('the Arranger (O2b)', () => {
     await waitFor(() => expect(leftOf('Lead')).toBe(8 * PIXELS_PER_QUARTER));
     // The child keeps its relative start, so it follows its parent.
     expect(leftOf('Bass')).toBe(10 * PIXELS_PER_QUARTER);
-  });
-
-  it('draws a note preview inside a block with data and none in an empty one', async () => {
-    await renderArranger();
-    await waitFor(() =>
-      expect(within(block('Lead')).getByTestId('arranger-preview')).toBeInTheDocument()
-    );
-    const leadPath = within(block('Lead')).getByTestId('arranger-preview').querySelector('path');
-    expect(leadPath).toHaveAttribute('d', expect.stringMatching(/^M/));
-    expect(leadPath).toHaveAttribute('vector-effect', 'non-scaling-stroke');
-    expect(leadPath).toHaveAttribute('stroke-width', '2');
-    expect(Number(leadPath?.getAttribute('stroke-opacity'))).toBeGreaterThan(0);
-    expect(within(block('Echo')).queryByTestId('arranger-preview')).toBeNull();
-    expect(within(block('Bass')).queryByTestId('arranger-preview')).toBeNull();
-  });
-
-  it('a child past its parent end is drawn at full width, with no cut mark (W-79)', async () => {
-    await renderArranger();
-    // Tail: world 7 to 10, Lead ends at 8: the whole 3 quarters stay.
-    expect(block('Tail').style.width).toBe(`${3 * PIXELS_PER_QUARTER}px`);
-    expect(block('Tail').querySelector('[data-cut]')).toBeNull();
   });
 });
 
@@ -221,24 +218,22 @@ describe('the playhead and the header transport', () => {
   });
 
   it('the header Play stays enabled on a scene with no sound: Space and Play always run the playhead', async () => {
-    await seedDesk([
-      sceneBlock('scene-1', 'root'),
-      collectionBlock('root', ['o']),
-      objectBlock('o'),
-    ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            sceneBlock('scene-1', 'root'),
+            collectionBlock('root', ['o']),
+            objectBlock('o'),
+          ]}
+        >
           <ScenePlaybackHost />
           <ArrangerPanel />
           <TransportBar selectedInstanceId={null} />
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    // The desk loads asynchronously: until the scene is read the reason is "Create or choose a scene",
-    // so wait for the settled reason instead of reading it once. The playback host owns the scene playback
-    // and publishes the reason; the header Play shows it.
     await waitFor(() =>
       expect(playButton().getAttribute('data-info') ?? '').not.toMatch(/Create or choose a scene/)
     );
@@ -249,23 +244,25 @@ describe('the playhead and the header transport', () => {
 
 describe('a click on a block (no dead zone used to move it)', () => {
   async function renderOffGrid() {
-    await seedDesk([
-      sceneBlock('scene-1', 'root'),
-      collectionBlock('root', ['short']),
-      objectBlock('short', { start: 0.75, duration: 0.5 }, 'Short'),
-    ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            sceneBlock('scene-1', 'root'),
+            collectionBlock('root', ['t1']),
+            trackBlock('t1'),
+            objectBlock('short', { start: 0.75, duration: 0.5, trackRef: { id: 't1' } }, 'Short'),
+          ]}
+        >
           <ArrangerPanel />
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    await screen.findByRole('button', { name: 'Block Short' }, { timeout: 5000 });
+    await screen.findByRole('button', { name: 'Block Short' });
   }
 
-  it('selects, writes nothing and keeps an off-grid start and a sub-beat length', async () => {
+  it('selects without writing and throws away a cancelled drag, keeping off-grid start and sub-beat length', async () => {
     await renderOffGrid();
     const target = screen.getByRole('button', { name: 'Block Short' });
     const handle = target.querySelector('span:last-child') as HTMLElement;
@@ -278,12 +275,8 @@ describe('a click on a block (no dead zone used to move it)', () => {
     expect(historyChangeCount()).toBe(before);
     expect(target.style.left).toBe(`${0.75 * PIXELS_PER_QUARTER}px`);
     expect(target.style.width).toBe(`${0.5 * PIXELS_PER_QUARTER}px`);
-  });
 
-  it('a pointercancel after moving throws the drag away', async () => {
-    await renderOffGrid();
-    const target = screen.getByRole('button', { name: 'Block Short' });
-    const before = historyChangeCount();
+    // A pointercancel after moving throws the drag away.
     fireEvent.pointerDown(target, { button: 0, clientX: 100, pointerId: 1 });
     fireEvent.pointerMove(target, { clientX: 100 + PIXELS_PER_QUARTER, pointerId: 1 });
     expect(target.style.left).not.toBe(`${0.75 * PIXELS_PER_QUARTER}px`);
@@ -374,18 +367,19 @@ describe('Play while the engine is still starting', () => {
   });
 
   it('changing the active scene stops the old scene', async () => {
-    await seedDesk([
-      claveBlock(),
-      sceneBlock('scene-1', 'root'),
-      collectionBlock('root', ['lead']),
-      objectBlock('lead', { start: 0, duration: 4, primaryDataRef: { id: 'clave' } }, 'Lead'),
-      sceneBlock('scene-2', 'root2'),
-      collectionBlock('root2', []),
-    ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            sceneBlock('scene-1', 'root'),
+            collectionBlock('root', ['lead']),
+            objectBlock('lead', { start: 0, duration: 4, primaryDataRef: { id: 'clave' } }, 'Lead'),
+            sceneBlock('scene-2', 'root2'),
+            collectionBlock('root2', []),
+          ]}
+        >
           <OutlinerPanel />
           <ScenePlaybackHost />
           <ArrangerPanel />
@@ -405,44 +399,45 @@ describe('Play while the engine is still starting', () => {
 
 describe('edge strips and row height (O2d)', () => {
   async function renderTwo() {
-    await seedDesk([
-      claveBlock(),
-      sceneBlock('scene-1', 'root'),
-      collectionBlock('root', ['t1', 'second']),
-      collectionBlock('second', ['t2']),
-      trackBlock('t1'),
-      trackBlock('t2'),
-      objectBlock(
-        'loop',
-        { start: 4, duration: 8, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
-        'Loop'
-      ),
-      objectBlock(
-        'shot',
-        {
-          start: 20,
-          duration: 8,
-          mapping: 'one-shot',
-          primaryDataRef: { id: 'clave' },
-          trackRef: { id: 't2' },
-        },
-        'Shot'
-      ),
-    ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            sceneBlock('scene-1', 'root'),
+            collectionBlock('root', ['t1', 'second']),
+            collectionBlock('second', ['t2']),
+            trackBlock('t1'),
+            trackBlock('t2'),
+            objectBlock(
+              'loop',
+              { start: 4, duration: 8, primaryDataRef: { id: 'clave' }, trackRef: { id: 't1' } },
+              'Loop'
+            ),
+            objectBlock(
+              'shot',
+              {
+                start: 20,
+                duration: 8,
+                mapping: 'one-shot',
+                primaryDataRef: { id: 'clave' },
+                trackRef: { id: 't2' },
+              },
+              'Shot'
+            ),
+          ]}
+        >
           <ArrangerPanel />
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    await screen.findByRole('button', { name: 'Block Loop' }, { timeout: 5000 });
+    await screen.findByRole('button', { name: 'Block Loop' });
   }
   const edge = (name: string, side: 'left' | 'right') =>
     block(name).querySelector(`[data-edge="${side}"]`) as HTMLElement;
 
-  it('both edges are grab strips with the length wording; a Loop says it extends the loop and spans the full height', async () => {
+  it('shows length/loop edge strips and enforces minimum row height without capping max height', async () => {
     await renderTwo();
     expect(edge('Loop', 'left').getAttribute('data-info')).toMatch(/^Drag to extend the loop/);
     expect(edge('Loop', 'right').getAttribute('data-info')).toMatch(/^Drag to extend the loop/);
@@ -450,6 +445,16 @@ describe('edge strips and row height (O2d)', () => {
     expect(edge('Loop', 'left').className).toMatch(/edgeFull/);
     expect(edge('Shot', 'left').className).not.toMatch(/edgeFull/);
     expect(edge('Shot', 'right').className).not.toMatch(/edgeFull/);
+
+    const row = screen.getAllByRole('row')[0];
+    const grip = screen.getAllByTestId('arranger-row-grip')[0];
+    fireEvent.pointerDown(grip, { button: 0, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(grip, { clientY: -500, pointerId: 1 });
+    expect(row.style.height).toBe('1.5rem');
+    fireEvent.pointerMove(grip, { clientY: 900, pointerId: 1 });
+    expect(row.style.height).toBe('52.5rem');
+    fireEvent.pointerCancel(grip, { pointerId: 1 });
+    expect(row.style.height).toBe('2.5rem');
   });
 
   it('dragging the left edge out on a Loop commits once: start and length move, the right end stays', async () => {
@@ -487,51 +492,38 @@ describe('edge strips and row height (O2d)', () => {
       t1: 4.5,
     });
   });
-
-  it('enforces the minimum row height floor without capping how tall a track lane can grow', async () => {
-    await renderTwo();
-    const row = screen.getAllByRole('row')[0];
-    const grip = screen.getAllByTestId('arranger-row-grip')[0];
-    fireEvent.pointerDown(grip, { button: 0, clientY: 100, pointerId: 1 });
-    fireEvent.pointerMove(grip, { clientY: -500, pointerId: 1 });
-    expect(row.style.height).toBe('1.5rem');
-    fireEvent.pointerMove(grip, { clientY: 900, pointerId: 1 });
-    expect(row.style.height).toBe('52.5rem');
-    fireEvent.pointerCancel(grip, { pointerId: 1 });
-    expect(row.style.height).toBe('2.5rem');
-  });
 });
 
 describe('two objects of one collection (W-77)', () => {
   it('a drop onto its neighbor on one Track overlaps it where it lands, and the Track draws a second sub-row', async () => {
-    await seedDesk([
-      claveBlock(),
-      sceneBlock('scene-1', 'root'),
-      collectionBlock('root', ['t1']),
-      trackBlock('t1'),
-      objectBlock(
-        'a',
-        { primaryDataRef: { id: 'clave' }, start: 4, duration: 4, trackRef: { id: 't1' } },
-        'A'
-      ),
-      objectBlock(
-        'b',
-        { primaryDataRef: { id: 'clave' }, start: 12, duration: 8, trackRef: { id: 't1' } },
-        'B'
-      ),
-    ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            claveBlock(),
+            sceneBlock('scene-1', 'root'),
+            collectionBlock('root', ['t1']),
+            trackBlock('t1'),
+            objectBlock(
+              'a',
+              { primaryDataRef: { id: 'clave' }, start: 4, duration: 4, trackRef: { id: 't1' } },
+              'A'
+            ),
+            objectBlock(
+              'b',
+              { primaryDataRef: { id: 'clave' }, start: 12, duration: 8, trackRef: { id: 't1' } },
+              'B'
+            ),
+          ]}
+        >
           <OutlinerPanel />
           <ArrangerPanel />
           <PropertiesPanel />
         </DeskProvider>
       </CompositionSettingsProvider>
     );
-    // The desk loads asynchronously (IndexedDB); wait as long as renderArranger() does.
-    const first = await screen.findByRole('button', { name: 'Block A' }, { timeout: 5000 });
+    const first = await screen.findByRole('button', { name: 'Block A' });
     const second = screen.getByRole('button', { name: 'Block B' });
     // Both objects share the Track's one row.
     expect(screen.getAllByRole('row')).toHaveLength(2);
@@ -568,7 +560,7 @@ describe('track colors & timeline zoom (Arranger polish)', () => {
     );
   });
 
-  it('drags vertically on the ruler to zoom the timeline and double-clicks to reset', async () => {
+  it('drags vertically on the ruler to zoom (including deep 1/32768 zoom with 2D pan) and double-clicks to reset', async () => {
     await renderArranger();
     const ruler = screen.getByTestId('arranger-ruler');
     const initialLeft = leftOf('Lead');
@@ -580,11 +572,7 @@ describe('track colors & timeline zoom (Arranger polish)', () => {
     fireEvent.doubleClick(ruler);
     await waitFor(() => expect(leftOf('Lead')).toBe(initialLeft));
     expect(screen.getByTestId('arranger-zoom').textContent).toBe('100%');
-  });
 
-  it('supports deep Bitwig zoom down to 1/32768 and pans horizontally during 2D ruler drag', async () => {
-    await renderArranger();
-    const ruler = screen.getByTestId('arranger-ruler');
     const scroller = screen.getByRole('grid', { name: 'Scene timeline' });
     Object.defineProperty(scroller, 'clientWidth', { value: 600, configurable: true });
     scroller.getBoundingClientRect = () =>
@@ -607,16 +595,17 @@ describe('track colors & timeline zoom (Arranger polish)', () => {
 
 describe('the Master row (M4f)', () => {
   it('is the last row, below a return track; Mute writes masterMute and a click selects the master', async () => {
-    await seedDesk([
-      sceneBlock('scene-1', 'root'),
-      collectionBlock('root', ['t1', 'ret']),
-      trackBlock('t1', false, 'Track 1'),
-      returnTrackBlock('ret', 'Reverb'),
-    ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            sceneBlock('scene-1', 'root'),
+            collectionBlock('root', ['t1', 'ret']),
+            trackBlock('t1', false, 'Track 1'),
+            returnTrackBlock('ret', 'Reverb'),
+          ]}
+        >
           <ScenePlaybackHost />
           <ArrangerPanel />
           <PropertiesPanel />
@@ -648,16 +637,17 @@ describe('the Master row (M4f)', () => {
   });
 
   it('a double-click on the Master name selects it and opens the device chain', async () => {
-    await seedDesk([
-      sceneBlock('scene-1', 'root'),
-      collectionBlock('root', ['t1']),
-      trackBlock('t1', false, 'Track 1'),
-    ]);
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     const openChain = vi.fn();
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider
+          initialDataBlocks={[
+            sceneBlock('scene-1', 'root'),
+            collectionBlock('root', ['t1']),
+            trackBlock('t1', false, 'Track 1'),
+          ]}
+        >
           <OpenDeviceChainContext.Provider value={openChain}>
             <ScenePlaybackHost />
             <ArrangerPanel />
@@ -674,12 +664,11 @@ describe('the Master row (M4f)', () => {
     expect(openChain).toHaveBeenCalledTimes(1);
   });
 
-  async function renderBottom(blocks: Parameters<typeof seedDesk>[0]) {
-    await seedDesk(blocks);
+  function renderBottom(blocks: readonly StoredDataBlock[]) {
     writeSceneSession({ activeSceneId: 'scene-1', selectedId: null });
     render(
       <CompositionSettingsProvider>
-        <DeskProvider>
+        <DeskProvider initialDataBlocks={blocks}>
           <ScenePlaybackHost />
           <ArrangerPanel />
         </DeskProvider>
@@ -688,7 +677,7 @@ describe('the Master row (M4f)', () => {
   }
 
   it('pins the return tracks and Master in a bottom section, after every ordinary row', async () => {
-    await renderBottom([
+    renderBottom([
       sceneBlock('scene-1', 'root'),
       collectionBlock('root', ['ret', 't1', 't2']),
       returnTrackBlock('ret', 'Reverb'),
@@ -710,14 +699,14 @@ describe('the Master row (M4f)', () => {
   });
 
   it('an empty scene still shows the Master row and the empty message', async () => {
-    await renderBottom([sceneBlock('scene-1', 'root'), collectionBlock('root', [])]);
+    renderBottom([sceneBlock('scene-1', 'root'), collectionBlock('root', [])]);
     await screen.findByRole('button', { name: 'Mute Master' });
     expect(screen.getByText('Nothing in this scene yet.')).toBeTruthy();
     expect(document.querySelector('[data-role="arranger-bottom"]')).not.toBeNull();
   });
 
   it('a clip dragged onto a return-track row lands on that track', async () => {
-    await renderBottom([
+    renderBottom([
       claveBlock(),
       sceneBlock('scene-1', 'root'),
       collectionBlock('root', ['t1', 'ret']),
