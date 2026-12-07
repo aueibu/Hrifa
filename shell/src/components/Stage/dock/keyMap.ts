@@ -52,23 +52,6 @@ export const DOCK_KEYS: Readonly<Record<DockCommand, KeySpec>> = {
   docker9: digit(9),
 };
 
-export const DOCK_COMMAND_LABELS: Readonly<Record<DockCommand, string>> = {
-  nextDocker: 'Next docker',
-  prevDocker: 'Previous docker',
-  nextSplitter: 'Next splitter',
-  prevSplitter: 'Previous splitter',
-  goToDocker: 'Go to docker...',
-  docker1: 'Docker 1',
-  docker2: 'Docker 2',
-  docker3: 'Docker 3',
-  docker4: 'Docker 4',
-  docker5: 'Docker 5',
-  docker6: 'Docker 6',
-  docker7: 'Docker 7',
-  docker8: 'Docker 8',
-  docker9: 'Docker 9',
-};
-
 /** The docker number (1 to 9) a `dockerN` command jumps to, or null. */
 export const dockerNumber = (cmd: DockCommand): number | null => {
   const m = /^docker([1-9])$/.exec(cmd);

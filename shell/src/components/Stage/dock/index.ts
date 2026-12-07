@@ -33,13 +33,6 @@ export {
   type PanelInstance,
   type PanelKind,
 } from './instances';
-export {
-  DOCK_COMMAND_LABELS,
-  DOCK_KEYS,
-  keyLabel,
-  matchCommand,
-  type DockCommand,
-  type KeySpec,
-} from './keyMap';
+export { DOCK_KEYS, keyLabel, matchCommand, type DockCommand, type KeySpec } from './keyMap';
 export { NamePrompt, type NamePromptProps } from './NamePrompt';
 export { validateName } from './dockerName';

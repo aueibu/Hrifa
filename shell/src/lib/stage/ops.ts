@@ -309,21 +309,6 @@ export function setDockerSizing(
   return changed ? withTree(s, tree) : s;
 }
 
-/** Make a docker the target for panels with no other place. `null` clears it. */
-export function setDefaultDocker(s: Workspace, docker: DockerId | null): Workspace {
-  if (docker === null) {
-    if (s.defaultDocker === undefined) {
-      return s;
-    }
-    const { defaultDocker: _d, ...rest } = s;
-    void _d;
-    return rest;
-  }
-  return findDocker(s.tree, docker) && s.defaultDocker !== docker
-    ? { ...s, defaultDocker: docker }
-    : s;
-}
-
 /* ------------------------------------------------------------------------------------------------ resize */
 /**
  * Drag the splitter between children `index` and `index + 1` of the split at `path` so child `index` is `firstRem`

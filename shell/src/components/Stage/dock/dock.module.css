@@ -229,12 +229,6 @@
   outline: 2px solid var(--focus-ring);
 }
 
-.empty {
-  color: var(--text-muted);
-  font-size: var(--mantine-font-size-sm);
-  padding: 1rem;
-}
-
 /* one persistent element per panel; whichever body or park box holds it adopts it (parking.ts) */
 .host {
   display: flex;
