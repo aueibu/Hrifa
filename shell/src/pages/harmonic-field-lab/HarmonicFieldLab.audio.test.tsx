@@ -1,16 +1,16 @@
 /**
  * A1 (H-31): the Sound settings popover's reverb controls, the impulse loader, the Developer toggle for the partials link, and
- * the engine wiring through the page. The numbers are the rows of `arcs/harmonic-field-lab/old/SCENARIOS.A1.md`. jsdom has no real audio: these
+ * the engine wiring through the lab provider + top bar. The numbers are the rows of `arcs/harmonic-field-lab/old/SCENARIOS.A1.md`. jsdom has no real audio: these
  * tests prove the wiring against the fake context; what the reverb and the partials SOUND like is judged by ear.
  * The setup file gives every test a fresh fake IndexedDB, so a loaded impulse is really stored (and read back) here; the
  * no-storage case sets `indexedDB` to undefined.
  */
 import { act, fireEvent, render, screen, waitFor } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeBuffer, FakeCtx } from './audio/fakeContext';
 import { IMPULSE_KEY } from './audio/impulseStorage';
 import { resetImpulseStore } from './audio/impulseStore';
+import { TopBar } from './components/TopBar';
 import { useLab } from './components/ui';
 import type { Lab } from './state/context';
 import {
@@ -21,10 +21,12 @@ import {
 import { LabProvider } from './state/LabProvider';
 import type { Action } from './state/labState';
 import { KEY_SETTINGS } from './state/persist';
+import { makeLabState } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
 const stored = (key: string) => JSON.parse(window.localStorage.getItem(key) ?? 'null') as unknown;
+const noop = () => undefined;
 
 let contexts: FakeCtx[] = [];
 /** What the next created context's `decodeAudioData` returns (a test sets it before loading a file). */
@@ -76,9 +78,19 @@ const key = (k: string, type: 'keyDown' | 'keyUp' = 'keyDown') =>
 const openSound = () => fireEvent.click(screen.getByRole('button', { name: 'Sound settings' }));
 const preset = () => screen.getByRole('combobox', { name: 'Reverb' }) as HTMLSelectElement;
 
+let probeLab: Lab;
+function Probe() {
+  probeLab = useLab();
+  return null;
+}
+
 describe('the reverb controls in the Sound settings popover', () => {
-  it('row 1: a fresh browser is Dry, mix 0, the mix slider is disabled and a note makes no wet path', () => {
-    render(<HarmonicFieldLabPage />);
+  it('rows 1, 2 and 14: Dry makes no wet path; choosing Room starts mix at 0.3, stores it, and adds a convolver; Custom needs an impulse', () => {
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     openSound();
     expect(preset().value).toBe('dry');
     expect(screen.getByRole('slider', { name: 'Reverb mix' })).toHaveAttribute('data-disabled');
@@ -86,11 +98,8 @@ describe('the reverb controls in the Sound settings popover', () => {
     expect(contexts[0].convolvers).toHaveLength(0);
     expect(contexts[0].gains).toHaveLength(2);
     expect(stored(KEY_SETTINGS)).toBeNull();
-  });
+    key('z', 'keyUp');
 
-  it('rows 2 and 14: choosing Room starts the mix at 0.3, is stored, and the next note has a convolver; Custom is not offered without an impulse', () => {
-    render(<HarmonicFieldLabPage />);
-    openSound();
     const custom = [...preset().options].find((o) => o.value === 'custom')!;
     expect(custom.disabled).toBe(true);
     fireEvent.change(preset(), { target: { value: 'room' } });
@@ -101,6 +110,7 @@ describe('the reverb controls in the Sound settings popover', () => {
     key('z');
     expect(contexts[0].convolvers).toHaveLength(1);
     expect(contexts[0].convolvers[0].normalize).toBe(true);
+    key('z', 'keyUp');
   });
 
   it('a stored Room at mix 0.5 is in effect from the first note after a reload', () => {
@@ -108,7 +118,11 @@ describe('the reverb controls in the Sound settings popover', () => {
       KEY_SETTINGS,
       JSON.stringify({ reverb: { preset: 'room', mix: 0.5 } })
     );
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <Probe />
+      </LabProvider>
+    );
     key('z');
     expect(contexts[0].convolvers).toHaveLength(1);
   });
@@ -120,7 +134,11 @@ describe('the reverb controls in the Sound settings popover', () => {
         KEY_SETTINGS,
         JSON.stringify({ reverb: { preset: 'hall', mix: 0.5 } })
       );
-      render(<HarmonicFieldLabPage />);
+      render(
+        <LabProvider>
+          <TopBar onGlossary={noop} />
+        </LabProvider>
+      );
       key('z');
       fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
       const out = contexts[0].gains[3];
@@ -138,7 +156,11 @@ describe('the reverb controls in the Sound settings popover', () => {
 
   it('row 15: without Web Audio the reverb controls are disabled with a message, the rest of the popover still works, nothing throws', () => {
     delete win.AudioContext;
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     openSound();
     expect(preset()).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Load impulse' })).toBeDisabled();
@@ -164,7 +186,11 @@ describe('loading an impulse', () => {
 
   it('rows 5 and 8: a 2.4 s stereo file becomes Custom (name and length shown) and Remove goes back to Hall', async () => {
     decoded = new FakeBuffer(2, Math.round(2.4 * 48000), 48000);
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     openSound();
     await pick(file('room.wav', 1000));
     // the save goes through the (fake) IndexedDB, which finishes on later timers: the preset becomes Custom a moment after the pick
@@ -193,7 +219,11 @@ describe('loading an impulse', () => {
   it('rows 5 and 8 without browser storage: the file still becomes Custom for this visit and the popover says so', async () => {
     (globalThis as { indexedDB?: unknown }).indexedDB = undefined;
     decoded = new FakeBuffer(2, Math.round(2.4 * 48000), 48000);
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     openSound();
     await pick(file('room.wav', 1000));
     await waitFor(() => expect(preset().value).toBe('custom'));
@@ -201,7 +231,11 @@ describe('loading an impulse', () => {
   });
 
   it('row 6: a file over 8 MB, a file over 12 s and a file that is not audio are each refused with one line, and the reverb stays', async () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     openSound();
     await pick(file('big.wav', 9 * 1024 * 1024));
     expect(screen.getByRole('alert')).toHaveTextContent('Larger than 8 MB');
@@ -223,7 +257,11 @@ describe('loading an impulse', () => {
       KEY_SETTINGS,
       JSON.stringify({ reverb: { preset: 'custom', mix: 0.5 } })
     );
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     openSound();
     // the (fake) IndexedDB holds no impulse, so the read finds nothing (after a few timers) and the note appears; the wait is
     // longer than the 1 s default because the page's first render in a run is slow (the test passes alone, and after other tests only with the longer wait)
@@ -242,15 +280,10 @@ describe('loading an impulse', () => {
 });
 
 describe('the sound follows the Roughness Partials and Rolloff (Developer option)', () => {
-  let lab: Lab;
-  function Probe() {
-    lab = useLab();
-    return null;
-  }
   const send = (...actions: Action[]) =>
     act(() => {
       for (const a of actions) {
-        lab.dispatch(a);
+        probeLab.dispatch(a);
       }
     });
   /** The retuner's scorer options are the one lab-wide Partials and Rolloff; the reducer takes a partial patch (as the Retuner panel sends it). */
@@ -266,7 +299,11 @@ describe('the sound follows the Roughness Partials and Rolloff (Developer option
     );
 
   it('the Developer menu has the switch, on by default, and turning it off is stored', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Developer options' }));
     const sw = screen.getByRole('switch', { name: /Sound follows Roughness/ });
     expect(sw).toBeChecked();
@@ -320,8 +357,11 @@ describe('the sound follows the Roughness Partials and Rolloff (Developer option
   });
 
   it('the Wave select names the partials the sound uses', () => {
-    window.localStorage.setItem(KEY_SETTINGS, JSON.stringify({ wave: 'harmonic' }));
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider initial={makeLabState({ ui: { wave: 'harmonic' } })}>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     openSound();
     expect(
       [...(screen.getByRole('combobox', { name: 'Wave' }) as HTMLSelectElement).options].map(
@@ -346,12 +386,15 @@ describe('Partials and Rolloff boxes in the Sound settings popover (A1b)', () =>
       (o) => o.textContent
     );
   const openHarmonic = () => {
-    window.localStorage.setItem(KEY_SETTINGS, JSON.stringify({ wave: 'harmonic' }));
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider initial={makeLabState({ ui: { wave: 'harmonic' } })}>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     openSound();
   };
 
-  it('rows 1 and 2: the boxes show 7 and 0.88; typing Partials 3 changes the sound the Wave select names', () => {
+  it('rows 1, 2, 5 and D3: boxes show 7 and 0.88, Partials 3 updates Wave label, Partials 20 clamps to 16, and Rolloff < 0.5 keeps 0.3 with note', () => {
     openHarmonic();
     expect(spin('Partials')).toHaveValue(7);
     expect(spin('Rolloff')).toHaveValue(0.88);
@@ -359,16 +402,22 @@ describe('Partials and Rolloff boxes in the Sound settings popover (A1b)', () =>
     type('Partials', '3');
     expect(waveLabels()).toEqual(['Sine', 'Harmonic (3 partials)']);
     expect(spin('Partials')).toHaveValue(3);
-  });
 
-  it('row 5: a Partials value above 16 is clamped to 16', () => {
-    openHarmonic();
     type('Partials', '20');
     expect(waveLabels()).toEqual(['Sine', 'Harmonic (16 partials)']);
+
+    expect(screen.queryByText('The sound uses 0.5.')).toBeNull();
+    type('Rolloff', '0.3');
+    expect(spin('Rolloff')).toHaveValue(0.3);
+    expect(screen.getByText('The sound uses 0.5.')).toBeTruthy();
   });
 
   it('D2: with the Sine wave the boxes are shown but disabled', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     openSound();
     expect(spin('Partials')).toHaveAttribute('aria-disabled', 'true');
     expect(spin('Rolloff')).toHaveAttribute('aria-disabled', 'true');
@@ -381,13 +430,5 @@ describe('Partials and Rolloff boxes in the Sound settings popover (A1b)', () =>
     expect(spin('Partials')).toHaveValue(7);
     expect(spin('Rolloff')).toHaveValue(0.88);
     expect(screen.getByText(/Linked off in Developer: the sound uses 7 and 0\.88\./)).toBeTruthy();
-  });
-
-  it('D3: a Rolloff under 0.5 is kept in the box and a note says the sound uses 0.5', () => {
-    openHarmonic();
-    expect(screen.queryByText('The sound uses 0.5.')).toBeNull();
-    type('Rolloff', '0.3');
-    expect(spin('Rolloff')).toHaveValue(0.3);
-    expect(screen.getByText('The sound uses 0.5.')).toBeTruthy();
   });
 });

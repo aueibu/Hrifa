@@ -3,7 +3,16 @@ import { act, fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { seedLabState, ungroupShapes } from './testUtils';
+import { ChordsPanel } from './components/ChordsPanel';
+import { GeneratorColumn } from './components/GeneratorColumn';
+import { Rail } from './components/Rail';
+import { RingPanel } from './components/RingStats';
+import { ShelfPanel } from './components/ShelfPanel';
+import { TopBar } from './components/TopBar';
+import { TunerStrip } from './components/TunerStrip';
+import { LabProvider } from './state/LabProvider';
+import type { PanelId } from './state/layout';
+import { makeLabState, ungroupShapes } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -24,6 +33,7 @@ const advance = (ms: number) =>
   act(() => {
     vi.advanceTimersByTime(ms);
   });
+const EMPTY_SET = new Set<PanelId>();
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -143,7 +153,14 @@ describe('chord shelf UI', () => {
 
   it('hover a note and hold 4 plays the armed chord on it; sweeping moves it; keys 1, 2, 3 stay as they were; never while typing', () => {
     vi.useFakeTimers();
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <GeneratorColumn />
+        <RingPanel />
+        <TunerStrip />
+        <ChordsPanel />
+      </LabProvider>
+    );
     const a = dot(new RegExp('^9/8'));
     const b = dot(new RegExp('^3/2'));
     // the root note on its own (hold 1)
@@ -209,13 +226,19 @@ describe('chord shelf UI', () => {
   });
 
   it('a stashed chord lights its own field notes and follows Parallel | Relative like mode previews (12-EDO, mode root D)', () => {
-    seedLabState({ preset: '12-EDO', sel: [2, 5, 9] });
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider
+        initial={makeLabState({ preset: '12-EDO', sel: [2, 5, 9], ui: { groupShapes: false } })}
+      >
+        <RingPanel />
+        <ChordsPanel />
+        <ShelfPanel />
+      </LabProvider>
+    );
     // D-F-A, mode root D (200 c): the minor triad chip on D
     fireEvent.click(
       screen.getAllByRole('button', { name: /^Stash 10:12:15 on 200.0 c on the shelf/ })[0]
     );
-    fireEvent.click(within(rail()).getByRole('tab', { name: /^Shelf/ }));
     const slot = within(screen.getByRole('list', { name: 'Chord shelf' })).getAllByRole(
       'listitem'
     )[0];
@@ -249,9 +272,13 @@ describe('chord shelf UI', () => {
 
   it('chip, Play sketch and the stashed slot sound the same in Parallel and in Relative, and key 0 moves them together', () => {
     vi.useFakeTimers();
-    render(<HarmonicFieldLabPage />);
-    // a mode root that is not 1/1
-    fireEvent.click(screen.getByRole('button', { name: 'Next mode' }));
+    render(
+      <LabProvider initial={makeLabState({ mode: 1, ui: { groupShapes: false } })}>
+        <RingPanel />
+        <ChordsPanel />
+        <ShelfPanel />
+      </LabProvider>
+    );
     const chipName = new RegExp('^major triad 4:5:6 on 1/1', 'i'); // a chord that does not wrap the repeat, so the chip and the stacked sketch are the same notes
     const chip = () => screen.getAllByRole('button', { name: chipName })[0];
     const ringLit = () =>
@@ -306,7 +333,6 @@ describe('chord shelf UI', () => {
     // the chord sits on 1/1 itself, so Parallel (the chord's own root on 1/1) and Relative (as stored) coincide here;
     // the frames part for a chord on another root (keyboardModes.test.tsx: C major and E minor)
     same(relChip.hz, parChip.hz);
-    fireEvent.click(within(rail()).getByRole('tab', { name: /^Shelf/ }));
     const slot = within(screen.getByRole('list', { name: 'Chord shelf' })).getAllByRole(
       'listitem'
     )[0];
@@ -320,9 +346,13 @@ describe('chord shelf UI', () => {
     expect(parSlot.lit).toBe(3);
   });
 
-  it('hold 4 moves the chord as the field has it, hold 5 plays the exact ratios; the Sketch row follows its switch (12-EDO)', () => {
-    seedLabState({ preset: '12-EDO' });
-    render(<HarmonicFieldLabPage />);
+  it('hold 4/5 on Sketch row and armed chip follow field vs exact (12-EDO)', () => {
+    render(
+      <LabProvider initial={makeLabState({ preset: '12-EDO', ui: { groupShapes: false } })}>
+        <RingPanel />
+        <ChordsPanel />
+      </LabProvider>
+    );
     vi.useFakeTimers();
     const dotAt = (c: string) => dot(new RegExp(`^${c} c`));
     const sorted = () =>
@@ -375,27 +405,17 @@ describe('chord shelf UI', () => {
     down('4');
     expect(running()).toHaveLength(0);
     up('4');
-  });
 
-  it('a chip arms its real shape: hold 4 keeps its errors, hold 5 is exact (12-EDO, minor triad 10:12:15 is 0, 300, 700 c)', () => {
-    seedLabState({ preset: '12-EDO' });
-    render(<HarmonicFieldLabPage />);
-    vi.useFakeTimers();
+    // a chip arms its real shape: hold 4 keeps its errors, hold 5 is exact (12-EDO, minor triad 10:12:15 is 0, 300, 700 c)
     fireEvent.click(
       screen.getAllByRole('button', {
         name: new RegExp('^minor triad 10:12:15 on (0\.0 c|1/1)'),
       })[0]
     );
     advance(3000);
-    const sorted = () =>
-      running()
-        .map(hz)
-        .sort((x, y) => x - y);
-    const ratioC = (a: number, b: number) => 1200 * Math.log2(b / a);
-    const target = dot(new RegExp('^200\.0 c'));
     fireEvent.mouseEnter(target);
     down('4');
-    let h = sorted();
+    h = sorted();
     expect(ratioC(h[0], h[1])).toBeCloseTo(300, 1);
     expect(ratioC(h[0], h[2])).toBeCloseTo(700, 1);
     up('4');
@@ -408,7 +428,12 @@ describe('chord shelf UI', () => {
   });
 
   it('switching tab disarms the chord (its shape belongs to the field it came from) and keeps the template', () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={() => {}} />
+        <ChordsPanel />
+      </LabProvider>
+    );
     fireEvent.click(screen.getAllByRole('button', { name: /^minor triad 10:12:15 on /i })[0]);
     const sk = () => screen.getByRole('group', { name: 'Sketch a chord' });
     expect(sk().getAttribute('data-armed')).toBe('true');
@@ -421,7 +446,20 @@ describe('chord shelf UI', () => {
 
   it('a melody key sets the Sketch root to its degree (no sound beyond the note, no stash); = stashes the Sketch, not while typing', () => {
     vi.useFakeTimers();
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <GeneratorColumn />
+        <Rail
+          panel="chords"
+          onPick={() => {}}
+          pinned={EMPTY_SET}
+          shown={EMPTY_SET}
+          onTogglePin={() => {}}
+          onPin={() => {}}
+        />
+        <ChordsPanel />
+      </LabProvider>
+    );
     const sk = () => screen.getByRole('group', { name: 'Sketch a chord' });
     const rootText = () => within(sk()).getByText(/^root/).textContent;
     expect(rootText()).toMatch(/^root 1/);
@@ -447,8 +485,11 @@ describe('chord shelf UI', () => {
   });
 
   it('Delete all: disabled when empty, two clicks, mouse-away cancels, then the shelf is empty', () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(within(rail()).getByRole('tab', { name: /^Shelf/ }));
+    render(
+      <LabProvider>
+        <ShelfPanel />
+      </LabProvider>
+    );
     const del = () => screen.getByRole('button', { name: /delete all/i });
     expect(del().getAttribute('aria-disabled')).toBe('true');
     fireEvent.keyDown(window, { key: '=', code: 'Equal' });

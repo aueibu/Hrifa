@@ -4,9 +4,15 @@
  */
 import { act, fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
-import { pickPreset, ungroupShapes } from './testUtils';
+import { ChordsPanel } from './components/ChordsPanel';
+import { CompositesPanel } from './components/CompositesPanel';
+import { Rail } from './components/Rail';
+import { SendLayer } from './components/Send';
+import { useLab } from './components/ui';
+import { LabProvider } from './state/LabProvider';
+import type { PanelId } from './state/layout';
+import { makeLabState, seedLabState, ungroupShapes } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -24,6 +30,7 @@ const cents = (a: number, b: number) => 1200 * Math.log2(a / b);
 const chip = (re: RegExp) => screen.getAllByRole('button', { name: re })[0];
 const SEPTIMAL = /^3:5:7 triad 3:5:7 on /;
 const EDO_MAJOR = /^major triad 4:5:6 on (1\/1|0\.0 c)/i;
+const EMPTY_SET = new Set<PanelId>();
 const rail = () => screen.getByRole('navigation', { name: 'Analysis panels' });
 const railTab = (re: RegExp) => within(rail()).getByRole('tab', { name: re });
 
@@ -58,9 +65,12 @@ afterEach(() => {
 });
 
 describe('hold 4 / 5 on a chip plays it on the Sketch root (a to e)', () => {
-  it('a, b: C; c, d: the stepper degree the played key chose, also while the key is held; e: hold 1 is the chip itself', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
+  it('a, b: C; c, d: the stepper degree the played key chose, also while the key is held; e: hold 1 is the chip itself', () => {
+    render(
+      <LabProvider initial={makeLabState({ preset: '12-EDO', ui: { groupShapes: false } })}>
+        <ChordsPanel />
+      </LabProvider>
+    );
     vi.useFakeTimers();
     const major = chip(EDO_MAJOR);
     fireEvent.mouseEnter(major);
@@ -103,20 +113,22 @@ describe('hold 4 / 5 on a chip plays it on the Sketch root (a to e)', () => {
 });
 
 describe('positional rows and CPS chips have no exact form (f, g)', () => {
-  it('f: a positional row plays its field notes on 4 and on 5, on the chosen root', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
-    fireEvent.click(screen.getByRole('button', { name: 'None' }));
-    const dots = within(screen.getByRole('group', { name: /^Pitch circle/ })).getAllByRole(
-      'button'
+  it('f: a positional row plays its field notes on 4 and on 5, on the chosen root', () => {
+    render(
+      <LabProvider
+        initial={makeLabState({
+          preset: '12-EDO',
+          sel: [0, 2, 4, 5, 7, 9, 11],
+          ui: { groupShapes: false },
+        })}
+      >
+        <ChordsPanel />
+      </LabProvider>
     );
-    [0, 2, 4, 5, 7, 9, 11].forEach((i) => fireEvent.click(dots[i]));
     vi.useFakeTimers();
     const r = within(screen.getByRole('list', { name: 'Positional chords 2-2' })).getByRole(
       'button',
-      {
-        name: /^2-2 on 1,/,
-      }
+      { name: /^2-2 on 1,/ }
     );
     expect(r.getAttribute('aria-label')).toMatch(/no separate exact form/);
     fireEvent.mouseEnter(r);
@@ -148,9 +160,12 @@ describe('positional rows and CPS chips have no exact form (f, g)', () => {
     fireEvent.mouseLeave(r);
   });
 
-  it('g: a hexany CPS chip: hold 5 is the same as hold 4', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('Hexany (1 3 5 7, choose 2)');
+  it('g: a hexany CPS chip: hold 5 is the same as hold 4', () => {
+    render(
+      <LabProvider initial={makeLabState({ preset: 'Hexany (1 3 5 7, choose 2)' })}>
+        <ChordsPanel />
+      </LabProvider>
+    );
     vi.useFakeTimers();
     const section = screen.getByRole('region', { name: 'Chords inside this CPS' });
     const first = within(section).getAllByRole('button', { name: /chord / })[0];
@@ -189,14 +204,37 @@ describe('positional rows and CPS chips have no exact form (f, g)', () => {
 });
 
 describe('Composites panel item (h) and remembered Positional order (i)', () => {
-  it('h: four lines per item and the hover lights its notes in the ring; i: Scale order is stored', async () => {
-    render(<HarmonicFieldLabPage />);
+  function CompositesHost() {
+    const { state, dispatch } = useLab();
+    const panel = state.ui.panel === 'composites' ? 'composites' : 'chords';
+    return (
+      <>
+        <Rail
+          panel={panel}
+          onPick={(p) => dispatch({ type: 'ui', patch: { panel: p } })}
+          pinned={EMPTY_SET}
+          shown={EMPTY_SET}
+          onTogglePin={() => {}}
+          onPin={() => {}}
+        />
+        {panel === 'composites' ? <CompositesPanel /> : <ChordsPanel />}
+        <SendLayer />
+      </>
+    );
+  }
+
+  it('h: four lines per item and the hover lights its notes in the ring; i: Scale order is stored', () => {
+    seedLabState({ preset: '12-EDO' });
+    render(
+      <LabProvider>
+        <CompositesHost />
+      </LabProvider>
+    );
     // no write on mount
     // (the only stored setting is the test fixture's own groupShapes: false)
     expect(window.localStorage.getItem('hrifa.harmonic-field-lab.settings.v1')).toBe(
       '{"groupShapes":false}'
     );
-    await pickPreset('12-EDO');
     // D major (200, 600, 900 c) to a new composite 1, then G major (700, 1100, 200 c) to it: they share the 200 c note
     const dChip = chip(/^major triad 4:5:6 on 200\.0 c/i);
     fireEvent.mouseEnter(dChip);
@@ -270,18 +308,25 @@ describe('Composites panel item (h) and remembered Positional order (i)', () => 
 describe('the stored Positional order is read back (i)', () => {
   const KEY = 'hrifa.harmonic-field-lab.settings.v1';
   const checked = (name: string) => {
-    fireEvent.click(railTab(/^Chords/));
     const group = screen.getByRole('radiogroup', { name: 'Positional order' });
     expect(within(group).getByRole('radio', { name })).toBeChecked();
   };
   it('a stored Scale order is Scale order on load', () => {
     window.localStorage.setItem(KEY, JSON.stringify({ positionalOrder: 'scale' }));
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <ChordsPanel />
+      </LabProvider>
+    );
     checked('Scale order');
   });
   it('a damaged stored value falls back to Smoothest', () => {
     window.localStorage.setItem(KEY, JSON.stringify({ positionalOrder: 'zigzag' }));
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <ChordsPanel />
+      </LabProvider>
+    );
     checked('Smoothest');
   });
 });

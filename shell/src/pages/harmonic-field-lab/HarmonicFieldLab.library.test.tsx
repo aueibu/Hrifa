@@ -1,12 +1,12 @@
-/** M7b step 2 through the page: preset browser, breadcrumb and modified dot, Update / Save as new, notice, subset rows, Unassigned. */
+/** M7b step 2 through the workspace: preset browser, breadcrumb and modified dot, Update / Save as new, notice, subset rows, Unassigned. */
 import { act, fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
+import { Workspace } from './components/Workspace';
 import { resetDeveloperOptionsCache, writeDeveloperOptions } from './state/developerOptions';
+import { LabProvider } from './state/LabProvider';
 import { KEY_GENERATORS } from './state/persist';
-import { openBrowser, pickPreset, presetButton, subsetList } from './testUtils';
+import { openBrowser, pickPreset, presetButton, seedLabState, subsetList } from './testUtils';
 
-// whole-page renders are slow in jsdom; under a full parallel run some take over the 5 s default
 vi.setConfig({ testTimeout: 15_000 });
 
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
@@ -37,6 +37,12 @@ const setDivisions = async (v: string) => {
 const addButton = () => screen.getByRole('button', { name: 'Add subset' });
 /** The full path line under the Preset control (the control itself shows only the name). */
 const crumb = () => screen.getByTestId('preset-path');
+const renderWorkspace = () =>
+  render(
+    <LabProvider>
+      <Workspace />
+    </LabProvider>
+  );
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -46,7 +52,7 @@ afterEach(() => window.localStorage.clear());
 
 describe('preset browser', () => {
   it('opens with the four folders; search is flat with folder paths; arrows, Enter and Escape work', () => {
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     expect(crumb()).toHaveTextContent('Harmonic series > Harmonics 8–15');
     expect(presetButton()).toHaveTextContent('Harmonics 8–15');
     expect(presetButton()).not.toHaveTextContent('Harmonic series');
@@ -87,7 +93,7 @@ describe('preset browser', () => {
   });
 
   it('Right and Left open and close a folder, and Left on a preset goes to its folder; the info line follows', () => {
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     const box = openBrowser();
     const tree = () => screen.getByRole('tree', { name: 'Presets' });
     // go to the Built-in row (the open folder's first row) and close, then open it with Right
@@ -121,8 +127,8 @@ describe('preset browser', () => {
   });
 
   it('shows the breadcrumb and a modified dot when the generator is edited', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
+    seedLabState({ preset: '12-EDO' });
+    renderWorkspace();
     expect(crumb()).toHaveTextContent('Equal divisions > Small (5 to 12) > 12-EDO');
     expect(presetButton()).toHaveTextContent('12-EDO');
     expect(presetButton().querySelector('[data-modified]')).toBeNull();
@@ -138,10 +144,18 @@ describe('preset browser', () => {
 });
 
 describe('Update preset and Save as new', () => {
-  it('Update is disabled for a built-in, with the reason as its tooltip', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
-    await setDivisions('13');
+  const openSave = (shift = false) =>
+    fireEvent.click(screen.getByRole('button', { name: 'Save as new' }), { shiftKey: shift });
+  const saveForm = (name: string, folder: string) => {
+    type(screen.getByRole('textbox', { name: 'New preset name' }), name);
+    type(screen.getByRole('combobox', { name: 'Folder' }), folder);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  };
+
+  it('Update is disabled for a built-in with tooltip; Add on an edited generator keeps under Auto-saved and fork line dismisses', async () => {
+    seedLabState({ preset: '12-EDO' });
+    renderWorkspace();
+    await setDivisions('13'); // edited, no 13-EDO preset
     const update = screen.getByRole('button', { name: 'Update preset' });
     expect(update).toBeDisabled();
     fireEvent.mouseEnter(update.parentElement!);
@@ -152,19 +166,24 @@ describe('Update preset and Save as new', () => {
         { timeout: 2000 }
       )
     ).toBeInTheDocument();
+
+    fireEvent.click(addButton());
+    const note = screen.getByText(
+      /^Kept automatically as '.+' under Auto-saved\. Use Save as new to name it and move it to My presets\./
+    );
+    expect(note.closest('[role="status"]')).toHaveAttribute('data-kind', 'fork');
+    expect(crumb()).toHaveTextContent(/^Auto-saved > /);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss fork notice' }));
+    expect(screen.queryByText(/Kept automatically as/)).toBeNull();
+    // an unedited generator adds quietly
+    await pickPreset('12-EDO');
+    fireEvent.click(addButton());
+    expect(screen.queryByText(/Kept automatically as/)).toBeNull();
   });
 
-  const openSave = (shift = false) =>
-    fireEvent.click(screen.getByRole('button', { name: 'Save as new' }), { shiftKey: shift });
-  const saveForm = (name: string, folder: string) => {
-    type(screen.getByRole('textbox', { name: 'New preset name' }), name);
-    type(screen.getByRole('combobox', { name: 'Folder' }), folder);
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  };
-
   it('plain Save as new starts with no subsets; Shift+click copies them', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
+    seedLabState({ preset: '12-EDO' });
+    renderWorkspace();
     fireEvent.click(addButton());
     expect(rowNames()).toEqual(['Subset 1']);
     await setDivisions('24');
@@ -193,27 +212,9 @@ describe('Update preset and Save as new', () => {
     ).toBeInTheDocument();
   });
 
-  it('Add on an edited generator says it was kept under Auto-saved; the line can be dismissed and ends on the next edit', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
-    await setDivisions('13'); // edited
-    fireEvent.click(addButton());
-    const note = screen.getByText(
-      /^Kept automatically as '.+' under Auto-saved\. Use Save as new to name it and move it to My presets\./
-    );
-    expect(note.closest('[role="status"]')).toHaveAttribute('data-kind', 'fork');
-    expect(crumb()).toHaveTextContent(/^Auto-saved > /);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss fork notice' }));
-    expect(screen.queryByText(/Kept automatically as/)).toBeNull();
-    // an unedited generator adds quietly
-    await pickPreset('12-EDO');
-    fireEvent.click(addButton());
-    expect(screen.queryByText(/Kept automatically as/)).toBeNull();
-  });
-
   it('Update reports what changed; Show removed lists it read-only; Undo restores; a refusal line can be dismissed', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
+    seedLabState({ preset: '12-EDO' });
+    renderWorkspace();
     openSave();
     saveForm('Twelve', '');
     fireEvent.click(addButton());
@@ -252,8 +253,8 @@ describe('Update preset and Save as new', () => {
 });
 
 describe('subset rows', () => {
-  it('Add makes the next row without a name, highlights it, a duplicate highlights the existing row, click the name to rename', () => {
-    render(<HarmonicFieldLabPage />);
+  it('Add makes the next row, highlights it, duplicate highlights existing, only name text renames, Enter keeps, Escape cancels', () => {
+    renderWorkspace();
     fireEvent.click(addButton());
     expect(rowNames()).toEqual(['Subset 1']);
     const li = () => subsetList().querySelector('[data-subset]') as HTMLElement;
@@ -262,6 +263,18 @@ describe('subset rows', () => {
     fireEvent.click(addButton());
     expect(rowNames()).toEqual(['Subset 1']);
     expect(li()).toHaveAttribute('data-flash', 'duplicate');
+
+    // only the name text renames: the count and the rest of the row load the subset
+    const rename = screen.getByRole('button', { name: 'Rename Subset 1' });
+    expect(rename).toHaveTextContent(/^Subset 1$/);
+    const count = within(subsetList()).getByText(/\d+ notes/);
+    expect(count.closest('button')).toBeNull();
+    expect(rename.contains(count)).toBe(false);
+    fireEvent.click(rename);
+    const renameBox = screen.getByRole('textbox', { name: 'New name' });
+    expect(renameBox).toBeInTheDocument();
+    key(renameBox, 'Escape');
+
     // a different selection makes Subset 2
     fireEvent.click(
       within(screen.getByRole('group', { name: /^Pitch circle/ })).getAllByRole('button')[1]
@@ -280,19 +293,6 @@ describe('subset rows', () => {
     key(box2, 'Enter');
     expect(rowNames()).toEqual(['Subset 1', 'Quiet']);
     expect(stored().subsets?.map((s) => s.name)).toEqual(['Subset 1', 'Quiet']);
-  });
-
-  it('only the name text renames: the count and the rest of the row load the subset', () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(addButton());
-    const rename = screen.getByRole('button', { name: 'Rename Subset 1' });
-    expect(rename).toHaveTextContent(/^Subset 1$/);
-    // the count sits beside the rename button, not inside it
-    const count = within(subsetList()).getByText(/\d+ notes/);
-    expect(count.closest('button')).toBeNull();
-    expect(rename.contains(count)).toBe(false);
-    fireEvent.click(rename);
-    expect(screen.getByRole('textbox', { name: 'New name' })).toBeInTheDocument();
   });
 
   it('rows that do not fully map are dimmed with a side bar whose tooltip says why; a no-match row does nothing; a full row is untouched', async () => {
@@ -323,7 +323,7 @@ describe('subset rows', () => {
         next: { preset: 1, untitled: 1, subset: 3 },
       })
     );
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     fireEvent.click(addButton()); // a full row for the current generator
     fireEvent.click(screen.getByRole('button', { name: /^Unassigned \(2\)/ }));
     const item = (name: string) =>
@@ -363,7 +363,7 @@ describe('subset rows', () => {
   });
 
   it('subsets of a generator vanish when you switch generator and come back with it', async () => {
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     fireEvent.click(addButton());
     await pickPreset('12-EDO');
     expect(rowNames()).toEqual([]);
@@ -394,7 +394,7 @@ describe('subset rows', () => {
         next: { preset: 1, untitled: 1, subset: 2 },
       })
     );
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     const group = screen.getByRole('button', { name: /^Unassigned \(1\)/ });
     expect(group).toHaveAttribute('aria-expanded', 'false');
     expect(rowNames()).toEqual([]);
@@ -416,9 +416,9 @@ describe('subset rows', () => {
 });
 
 describe('My presets rows', () => {
-  it('rename, move and delete from the row; delete keeps the subsets under Auto-saved', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
+  it('rename, move and delete from the row; delete keeps the subsets under Auto-saved', () => {
+    seedLabState({ preset: '12-EDO' });
+    renderWorkspace();
     fireEvent.click(screen.getByRole('button', { name: 'Save as new' }));
     type(screen.getByRole('textbox', { name: 'New preset name' }), 'Twelve');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

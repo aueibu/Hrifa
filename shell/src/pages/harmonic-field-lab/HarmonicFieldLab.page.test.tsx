@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@test-utils';
+import { act, fireEvent, render, screen, waitFor, within } from '@test-utils';
 import { vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 
@@ -22,6 +22,12 @@ describe('pinned panel columns', () => {
   const setWidth = (px: number) => {
     window.innerWidth = px;
   };
+  const resizeTo = (px: number) =>
+    act(() => {
+      setWidth(px);
+      window.dispatchEvent(new Event('resize'));
+    });
+
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -30,39 +36,7 @@ describe('pinned panel columns', () => {
     window.localStorage.clear();
   });
 
-  it('pins from the rail through a Pin left or Pin right menu, and unpins; a dimmed pin when there is no room', async () => {
-    render(<HarmonicFieldLabPage />);
-    expect(columns()).toEqual([]);
-    const rail = screen.getByRole('navigation', { name: 'Analysis panels' });
-    fireEvent.click(within(rail).getByRole('button', { name: 'Pin Retuner as a column' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin right' }));
-    const pinBtn = within(rail).getByRole('button', { name: /^Unpin Retuner/ });
-    expect(pinBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(pinBtn).toHaveAccessibleName('Unpin Retuner (no room at this width)');
-    fireEvent.click(pinBtn);
-    expect(within(rail).getByRole('button', { name: 'Pin Retuner as a column' })).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
-  });
-
-  it('pins on the inner end of the chosen side', async () => {
-    setWidth(3840);
-    window.localStorage.setItem(KEY, SINGLES);
-    render(<HarmonicFieldLabPage />);
-    const rail = screen.getByRole('navigation', { name: 'Analysis panels' });
-    fireEvent.click(within(rail).getByRole('button', { name: /^Pin Visualizer 2 – EDO fit/ }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin left' }));
-    expect(columns().map((c) => [c.name, c.side])).toEqual([
-      ['Keys', 'left'],
-      ['Chords', 'left'],
-      ['Visualizer 2 – EDO fit', 'left'],
-      ['Visualizer 1 – Lattice', 'right'],
-      ['Spectrum', 'right'],
-    ]);
-  });
-
-  it('shows the default columns on an ultrawide (Modes stacked on top of Keys) and the switcher skips them', () => {
+  it('shows default columns on ultrawide, keeps only the inner pair at 2560 px, and pins/unpins from the rail at 1024 px with no-room warning', async () => {
     setWidth(3840);
     render(<HarmonicFieldLabPage />);
     expect(columns()).toEqual([
@@ -86,11 +60,8 @@ describe('pinned panel columns', () => {
     const keys = screen.getByRole('region', { name: 'Keys, pinned column' });
     // Keys is in a stack, so moving it left takes it out of the stack
     expect(within(keys).getByRole('button', { name: 'Move Keys left' })).toBeEnabled();
-  });
 
-  it('keeps only the inner pair at 2560 px and marks the others as having no room', () => {
-    setWidth(2560);
-    render(<HarmonicFieldLabPage />);
+    resizeTo(2560);
     expect(columns()).toEqual([
       { name: 'Chords', side: 'left', stacked: false },
       { name: 'Visualizer 1 – Lattice', side: 'right', stacked: false },
@@ -100,6 +71,84 @@ describe('pinned panel columns', () => {
       within(rail).getByRole('button', { name: 'Unpin Keys (no room at this width)' })
     ).toBeInTheDocument();
     expect(within(rail).getByRole('button', { name: 'Unpin Chords' })).toBeInTheDocument();
+
+    resizeTo(1024);
+    expect(columns()).toEqual([]);
+    fireEvent.click(within(rail).getByRole('button', { name: 'Pin Retuner as a column' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin right' }));
+    const pinBtn = within(rail).getByRole('button', { name: /^Unpin Retuner/ });
+    expect(pinBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(pinBtn).toHaveAccessibleName('Unpin Retuner (no room at this width)');
+    fireEvent.click(pinBtn);
+    expect(within(rail).getByRole('button', { name: 'Pin Retuner as a column' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+  });
+
+  it('pins from the switcher header, pins on the inner end of the chosen side, and stacks Dissonance with Lattice', async () => {
+    setWidth(3840);
+    window.localStorage.setItem(KEY, SINGLES);
+    render(<HarmonicFieldLabPage />);
+    const rail = screen.getByRole('navigation', { name: 'Analysis panels' });
+
+    const unpinViz2 = () =>
+      fireEvent.click(
+        within(
+          screen.getByRole('region', { name: 'Visualizer 2 – EDO fit, pinned column' })
+        ).getByRole('button', { name: 'Unpin Visualizer 2 – EDO fit' })
+      );
+
+    // 1. pin an unpinned visualizer from the switcher header
+    fireEvent.click(within(rail).getByRole('tab', { name: /Visualizer 2/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Pin Visualizer 2 – EDO fit left or right/ })
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin right' }));
+    expect(columns().map((c) => [c.name, c.side])).toContainEqual([
+      'Visualizer 2 – EDO fit',
+      'right',
+    ]);
+    expect(columns().findIndex((c) => c.name === 'Visualizer 2 – EDO fit')).toBe(2);
+    unpinViz2();
+
+    // 2. pin on the inner end of the chosen side
+    fireEvent.click(within(rail).getByRole('button', { name: /^Pin Visualizer 2 – EDO fit/ }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin left' }));
+    expect(columns().map((c) => [c.name, c.side])).toEqual([
+      ['Keys', 'left'],
+      ['Chords', 'left'],
+      ['Visualizer 2 – EDO fit', 'left'],
+      ['Visualizer 1 – Lattice', 'right'],
+      ['Spectrum', 'right'],
+    ]);
+    unpinViz2();
+
+    // 3. pin Dissonance and stack it with Lattice through the menu
+    fireEvent.click(
+      within(rail).getByRole('button', { name: /^Pin Visualizer 3 – Dissonance curve/ })
+    );
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin left' }));
+    const dissonance = screen.getByRole('region', {
+      name: 'Visualizer 3 – Dissonance curve, pinned column',
+    });
+    // it is on the left of the generator: stack it with Lattice, which is on the right
+    fireEvent.click(
+      within(dissonance).getByRole('button', {
+        name: 'Stack Visualizer 3 – Dissonance curve with another panel',
+      })
+    );
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Visualizer 1 – Lattice (right, 1 of 3)' })
+    );
+    expect(columns()).toEqual([
+      { name: 'Keys', side: 'left', stacked: false },
+      { name: 'Chords', side: 'left', stacked: false },
+      { name: 'Visualizer 1 – Lattice', side: 'right', stacked: true },
+      { name: 'Visualizer 3 – Dissonance curve', side: 'right', stacked: true },
+      { name: 'Spectrum', side: 'right', stacked: false },
+    ]);
+    expect(JSON.parse(window.localStorage.getItem(KEY)!).right[0]).toEqual(['viz1', 'viz3']);
   });
 
   it('moves columns: reorder on a side, cross to the other side, unpin; and remembers it', () => {
@@ -255,58 +304,6 @@ describe('pinned panel columns', () => {
     ]);
   });
 
-  it('pins Dissonance and stacks it with Lattice through the menu: both panels end up in one column', async () => {
-    setWidth(3840);
-    window.localStorage.setItem(KEY, SINGLES);
-    render(<HarmonicFieldLabPage />);
-    const rail = screen.getByRole('navigation', { name: 'Analysis panels' });
-    fireEvent.click(
-      within(rail).getByRole('button', { name: /^Pin Visualizer 3 – Dissonance curve/ })
-    );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin left' }));
-    const dissonance = screen.getByRole('region', {
-      name: 'Visualizer 3 – Dissonance curve, pinned column',
-    });
-    // it is on the left of the generator: stack it with Lattice, which is on the right
-    fireEvent.click(
-      within(dissonance).getByRole('button', {
-        name: 'Stack Visualizer 3 – Dissonance curve with another panel',
-      })
-    );
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Visualizer 1 – Lattice (right, 1 of 3)' })
-    );
-    expect(columns()).toEqual([
-      { name: 'Keys', side: 'left', stacked: false },
-      { name: 'Chords', side: 'left', stacked: false },
-      { name: 'Visualizer 1 – Lattice', side: 'right', stacked: true },
-      { name: 'Visualizer 3 – Dissonance curve', side: 'right', stacked: true },
-      { name: 'Spectrum', side: 'right', stacked: false },
-    ]);
-    expect(JSON.parse(window.localStorage.getItem(KEY)!).right[0]).toEqual(['viz1', 'viz3']);
-  });
-
-  it('pins an unpinned visualizer from the switcher header', async () => {
-    setWidth(3840);
-    window.localStorage.setItem(KEY, SINGLES);
-    render(<HarmonicFieldLabPage />);
-    // the switcher shows Modes first; choose Visualizer 2 (it has no column either)
-    fireEvent.click(
-      within(screen.getByRole('navigation', { name: 'Analysis panels' })).getByRole('tab', {
-        name: /Visualizer 2/,
-      })
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: /^Pin Visualizer 2 – EDO fit left or right/ })
-    );
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin right' }));
-    expect(columns().map((c) => [c.name, c.side])).toContainEqual([
-      'Visualizer 2 – EDO fit',
-      'right',
-    ]);
-    expect(columns().findIndex((c) => c.name === 'Visualizer 2 – EDO fit')).toBe(2);
-  });
-
   it('stacks all three visualizers in one column through the menu, with two splitters; a fourth panel is refused', async () => {
     setWidth(3840);
     window.localStorage.setItem(KEY, '{"left":[["chords"]],"right":[["viz1"],["viz2"],["viz3"]]}');
@@ -427,7 +424,7 @@ describe('visualizer panels', () => {
     window.localStorage.clear();
   });
 
-  it('replaces the Lattice rail panel with five numbered visualizers named by their view, with live summaries', () => {
+  it('lists five live-summary visualizers, switches views, shows dissonance dips, toggles 2D/3D lattice, and opens/closes the large window', async () => {
     render(<HarmonicFieldLabPage />);
     const tab = (re: RegExp) => within(rail()).getByRole('tab', { name: re });
     expect(tab(/Visualizer 1 – Lattice/)).toHaveTextContent(/^Visualizer 1 – Lattice2D 3·5·7$/);
@@ -442,10 +439,15 @@ describe('visualizer panels', () => {
       /^Visualizer 5 – Isomorphic keyboard\d+ of \d+$/
     );
     expect(within(rail()).getAllByRole('tab')).toHaveLength(13); // 12 plus Pairs
-  });
 
-  it('switches a visualizer view from its header menu; the panel, rail and stored layout follow', async () => {
-    render(<HarmonicFieldLabPage />);
+    // Dissonance curve dips
+    fireEvent.click(within(rail()).getByRole('tab', { name: /Dissonance curve/ }));
+    const chart = screen.getByRole('group', { name: /Dissonance curve: roughness/ });
+    for (const r of ['6/5', '5/4', '4/3', '3/2', '5/3']) {
+      expect(within(chart).getAllByText(r).length).toBeGreaterThan(0);
+    }
+
+    // Switch visualizer view from its header menu; panel, rail and stored layout follow
     fireEvent.click(within(rail()).getByRole('tab', { name: /EDO fit/ }));
     expect(screen.getByRole('heading', { name: /EDO fit/ })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: /EDO fit chart/ })).toBeInTheDocument();
@@ -460,19 +462,8 @@ describe('visualizer panels', () => {
     ).toBeInTheDocument();
     expect(within(rail()).queryByRole('tab', { name: /EDO fit/ })).toBeNull();
     expect(JSON.parse(window.localStorage.getItem(KEY)!).views).toEqual({ viz2: 'iso' });
-  });
 
-  it('shows the dissonance curve with its dips labeled', () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(within(rail()).getByRole('tab', { name: /Dissonance curve/ }));
-    const chart = screen.getByRole('group', { name: /Dissonance curve: roughness/ });
-    for (const r of ['6/5', '5/4', '4/3', '3/2', '5/3']) {
-      expect(within(chart).getAllByText(r).length).toBeGreaterThan(0);
-    }
-  });
-
-  it('toggles the lattice to 3D, and shows a static note where there is no WebGL (jsdom)', () => {
-    render(<HarmonicFieldLabPage />);
+    // Toggle lattice to 3D and back to 2D
     fireEvent.click(within(rail()).getByRole('tab', { name: /Lattice/ }));
     expect(screen.getByRole('group', { name: /^Lattice of the field/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: '3D' }));
@@ -482,11 +473,8 @@ describe('visualizer panels', () => {
     expect(within(rail()).getByRole('tab', { name: /Lattice/ })).toHaveTextContent('3D 3·5·7');
     fireEvent.click(screen.getByRole('radio', { name: '2D' }));
     expect(screen.getByRole('group', { name: /^Lattice of the field/ })).toBeInTheDocument();
-  });
 
-  it('opens the view in a large window with its own controls, and closes it', async () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(within(rail()).getByRole('tab', { name: /Lattice/ }));
+    // Open in a large window with its own controls, and close it
     fireEvent.click(
       screen.getByRole('button', { name: 'Open Visualizer 1 – Lattice in a large window' })
     );

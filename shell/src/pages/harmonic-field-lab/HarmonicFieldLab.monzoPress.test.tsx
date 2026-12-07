@@ -1,11 +1,13 @@
 /**
  * M9e: the Monzo matrix paints on press. Hovering only previews (the painted cells stay, the hovered cell is outlined); a click
  * sets one cell and does not add; a drag paints a stroke; Esc during a stroke restores the monzo before the press and keeps the
- * picker open; Enter adds. One page render for all the cases.
+ * picker open; Enter adds. Panel-scoped to `<RingPanel />` inside `<LabProvider>` with `relative` pre-seeded.
  */
 import { act, fireEvent, render, screen } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
+import { RingPanel } from './components/RingStats';
+import { LabProvider } from './state/LabProvider';
+import { makeLabState } from './testUtils';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -15,39 +17,62 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function setupMonzo() {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+  render(
+    <LabProvider initial={makeLabState({ actions: [{ type: 'gen/method', method: 'relative' }] })}>
+      <RingPanel />
+    </LabProvider>
+  );
+  const ringNote = Array.from(
+    screen
+      .getByRole('group', { name: /^Pitch circle/ })
+      .querySelectorAll<HTMLElement>('[role="button"]')
+  ).find((b) => /^\S+, -?\d+\.\d cents/.test(b.getAttribute('aria-label') ?? ''))!;
+  fireEvent.click(ringNote, { shiftKey: true });
+  fireEvent.click(screen.getByRole('radio', { name: 'Monzo' }));
+  const frame = () =>
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
+  frame();
+  const matrix = screen.getByTestId('monzo-matrix');
+  const rowH = parseFloat(
+    (screen.getAllByTestId('monzo-value')[0] as HTMLElement).style.height || '12'
+  );
+  const cellW = parseFloat(matrix.style.width) / 13;
+  matrix.getBoundingClientRect = () =>
+    ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 }) as DOMRect;
+  const at = (col: number, value: number) => ({
+    clientX: (col + 0.5) * cellW,
+    clientY: (12 - value + 0.5) * rowH,
+  });
+  const paint = (col: number, value: number) => {
+    fireEvent.mouseDown(matrix, at(col, value));
+    fireEvent.mouseUp(matrix);
+  };
+  const painted = () =>
+    Array.from(matrix.querySelectorAll('[data-testid="monzo-strip"]')).map((c) =>
+      Number(c.querySelector('[data-now="true"]')?.getAttribute('data-value'))
+    );
+  const comma = () => {
+    paint(0, -4);
+    paint(1, 4);
+    paint(2, -1);
+    frame();
+  };
+  const click = (el: HTMLElement) => {
+    fireEvent.click(el);
+    frame();
+  };
+  const up = () => screen.getByTestId('monzo-shift-up') as HTMLButtonElement;
+  const down = () => screen.getByTestId('monzo-shift-down') as HTMLButtonElement;
+  return { frame, matrix, cellW, rowH, at, paint, painted, comma, click, up, down };
+}
+
 describe('M9e monzo paints on press', () => {
   it('hover previews, click sets, drag paints, Esc cancels, Enter adds', () => {
-    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Rel' }));
-    const ringNote = Array.from(
-      screen
-        .getByRole('group', { name: /^Pitch circle/ })
-        .querySelectorAll<HTMLElement>('[role="button"]')
-    ).find((b) => /^\S+, -?\d+\.\d cents/.test(b.getAttribute('aria-label') ?? ''))!;
-    fireEvent.click(ringNote, { shiftKey: true });
-    fireEvent.click(screen.getByRole('radio', { name: 'Monzo' }));
-    const frame = () =>
-      act(() => {
-        vi.advanceTimersByTime(40);
-      });
-    frame();
-    const matrix = screen.getByTestId('monzo-matrix');
-    const rowH = parseFloat(
-      (screen.getAllByTestId('monzo-value')[0] as HTMLElement).style.height || '12'
-    );
-    const cellW = parseFloat(matrix.style.width) / 13;
-    matrix.getBoundingClientRect = () =>
-      ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 }) as DOMRect;
-    const at = (col: number, value: number) => ({
-      clientX: (col + 0.5) * cellW,
-      clientY: (12 - value + 0.5) * rowH,
-    });
-    /** The painted exponent of each column. */
-    const painted = () =>
-      Array.from(matrix.querySelectorAll('[data-testid="monzo-strip"]')).map((c) =>
-        Number(c.querySelector('[data-now="true"]')?.getAttribute('data-value'))
-      );
+    const { frame, matrix, at, painted } = setupMonzo();
     const ringCount = () =>
       document.querySelectorAll('[aria-label^="Pitch circle"] [role="button"]').length;
     const zeros = Array.from({ length: 13 }, () => 0);
@@ -194,28 +219,7 @@ describe('M9e monzo paints on press', () => {
   });
 
   it('M9f: the header band splits the painted 81/80 (32 / 50 / 18, L2: 26 / 65 / 9)', () => {
-    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Rel' }));
-    const ringNote = Array.from(
-      screen
-        .getByRole('group', { name: /^Pitch circle/ })
-        .querySelectorAll<HTMLElement>('[role="button"]')
-    ).find((b) => /^\S+, -?\d+\.\d cents/.test(b.getAttribute('aria-label') ?? ''))!;
-    fireEvent.click(ringNote, { shiftKey: true });
-    fireEvent.click(screen.getByRole('radio', { name: 'Monzo' }));
-    const frame = () =>
-      act(() => {
-        vi.advanceTimersByTime(40);
-      });
-    frame();
-    const matrix = screen.getByTestId('monzo-matrix');
-    const rowH = parseFloat(
-      (screen.getAllByTestId('monzo-value')[0] as HTMLElement).style.height || '12'
-    );
-    const cellW = parseFloat(matrix.style.width) / 13;
-    matrix.getBoundingClientRect = () =>
-      ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 }) as DOMRect;
+    const { frame, matrix, paint } = setupMonzo();
     const pcts = () =>
       Array.from(screen.getAllByTestId('monzo-split-pct')).map((e) => e.textContent ?? '');
     const bandTop = () => screen.getByTestId('monzo-split').style.height;
@@ -229,11 +233,7 @@ describe('M9e monzo paints on press', () => {
       [1, 4],
       [2, -1],
     ]) {
-      fireEvent.mouseDown(matrix, {
-        clientX: (col + 0.5) * cellW,
-        clientY: (12 - value + 0.5) * rowH,
-      });
-      fireEvent.mouseUp(matrix);
+      paint(col, value);
     }
     frame();
     expect(pcts().slice(0, 4)).toEqual(['32', '50', '18', '']);
@@ -257,60 +257,12 @@ describe('M9e monzo paints on press', () => {
 });
 
 describe('M9f look 1: Fit bars, label click, shift buttons, Rows', () => {
-  function setup() {
-    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Rel' }));
-    const ringNote = Array.from(
-      screen
-        .getByRole('group', { name: /^Pitch circle/ })
-        .querySelectorAll<HTMLElement>('[role="button"]')
-    ).find((b) => /^\S+, -?\d+\.\d cents/.test(b.getAttribute('aria-label') ?? ''))!;
-    fireEvent.click(ringNote, { shiftKey: true });
-    fireEvent.click(screen.getByRole('radio', { name: 'Monzo' }));
-    const frame = () =>
-      act(() => {
-        vi.advanceTimersByTime(40);
-      });
-    frame();
-    const matrix = screen.getByTestId('monzo-matrix');
-    const rowH = parseFloat(
-      (screen.getAllByTestId('monzo-value')[0] as HTMLElement).style.height || '12'
-    );
-    const cellW = parseFloat(matrix.style.width) / 13;
-    matrix.getBoundingClientRect = () =>
-      ({ left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 }) as DOMRect;
-    const paint = (col: number, value: number) => {
-      fireEvent.mouseDown(matrix, {
-        clientX: (col + 0.5) * cellW,
-        clientY: (12 - value + 0.5) * rowH,
-      });
-      fireEvent.mouseUp(matrix);
-    };
-    const painted = () =>
-      Array.from(matrix.querySelectorAll('[data-testid="monzo-strip"]')).map((c) =>
-        Number(c.querySelector('[data-now="true"]')?.getAttribute('data-value'))
-      );
-    const comma = () => {
-      paint(0, -4);
-      paint(1, 4);
-      paint(2, -1);
-      frame();
-    };
-    const click = (el: HTMLElement) => {
-      fireEvent.click(el);
-      frame();
-    };
-    const up = () => screen.getByTestId('monzo-shift-up') as HTMLButtonElement;
-    const down = () => screen.getByTestId('monzo-shift-down') as HTMLButtonElement;
-    return { frame, matrix, paint, painted, comma, click, up, down };
-  }
   const z = (n: number) => Array.from({ length: n }, () => 0);
   const row = (...v: number[]) => [...v, ...z(13 - v.length)];
   const pctOf = (els: HTMLElement[]) => els.map((b) => Math.round(Number(b.dataset.bar) * 100));
 
   it('F15 / F16: Fit changes the bars, not the numbers; octaves off draws the ghost', () => {
-    const { frame, comma } = setup();
+    const { frame, comma } = setupMonzo();
     comma();
     const bars = () => pctOf(screen.getAllByTestId('monzo-split-bar'));
     const pcts = () =>
@@ -338,10 +290,10 @@ describe('M9f look 1: Fit bars, label click, shift buttons, Rows', () => {
     expect(screen.queryAllByTestId('monzo-split-bar')).toHaveLength(2);
   });
 
-  it('F17 / F18: Rows is one column of 13, a bar and number only on used primes, same area height', () => {
-    const { frame, comma } = setup();
-    comma();
+  it('F17 / F18: Rows is one column of 13 with split slots at 1/1, after + click, and on used primes', () => {
+    const { frame, comma } = setupMonzo();
     const area = screen.getByTestId('monzo-area').style.height;
+    comma();
     fireEvent.click(screen.getByRole('radio', { name: 'Rows' }));
     frame();
     expect(screen.getByTestId('monzo-area').style.height).toBe(area);
@@ -373,11 +325,8 @@ describe('M9f look 1: Fit bars, label click, shift buttons, Rows', () => {
     frame();
     expect(screen.getAllByTestId('monzo-row-ghost')).toHaveLength(1);
     expect(screen.getAllByTestId('monzo-row-bar')).toHaveLength(2);
-  });
-
-  it('F17: the split slot is on every row at 1/1 and after a + click', () => {
-    const { frame } = setup();
-    fireEvent.click(screen.getByRole('radio', { name: 'Rows' }));
+    // F17: the split slot is on every row at 1/1 and after a + click
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     frame();
     expect(screen.getAllByTestId('monzo-row-split')).toHaveLength(13);
     fireEvent.click(screen.getAllByRole('button', { name: 'Raise the exponent of 3' })[0]);
@@ -386,45 +335,29 @@ describe('M9f look 1: Fit bars, label click, shift buttons, Rows', () => {
     expect(screen.getAllByTestId('monzo-row-bar')).toHaveLength(1);
   });
 
-  it('Enter after a shift or label click adds (ring grows) and does not re-fire the button', () => {
-    const { frame, painted, comma, click, up } = setup();
-    comma();
-    const rings = () =>
-      document.querySelectorAll('[aria-label^="Pitch circle"] [role="button"]').length;
-    // the mouse press must not move focus onto the button
-    expect(fireEvent.mouseDown(up())).toBe(false);
-    click(up());
-    expect(painted()).toEqual(row(-3, 5, 0));
-    const before = rings();
-    fireEvent.keyDown(document.body, { key: 'Enter' });
-    frame();
-    expect(painted()).toEqual(row(-3, 5, 0));
-    expect(rings()).toBe(before + 1);
-    const label = screen.getAllByTestId('monzo-label')[0];
-    expect(fireEvent.mouseDown(label)).toBe(false);
-  });
-
-  it('F21: a label click and Reset forget the frozen shift set', () => {
-    const { painted, click, comma, up, down } = setup();
-    comma();
-    click(up());
-    expect(painted()).toEqual(row(-3, 5, 0));
-    click(screen.getAllByTestId('monzo-label').find((l) => l.dataset.value === '1')!);
-    expect(painted()).toEqual(Array.from({ length: 13 }, () => 1));
-    click(up());
-    expect(painted()).toEqual(Array.from({ length: 13 }, () => 2));
-    comma();
-    click(up());
-    click(screen.getByRole('button', { name: 'Reset' }));
-    expect(painted()).toEqual(z(13));
-    expect(up().disabled).toBe(true);
-    expect(down().disabled).toBe(true);
-  });
-
-  it('F19: a label sets all 13 primes (0 clears); with Alt it sets the shown value', () => {
-    const { frame, painted, click, comma } = setup();
+  it('F19–F23 & Enter: labels, shifts, Alt view, limits, Reset, and Enter add', () => {
+    const { frame, painted, click, comma, paint, up, down } = setupMonzo();
     const label = (v: number) =>
       screen.getAllByTestId('monzo-label').find((l) => l.dataset.value === String(v))!;
+    const reset = () => {
+      fireEvent.click(screen.getByTestId('monzo-reset'));
+      frame();
+    };
+
+    // F22: past +/-12 is refused and 1/1 disables both
+    expect(up().disabled).toBe(true);
+    expect(down().disabled).toBe(true);
+    paint(1, 12);
+    paint(0, -3);
+    frame();
+    expect(up().disabled).toBe(true);
+    expect(down().disabled).toBe(false);
+    click(down());
+    expect(painted()).toEqual(row(-4, 11));
+    expect(up().disabled).toBe(false);
+
+    // F19: a label sets all 13 primes (0 clears); with Alt it sets the shown value
+    reset();
     click(label(1));
     expect(painted()).toEqual(Array.from({ length: 13 }, () => 1));
     click(label(0));
@@ -437,10 +370,24 @@ describe('M9f look 1: Fit bars, label click, shift buttons, Rows', () => {
     fireEvent.keyUp(window, { key: 'Alt', altKey: false });
     frame();
     expect(painted()).toEqual(Array.from({ length: 13 }, () => -2));
-  });
 
-  it('F20 / F21: shifts round-trip 81/80 and a paint starts a new frozen set', () => {
-    const { frame, painted, click, comma, paint, up, down } = setup();
+    // F21: a label click and Reset forget the frozen shift set
+    reset();
+    comma();
+    click(up());
+    expect(painted()).toEqual(row(-3, 5, 0));
+    click(label(1));
+    expect(painted()).toEqual(Array.from({ length: 13 }, () => 1));
+    click(up());
+    expect(painted()).toEqual(Array.from({ length: 13 }, () => 2));
+    comma();
+    click(up());
+    click(screen.getByRole('button', { name: 'Reset' }));
+    expect(painted()).toEqual(z(13));
+    expect(up().disabled).toBe(true);
+    expect(down().disabled).toBe(true);
+
+    // F20 / F21: shifts round-trip 81/80 and a paint starts a new frozen set
     comma();
     click(up());
     expect(painted()).toEqual(row(-3, 5, 0));
@@ -458,28 +405,12 @@ describe('M9f look 1: Fit bars, label click, shift buttons, Rows', () => {
     click(up());
     expect(painted()).toEqual(row(-2, 6, 0, 2));
     // a label click clears the set: everything is 0, so both buttons are disabled
-    fireEvent.click(screen.getAllByTestId('monzo-label').find((l) => l.dataset.value === '0')!);
+    fireEvent.click(label(0));
     frame();
     expect(up().disabled).toBe(true);
     expect(down().disabled).toBe(true);
-  });
 
-  it('F22: past +/-12 is refused and 1/1 disables both', () => {
-    const { frame, painted, click, up, down, paint } = setup();
-    expect(up().disabled).toBe(true);
-    expect(down().disabled).toBe(true);
-    paint(1, 12);
-    paint(0, -3);
-    frame();
-    expect(up().disabled).toBe(true);
-    expect(down().disabled).toBe(false);
-    click(down());
-    expect(painted()).toEqual(row(-4, 11));
-    expect(up().disabled).toBe(false);
-  });
-
-  it('F23: with Alt held a shift moves the shown view (stores the negative)', () => {
-    const { frame, painted, click, comma, up } = setup();
+    // F23: with Alt held a shift moves the shown view (stores the negative)
     comma();
     fireEvent.keyDown(window, { key: 'Alt', altKey: true });
     frame();
@@ -488,5 +419,22 @@ describe('M9f look 1: Fit bars, label click, shift buttons, Rows', () => {
     fireEvent.keyUp(window, { key: 'Alt', altKey: false });
     frame();
     expect(painted()).toEqual(row(-5, 3, -2));
+
+    // Enter after a shift or label click adds (ring grows) and does not re-fire the button
+    reset();
+    comma();
+    const rings = () =>
+      document.querySelectorAll('[aria-label^="Pitch circle"] [role="button"]').length;
+    // the mouse press must not move focus onto the button
+    expect(fireEvent.mouseDown(up())).toBe(false);
+    click(up());
+    expect(painted()).toEqual(row(-3, 5, 0));
+    const before = rings();
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    frame();
+    expect(painted()).toEqual(row(-3, 5, 0));
+    expect(rings()).toBe(before + 1);
+    const lbl = screen.getAllByTestId('monzo-label')[0];
+    expect(fireEvent.mouseDown(lbl)).toBe(false);
   });
 });

@@ -2,13 +2,18 @@ import { act, fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
+import { ChordsPanel } from './components/ChordsPanel';
+import { KeyboardDock } from './components/KeyboardDock';
+import { TopBar } from './components/TopBar';
+import { Workspace } from './components/Workspace';
 import { HarmonicFieldLabApp } from './HarmonicFieldLabApp';
 import { LAB_DEVELOPER_KEY, resetDeveloperOptionsCache } from './state/developerOptions';
 import { migrateSubsets } from './state/generatorLibrary';
+import { LabProvider } from './state/LabProvider';
 import { makeTab, presetGen } from './state/labState';
 import { saveLibrary } from './state/libraryStore';
 import { KEY_GENERATORS, KEY_SETTINGS, KEY_SUBSETS, KEY_TABS } from './state/persist';
-import { addSubsetNamed, pickPreset, presetButton } from './testUtils';
+import { addSubsetNamed, pickPreset, presetButton, seedLabState } from './testUtils';
 
 const storedSubsets = () =>
   (
@@ -20,6 +25,7 @@ const storedSubsets = () =>
 // whole-page renders are slow in jsdom; under a full parallel run some take over the 5 s default
 vi.setConfig({ testTimeout: 15_000 });
 
+const noop = () => undefined;
 const stored = (key: string) => JSON.parse(window.localStorage.getItem(key) ?? 'null') as unknown;
 const ring = () => screen.getByRole('group', { name: /^Pitch circle/ });
 const ringCount = () =>
@@ -36,6 +42,19 @@ const typeSlow = async (el: HTMLElement, value: string) => {
   type(el, value);
   await settle();
 };
+const renderWorkspace = () =>
+  render(
+    <LabProvider>
+      <Workspace />
+    </LabProvider>
+  );
+const renderTopWorkspace = () =>
+  render(
+    <LabProvider>
+      <TopBar onGlossary={noop} />
+      <Workspace />
+    </LabProvider>
+  );
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -44,23 +63,6 @@ beforeEach(() => {
 afterEach(() => window.localStorage.clear());
 
 describe('live generation', () => {
-  it('opens on Harmonics 8-15 with every note selected', () => {
-    render(<HarmonicFieldLabPage />);
-    expect(ringCount()).toEqual([8, 8]);
-    expect(presetButton()).toHaveTextContent('Harmonics 8–15');
-    expect(screen.getByRole('tab', { name: 'Harmonics 8–15' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
-  });
-
-  it('a preset rebuilds the field and selects everything', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('19-EDO');
-    expect(ringCount()).toEqual([19, 19]);
-    expect(screen.getByRole('tab', { name: '19-EDO' })).toBeInTheDocument();
-  });
-
   const openScrub = (container: { getByRole: typeof screen.getByRole }, name: string) => {
     const spin = container.getByRole('spinbutton', { name });
     fireEvent.pointerDown(spin, { button: 0, clientX: 0 });
@@ -74,14 +76,20 @@ describe('live generation', () => {
     await settle();
   };
 
-  it('a generator that matches no preset has no owner: the control reads "(edited by hand)"', async () => {
-    render(<HarmonicFieldLabPage />);
+  it('opens on Harmonics 8-15, edits harmonic/EDO/lattice parameters, rebuilds on preset, and flags edited/bad generators', async () => {
+    renderTopWorkspace();
+    expect(ringCount()).toEqual([8, 8]);
+    expect(presetButton()).toHaveTextContent('Harmonics 8–15');
+    expect(screen.getByRole('tab', { name: 'Harmonics 8–15' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+
+    // a generator that matches no preset has no owner: the control reads "(edited by hand)"
     await setScrub('Starting harmonic', '17');
     expect(presetButton()).toHaveTextContent('(edited by hand)');
-  });
 
-  it('method tabs and their parameters rebuild the field: the starting harmonic, then EDO divisions', async () => {
-    render(<HarmonicFieldLabPage />);
+    // method tabs and their parameters rebuild the field: the starting harmonic, then EDO divisions
     await setScrub('Starting harmonic', '16');
     expect(ringCount()[1]).toBe(16);
     expect(presetButton()).toHaveTextContent('Harmonics 16–31'); // the edit now equals another built-in
@@ -100,10 +108,27 @@ describe('live generation', () => {
     expect(ringCount()[1]).toBe(5);
     fireEvent.click(screen.getByRole('button', { name: 'All' }));
     expect(ringCount()).toEqual([5, 5]);
+
+    // a preset rebuilds the field and selects everything
+    await pickPreset('19-EDO');
+    expect(ringCount()).toEqual([19, 19]);
+    expect(screen.getByRole('tab', { name: '19-EDO' })).toBeInTheDocument();
+
+    // lattice axes and a bad generator: the message names the axis
+    fireEvent.click(screen.getByRole('radio', { name: 'Latt' }));
+    const before = ringCount()[1];
+    await typeSlow(screen.getByRole('textbox', { name: 'Axis 2 generator' }), 'zz');
+    expect(screen.getByRole('alert')).toHaveTextContent(/Axis 2: cannot read the generator "zz"/);
+    expect(ringCount()[1]).toBe(before);
+    await typeSlow(screen.getByRole('textbox', { name: 'Axis 2 generator' }), '5/4');
+    expect(screen.queryByRole('alert')).toBeNull();
+    // a MOS chip sets the count of axis 1
+    fireEvent.click(screen.getByRole('button', { name: 'Use 7 notes on axis 1' }));
+    expect(screen.getByRole('spinbutton', { name: 'Axis 1 count' })).toHaveValue(7);
   });
 
   it('the repeat interval and the prime filter (the gear) rebuild the field; a bad interval is shown inline, not thrown', async () => {
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     fireEvent.click(screen.getByRole('button', { name: 'Field settings' }));
     const rep = await screen.findByRole('textbox', { name: /Repeat interval/ });
     await typeSlow(rep, '3/');
@@ -123,25 +148,11 @@ describe('live generation', () => {
     fireEvent.click(popover.getByRole('button', { name: 'All' }));
     expect(ringCount()[1]).toBeGreaterThan(1);
   });
-
-  it('lattice axes and a bad generator: the message names the axis', async () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Latt' }));
-    const before = ringCount()[1];
-    await typeSlow(screen.getByRole('textbox', { name: 'Axis 2 generator' }), 'zz');
-    expect(screen.getByRole('alert')).toHaveTextContent(/Axis 2: cannot read the generator "zz"/);
-    expect(ringCount()[1]).toBe(before);
-    await typeSlow(screen.getByRole('textbox', { name: 'Axis 2 generator' }), '5/4');
-    expect(screen.queryByRole('alert')).toBeNull();
-    // a MOS chip sets the count of axis 1
-    fireEvent.click(screen.getByRole('button', { name: 'Use 7 notes on axis 1' }));
-    expect(screen.getByRole('spinbutton', { name: 'Axis 1 count' })).toHaveValue(7);
-  });
 });
 
 describe('tabs', () => {
-  it('adds, renames, switches and closes tuning tabs', async () => {
-    render(<HarmonicFieldLabPage />);
+  it('adds, renames, switches, closes tuning tabs, and switches with Alt+1 / Alt+2', async () => {
+    renderTopWorkspace();
     fireEvent.click(screen.getByRole('button', { name: 'New tuning' }));
     expect(screen.getAllByRole('tab', { name: /Harmonics 8–15/ })).toHaveLength(2);
     // the new tab is active; change it so the two differ
@@ -167,10 +178,8 @@ describe('tabs', () => {
     fireEvent.click(tabs.getByRole('button', { name: 'Close nineteen' }));
     expect(tabs.queryByRole('tab', { name: 'nineteen' })).toBeNull();
     expect(tabs.queryByRole('button', { name: /^Close/ })).toBeNull(); // the last tab has no close mark
-  });
 
-  it('Alt+2 switches to the second tab', async () => {
-    render(<HarmonicFieldLabPage />);
+    // Alt+1 / Alt+2 switches between tabs
     fireEvent.click(screen.getByRole('button', { name: 'New tuning' }));
     await pickPreset('12-EDO');
     fireEvent.keyDown(document.body, { key: '1', altKey: true });
@@ -181,8 +190,9 @@ describe('tabs', () => {
 });
 
 describe('live selection', () => {
-  it('a plain click on a ring note toggles it and does not pin', () => {
-    render(<HarmonicFieldLabPage />);
+  it('ring/strip/table click toggles and Alt+click/Alt+Enter pins without toggling; All/None/Invert and mode stepper work', () => {
+    renderWorkspace();
+    // plain click on a ring note toggles it and does not pin
     expect(dot(/^5\/4/)).toHaveAccessibleName(/in subset/);
     fireEvent.click(dot(/^5\/4/));
     expect(dot(/^5\/4/)).not.toHaveAccessibleName(/in subset/);
@@ -190,10 +200,8 @@ describe('live selection', () => {
     expect(screen.queryByText('pinned')).toBeNull();
     fireEvent.click(dot(/^5\/4/));
     expect(ringCount()).toEqual([8, 8]);
-  });
 
-  it('Alt+click (and Alt+Enter) pins a note without toggling it; the pinned label unpins', () => {
-    render(<HarmonicFieldLabPage />);
+    // Alt+click (and Alt+Enter) pins a note without toggling it; the pinned label unpins
     fireEvent.click(dot(/^5\/4/), { altKey: true });
     expect(ringCount()).toEqual([8, 8]);
     expect(screen.getByText('pinned')).toBeInTheDocument();
@@ -210,10 +218,10 @@ describe('live selection', () => {
     expect(ringCount()).toEqual([7, 8]);
     fireEvent.click(screen.getByRole('button', { name: 'Unpin this note' }));
     expect(screen.queryByText('pinned')).toBeNull();
-  });
+    fireEvent.click(dot(/^3\/2/));
+    expect(ringCount()).toEqual([8, 8]);
 
-  it('Alt+click pins from the strip and the field table too, and never toggles', () => {
-    render(<HarmonicFieldLabPage />);
+    // Alt+click pins from the strip and the field table too, and never toggles
     const strip = screen.getByRole('region', { name: 'Tuner strip' });
     fireEvent.click(within(strip).getByRole('button', { name: /^3\/2/ }), { altKey: true });
     expect(ringCount()).toEqual([8, 8]);
@@ -222,25 +230,9 @@ describe('live selection', () => {
     fireEvent.click(within(table).getByText('7/4').closest('tr')!, { altKey: true });
     expect(ringCount()).toEqual([8, 8]);
     expect(within(table).getByText('7/4').closest('tr')).toHaveAttribute('data-pin', 'true');
-  });
+    fireEvent.click(screen.getByRole('button', { name: 'Unpin this note' }));
 
-  it('strip and field table clicks toggle too; the full table checkbox does as well', async () => {
-    render(<HarmonicFieldLabPage />);
-    const strip = screen.getByRole('region', { name: 'Tuner strip' });
-    fireEvent.click(within(strip).getByRole('button', { name: /^3\/2/ }));
-    expect(ringCount()).toEqual([7, 8]);
-    const table = screen.getByRole('table', { name: 'Field notes' });
-    fireEvent.click(within(table).getByText('7/4').closest('tr')!);
-    expect(ringCount()).toEqual([6, 8]);
-    fireEvent.click(screen.getByRole('button', { name: 'Open full table' }));
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Include 3/2' }));
-    expect(ringCount()).toEqual([7, 8]);
-    expect(within(dialog).getByRole('checkbox', { name: 'Include 3/2' })).toBeChecked();
-  });
-
-  it('All, None and Invert, and the mode stepper', () => {
-    render(<HarmonicFieldLabPage />);
+    // All, None and Invert, and the mode stepper
     const bar = within(screen.getByRole('group', { name: 'Note selection' }));
     fireEvent.click(bar.getByRole('button', { name: 'None' }));
     expect(ringCount()).toEqual([0, 8]);
@@ -259,8 +251,42 @@ describe('live selection', () => {
     expect(bar.getByText(/15\/8/)).toBeInTheDocument();
   });
 
+  it('stats, compact field table, strip, and full table checkbox follow the selection', async () => {
+    renderWorkspace();
+    // (the Keyboard mode switch has a "Notes" label too)
+    const notes = () =>
+      screen
+        .getAllByText('Notes')
+        .find((el) => !el.closest('[role="radiogroup"]'))!
+        .closest('div')!;
+    expect(notes()).toHaveTextContent('8/8');
+    fireEvent.click(dot(/^11\/8/));
+    expect(notes()).toHaveTextContent('7/8');
+    const table = screen.getByRole('table', { name: 'Field notes' });
+    expect(within(table).getAllByRole('img', { name: 'in subset' })).toHaveLength(7);
+    expect(within(table).getAllByRole('img', { name: 'not in subset' })).toHaveLength(1);
+    expect(screen.getByText('Prime limit').closest('div')).toHaveTextContent('13');
+    fireEvent.click(screen.getByRole('button', { name: 'None' }));
+    expect(notes()).toHaveTextContent('0/8');
+    expect(screen.getByText('Prime limit').closest('div')).toHaveTextContent('–');
+
+    // strip and field table clicks toggle too; the full table checkbox does as well
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(ringCount()).toEqual([8, 8]);
+    const strip = screen.getByRole('region', { name: 'Tuner strip' });
+    fireEvent.click(within(strip).getByRole('button', { name: /^3\/2/ }));
+    expect(ringCount()).toEqual([7, 8]);
+    fireEvent.click(within(table).getByText('7/4').closest('tr')!);
+    expect(ringCount()).toEqual([6, 8]);
+    fireEvent.click(screen.getByRole('button', { name: 'Open full table' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Include 3/2' }));
+    expect(ringCount()).toEqual([7, 8]);
+    expect(within(dialog).getByRole('checkbox', { name: 'Include 3/2' })).toBeChecked();
+  });
+
   it('odd-limit Select and nearest-scale Select (m-ED and a library scale)', () => {
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     const bar = within(screen.getByRole('group', { name: 'Note selection' }));
     // the odd limit is an entry of the scale menu; it shows its own number box and the one Select applies it
     expect(bar.queryByRole('spinbutton', { name: 'Max odd limit' })).toBeNull();
@@ -297,7 +323,7 @@ describe('live selection', () => {
   });
 
   it('the Fifths ring takes its generator from the ring menu; a bad generator is flagged and 3/2 is used', async () => {
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     fireEvent.click(screen.getByRole('radio', { name: 'Fifths' }));
     expect(dot(/^5\/4/)).toHaveAccessibleName(/step 4/);
     fireEvent.click(screen.getByRole('button', { name: 'Ring menu' }));
@@ -312,7 +338,7 @@ describe('live selection', () => {
   it('the strip compares to JI with an odd limit, to m-EDO, and to a picked scale once there is one', async () => {
     window.localStorage.setItem(LAB_DEVELOPER_KEY, JSON.stringify({ tooltipDelay: 0 }));
     resetDeveloperOptionsCache();
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     /** The strip caption is the styled tooltip of the axis labels (the gutter), read on hover; the plot itself has none. */
     const plotTip = async () => {
       const gutter = screen.getByTestId('strip-gutter');
@@ -373,26 +399,6 @@ describe('live selection', () => {
     expect(compare).toHaveValue('picked');
     expect(await plotTip()).toContain('Ionian');
   });
-
-  it('stats, shape, step sizes and the compact field table follow the selection', () => {
-    render(<HarmonicFieldLabPage />);
-    // (the Keyboard mode switch has a "Notes" label too)
-    const notes = () =>
-      screen
-        .getAllByText('Notes')
-        .find((el) => !el.closest('[role="radiogroup"]'))!
-        .closest('div')!;
-    expect(notes()).toHaveTextContent('8/8');
-    fireEvent.click(dot(/^11\/8/));
-    expect(notes()).toHaveTextContent('7/8');
-    const table = screen.getByRole('table', { name: 'Field notes' });
-    expect(within(table).getAllByRole('img', { name: 'in subset' })).toHaveLength(7);
-    expect(within(table).getAllByRole('img', { name: 'not in subset' })).toHaveLength(1);
-    expect(screen.getByText('Prime limit').closest('div')).toHaveTextContent('13');
-    fireEvent.click(screen.getByRole('button', { name: 'None' }));
-    expect(notes()).toHaveTextContent('0/8');
-    expect(screen.getByText('Prime limit').closest('div')).toHaveTextContent('–');
-  });
 });
 
 describe('saved subsets', () => {
@@ -400,7 +406,7 @@ describe('saved subsets', () => {
   const list = () => screen.getByRole('list', { name: 'Saved subsets list' });
 
   it('saves with a name, previews on hover, loads on click, renames and deletes; the list is stored', async () => {
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     expect(within(list()).getByText(/No subsets yet/)).toBeInTheDocument();
     fireEvent.click(dot(/^11\/8/));
     fireEvent.click(dot(/^13\/8/));
@@ -434,8 +440,8 @@ describe('saved subsets', () => {
   });
 
   it('shows only the current collection by default; All lists the others, and loading one switches the tab to it', async () => {
-    render(<HarmonicFieldLabPage />);
-    await pickPreset('12-EDO');
+    seedLabState({ preset: '12-EDO' });
+    renderWorkspace();
     fireEvent.click(within(ring()).getAllByRole('button')[7]);
     await save('twelve');
     await pickPreset('Harmonics 8–15');
@@ -447,7 +453,7 @@ describe('saved subsets', () => {
     expect(presetButton()).toHaveTextContent('12-EDO');
   });
 
-  it('exports the current subset as a .scl download', () => {
+  it('export is disabled with nothing selected, and exports the current subset as a .scl download', () => {
     const blobs: Blob[] = [];
     const urlApi = URL as unknown as { createObjectURL?: unknown; revokeObjectURL?: unknown };
     const prev = [urlApi.createObjectURL, urlApi.revokeObjectURL];
@@ -460,8 +466,9 @@ describe('saved subsets', () => {
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
     try {
-      render(<HarmonicFieldLabPage />);
+      renderWorkspace();
       fireEvent.click(screen.getByRole('button', { name: 'None' }));
+      expect(screen.getByRole('button', { name: 'Export .scl' })).toBeDisabled();
       fireEvent.click(dot(/^1\/1/));
       fireEvent.click(dot(/^5\/4/));
       fireEvent.click(dot(/^3\/2/));
@@ -476,12 +483,6 @@ describe('saved subsets', () => {
       [urlApi.createObjectURL, urlApi.revokeObjectURL] = prev;
       click.mockRestore();
     }
-  });
-
-  it('export is disabled with nothing selected', () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'None' }));
-    expect(screen.getByRole('button', { name: 'Export .scl' })).toBeDisabled();
   });
 });
 
@@ -559,8 +560,8 @@ describe('sound', () => {
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
   });
 
-  it('makes no AudioContext until a note is played, then holds a voice while a computer key is down', () => {
-    render(<HarmonicFieldLabPage />);
+  it('lazy AudioContext, repeat suppression, Shift-key code matching, and master volume stability across re-renders', () => {
+    renderWorkspace();
     expect(contexts).toHaveLength(0);
     key('x'); // the second key: 9/8
     expect(contexts).toHaveLength(1);
@@ -571,6 +572,30 @@ describe('sound', () => {
     expect(live()).toHaveLength(1);
     key('x', 'keyUp');
     expect(live()).toHaveLength(0);
+
+    // a key released with Shift held (the key name changed) does not stick: keys are matched by their physical code
+    fireEvent.keyDown(document.body, { key: 'm', code: 'KeyM' });
+    expect(live()).toHaveLength(1);
+    fireEvent.keyUp(document.body, { key: 'M', code: 'KeyM', shiftKey: true });
+    expect(live()).toHaveLength(0);
+    fireEvent.keyDown(document.body, { key: 'z', code: 'KeyZ' });
+    fireEvent.keyUp(document.body, { key: 'Z', code: 'KeyZ', shiftKey: true });
+    expect(live()).toHaveLength(0);
+    // the other way round: pressed with Shift, released without
+    fireEvent.keyDown(document.body, { key: 'X', code: 'KeyX', shiftKey: true });
+    expect(live()).toHaveLength(1);
+    fireEvent.keyUp(document.body, { key: 'x', code: 'KeyX' });
+    expect(live()).toHaveLength(0);
+
+    // unrelated re-renders do not touch the master volume (it is set only when it changes)
+    key('z');
+    const master = ctx().gains[0].gain;
+    const before = master.events.length;
+    fireEvent.mouseEnter(dot(/^9\/8/));
+    fireEvent.mouseLeave(dot(/^9\/8/));
+    fireEvent.click(dot(/^13\/8/));
+    expect(master.events).toHaveLength(before);
+    key('z', 'keyUp');
   });
 
   it('everything sounding lights green in every view: ring, strip, dock, field table, lattice, dissonance', () => {
@@ -602,18 +627,20 @@ describe('sound', () => {
     expect(panel().queryByRole('button', { name: /^5\/4.*sounding/ })).toBeNull();
   });
 
-  it('mouse: pressing a dock key sounds it until the pointer is released anywhere', () => {
-    render(<HarmonicFieldLabPage />);
+  it('mouse: pressing a dock key sounds it until pointerup; the last dock key is the repeat octave up', () => {
+    render(
+      <LabProvider>
+        <Workspace />
+        <KeyboardDock open onToggle={noop} />
+      </LabProvider>
+    );
     fireEvent.pointerDown(dockKey(/^3\/2/), { button: 0 });
     expect(live()).toHaveLength(1);
     expect(dot(/^3\/2/)).toHaveAccessibleName(/sounding/);
     fireEvent.pointerUp(window);
     expect(live()).toHaveLength(0);
     expect(dot(/^3\/2/)).not.toHaveAccessibleName(/sounding/);
-  });
 
-  it('the last dock key is the repeat, one octave up (the root again)', () => {
-    render(<HarmonicFieldLabPage />);
     const keys = within(screen.getByRole('group', { name: 'Subset keys' })).getAllByRole('button');
     expect(keys).toHaveLength(9);
     fireEvent.pointerDown(keys[8], { button: 0 });
@@ -621,16 +648,23 @@ describe('sound', () => {
     fireEvent.pointerUp(window);
   });
 
-  it('does not play while typing in a field', async () => {
-    render(<HarmonicFieldLabPage />);
+  it('does not play while typing in a field, and the full field table has a play button for one note', async () => {
+    renderWorkspace();
     fireEvent.click(screen.getByRole('button', { name: 'Field settings' }));
     const rep = await screen.findByRole('textbox', { name: /Repeat interval/ });
     fireEvent.keyDown(rep, { key: 'z' });
     expect(contexts).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Field settings' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open full table' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Play 5/4' }));
+    expect(oscs()).toHaveLength(1);
+    expect(oscs()[0].frequency.events[0].v).toBeCloseTo(261.6256 * 1.25, 3);
   });
 
   it('no stuck notes: blur, a hidden tab, switching tabs, Stop and unmount all silence everything', () => {
-    const view = render(<HarmonicFieldLabPage />);
+    const view = renderTopWorkspace();
     key('z');
     key('c');
     expect(live()).toHaveLength(2);
@@ -671,7 +705,7 @@ describe('sound', () => {
 
   it('Play scale schedules the notes and the repeat, lights each while it sounds, and ends dark', () => {
     vi.useFakeTimers();
-    render(<HarmonicFieldLabPage />);
+    renderTopWorkspace();
     fireEvent.click(screen.getByRole('button', { name: 'scale' }));
     expect(oscs()).toHaveLength(9);
     expect(dot(/^1\/1/)).not.toHaveAccessibleName(/sounding/);
@@ -692,7 +726,13 @@ describe('sound', () => {
 
   it('Play chord plays the highlighted chord (clicking a chord chip highlights and sounds it), else the whole subset', () => {
     vi.useFakeTimers();
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+        <Workspace />
+        <ChordsPanel />
+      </LabProvider>
+    );
     fireEvent.click(screen.getByRole('button', { name: 'chord' }));
     expect(oscs()).toHaveLength(8); // nothing highlighted: the whole subset
     act(() => {
@@ -718,7 +758,11 @@ describe('sound', () => {
   });
 
   it('the Harmonic wave (7 partials) uses a periodic wave; the volume and 1/1 Hz settings are kept', async () => {
-    render(<HarmonicFieldLabPage />);
+    render(
+      <LabProvider>
+        <TopBar onGlossary={noop} />
+      </LabProvider>
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Sound settings' }));
     type(await screen.findByRole('combobox', { name: 'Wave' }), 'harmonic');
     const hzSpin = screen.getByRole('spinbutton', { name: '1/1 Hz' });
@@ -736,73 +780,11 @@ describe('sound', () => {
     expect((stored(KEY_SETTINGS) as { wave: string; baseHz: number }).wave).toBe('harmonic');
     expect((stored(KEY_SETTINGS) as { baseHz: number }).baseHz).toBe(220);
   });
-
-  it('a key released with Shift held (the key name changed) does not stick: keys are matched by their physical code', () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.keyDown(document.body, { key: 'm', code: 'KeyM' });
-    expect(live()).toHaveLength(1);
-    fireEvent.keyUp(document.body, { key: 'M', code: 'KeyM', shiftKey: true });
-    expect(live()).toHaveLength(0);
-    fireEvent.keyDown(document.body, { key: 'z', code: 'KeyZ' });
-    fireEvent.keyUp(document.body, { key: 'Z', code: 'KeyZ', shiftKey: true });
-    expect(live()).toHaveLength(0);
-    // the other way round: pressed with Shift, released without
-    fireEvent.keyDown(document.body, { key: 'X', code: 'KeyX', shiftKey: true });
-    expect(live()).toHaveLength(1);
-    fireEvent.keyUp(document.body, { key: 'x', code: 'KeyX' });
-    expect(live()).toHaveLength(0);
-  });
-
-  it('unrelated re-renders do not touch the master volume (it is set only when it changes)', () => {
-    render(<HarmonicFieldLabPage />);
-    key('z');
-    const master = ctx().gains[0].gain;
-    const before = master.events.length;
-    fireEvent.mouseEnter(dot(/^9\/8/));
-    fireEvent.mouseLeave(dot(/^9\/8/));
-    fireEvent.click(dot(/^13\/8/));
-    expect(master.events).toHaveLength(before);
-    key('z', 'keyUp');
-  });
-
-  it('the full field table has a play button for one note', async () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Open full table' }));
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Play 5/4' }));
-    expect(oscs()).toHaveLength(1);
-    expect(oscs()[0].frequency.events[0].v).toBeCloseTo(261.6256 * 1.25, 3);
-  });
 });
 
 describe('typing, storage and other windows', () => {
-  it('a typed repeat is rebuilt once typing pauses: "3/" followed at once by "3/2" never shows an error or rebuilds', async () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Field settings' }));
-    const rep = await screen.findByRole('textbox', { name: /Repeat interval/ });
-    type(rep, '3/');
-    expect(screen.queryByRole('alert')).toBeNull(); // not committed yet
-    type(rep, '3/2');
-    await settle();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(rep).toHaveValue('3/2');
-    expect(screen.getByText(/repeat/).closest('span')).toHaveTextContent('3/2');
-  });
-
-  it('Enter commits at once, and so does leaving the field', async () => {
-    render(<HarmonicFieldLabPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Field settings' }));
-    const rep = await screen.findByRole('textbox', { name: /Repeat interval/ });
-    type(rep, '3');
-    fireEvent.keyDown(rep, { key: 'Enter' });
-    expect(screen.getByText(/repeat/).closest('span')).toHaveTextContent('3/1');
-    type(rep, '4');
-    fireEvent.blur(rep);
-    expect(screen.getByText(/repeat/).closest('span')).toHaveTextContent('4/1');
-  });
-
-  it('a number typed digit by digit commits once: 16 never passes through 1', async () => {
-    render(<HarmonicFieldLabPage />);
+  it('commits typed starting harmonic once on blur, debounces repeat interval, and commits repeat at once on Enter or blur', async () => {
+    renderWorkspace();
     const spin = screen.getByRole('spinbutton', { name: 'Starting harmonic' });
     fireEvent.pointerDown(spin, { button: 0, clientX: 0 });
     fireEvent.pointerUp(spin, { button: 0, clientX: 0, ctrlKey: true });
@@ -813,6 +795,23 @@ describe('typing, storage and other windows', () => {
     fireEvent.blur(h);
     await settle();
     expect(ringCount()[1]).toBe(16);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Field settings' }));
+    const rep = await screen.findByRole('textbox', { name: /Repeat interval/ });
+    type(rep, '3/');
+    expect(screen.queryByRole('alert')).toBeNull(); // not committed yet
+    type(rep, '3/2');
+    await settle();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(rep).toHaveValue('3/2');
+    expect(screen.getByText(/repeat/).closest('span')).toHaveTextContent('3/2');
+
+    type(rep, '3');
+    fireEvent.keyDown(rep, { key: 'Enter' });
+    expect(screen.getByText(/repeat/).closest('span')).toHaveTextContent('3/1');
+    type(rep, '4');
+    fireEvent.blur(rep);
+    expect(screen.getByText(/repeat/).closest('span')).toHaveTextContent('4/1');
   });
 
   it('a tab restored with a broken repeat shows the message, keeps its stored selection, and gets it back when fixed', async () => {
@@ -827,7 +826,7 @@ describe('typing, storage and other windows', () => {
       KEY_TABS,
       JSON.stringify({ active: 0, list: [{ id: 't1', name: null, snap }] })
     );
-    render(<HarmonicFieldLabPage />);
+    renderWorkspace();
     expect(ringCount()).toEqual([0, 0]);
     expect(screen.getByRole('alert')).toHaveTextContent(/Repeat interval/);
     fireEvent.click(screen.getByRole('button', { name: 'Field settings' }));
@@ -838,8 +837,8 @@ describe('typing, storage and other windows', () => {
     ).toHaveLength(3);
   });
 
-  it('subsets saved in another window arrive through the storage event, so this window cannot wipe them', async () => {
-    render(<HarmonicFieldLabPage />);
+  it('subsets saved in another window arrive through storage event, and reports when a subset cannot be stored', async () => {
+    renderWorkspace();
     const here = makeTab('t1', presetGen());
     saveLibrary(
       migrateSubsets([
@@ -859,19 +858,18 @@ describe('typing, storage and other windows', () => {
       ['s1', 'From the other window'],
       ['s2', 'mine'],
     ]);
-  });
 
-  it('says so when a subset cannot be stored (storage full or blocked)', async () => {
-    render(<HarmonicFieldLabPage />);
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');
     });
-    await addSubsetNamed('x');
-    const list = screen.getByRole('list', { name: 'Saved subsets list' });
-    expect(within(list).getByRole('alert')).toHaveTextContent(/Not stored/);
-    // the subset itself is still there for this session
-    expect(within(list).getByRole('button', { name: /^x: 8 notes/ })).toBeInTheDocument();
-    vi.restoreAllMocks();
+    try {
+      await addSubsetNamed('x');
+      expect(within(list).getByRole('alert')).toHaveTextContent(/Not stored/);
+      // the subset itself is still there for this session
+      expect(within(list).getByRole('button', { name: /^x: 8 notes/ })).toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 
