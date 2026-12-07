@@ -1,9 +1,11 @@
-import { act, render, screen, userEvent, waitFor } from '@test-utils';
+import type { ReactNode } from 'react';
+import { act, render, renderHook, screen, userEvent, waitFor } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TransportBar } from './components/TransportBar';
 import { CompositionSettingsProvider } from './compositionSettings';
 import { acceptsDataBlocks, captureDataBlock, type PacketBlock } from './dataBlock';
 import { DeskProvider, useDesk } from './desk';
+import { loadDesk } from './deskStore';
 import { renderDesk, storedDesk } from './deskTestUtils';
 import { canRedo, canUndo, HISTORY_DEPTH, redo, resetHistory, undo } from './history';
 import { melodicize } from './melodicization';
@@ -269,5 +271,101 @@ describe('Undo and Redo buttons', () => {
     screen.getByRole('button', { name: 'seed' }).focus();
     await userEvent.keyboard('{Control>}z{/Control}');
     expect(screen.getByTestId('count').textContent).toBe('0');
+  });
+});
+
+describe('DeskProvider initialDataBlocks (in-memory seed)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetHistory();
+  });
+
+  it('starts loaded and writable synchronously on the first render without waitFor', () => {
+    const seed = noteDataBlock('seed-1', 'Seeded');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <DeskProvider initialDataBlocks={[seed]}>{children}</DeskProvider>
+    );
+    const { result } = renderHook(() => useDesk(), { wrapper });
+    expect(result.current.loading).toBe(false);
+    expect(result.current.locked).toBe(false);
+    expect(result.current.persistError).toBeNull();
+    expect(result.current.dataBlocks).toEqual([seed]);
+    expect(result.current.allDataBlocks).toEqual([seed]);
+
+    const emptyWrapper = ({ children }: { children: ReactNode }) => (
+      <DeskProvider initialDataBlocks={[]}>{children}</DeskProvider>
+    );
+    const empty = renderHook(() => useDesk(), { wrapper: emptyWrapper });
+    expect(empty.result.current.loading).toBe(false);
+    expect(empty.result.current.locked).toBe(false);
+    expect(empty.result.current.dataBlocks).toEqual([]);
+  });
+
+  it('supports add, edit, undo, redo, flushDesk, and replaceDesk in memory', async () => {
+    const seed = noteDataBlock('seed-1', 'Seeded');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <DeskProvider initialDataBlocks={[seed]}>{children}</DeskProvider>
+    );
+    const { result } = renderHook(() => useDesk(), { wrapper });
+
+    act(() => result.current.addDataBlock(noteDataBlock('added-1', 'Added')));
+    expect(result.current.dataBlocks.map((b) => b.id)).toEqual(['seed-1', 'added-1']);
+
+    act(() => result.current.renameDataBlock('seed-1', 'Renamed'));
+    expect(result.current.dataBlocks[0].name).toBe('Renamed');
+
+    act(() => undo());
+    expect(result.current.dataBlocks[0].name).toBe('Seeded');
+    expect(result.current.dataBlocks).toHaveLength(2);
+
+    act(() => redo());
+    expect(result.current.dataBlocks[0].name).toBe('Renamed');
+
+    await act(async () => {
+      expect(await result.current.flushDesk()).toBe(true);
+    });
+
+    const replacement = [noteDataBlock('replaced-1', 'Replaced')];
+    await act(async () => {
+      expect(await result.current.replaceDesk(replacement)).toEqual({ ok: true });
+    });
+    expect(result.current.dataBlocks).toEqual(replacement);
+
+    await act(async () => {
+      const reloaded = await result.current.replaceDesk(replacement, { reloading: true });
+      expect(reloaded).toEqual({ ok: true });
+    });
+    expect(result.current.dataBlocks).toEqual(replacement);
+    await act(async () => {
+      expect(await result.current.flushDesk()).toBe(false);
+    });
+    await act(async () => {
+      const restored = await result.current.replaceDesk(replacement, { restore: true });
+      expect(restored).toEqual({ ok: true });
+    });
+    await act(async () => {
+      expect(await result.current.flushDesk()).toBe(true);
+    });
+  });
+
+  it('does not write seeded or mutated blocks to IndexedDB', async () => {
+    const seed = noteDataBlock('seed-1', 'Seeded');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <DeskProvider initialDataBlocks={[seed]}>{children}</DeskProvider>
+    );
+    const { result, unmount } = renderHook(() => useDesk(), { wrapper });
+
+    act(() => result.current.addDataBlock(noteDataBlock('added-1', 'Added')));
+    act(() => result.current.renameDataBlock('seed-1', 'Renamed'));
+    const replacement = [noteDataBlock('replaced-1', 'Replaced')];
+    await act(async () => {
+      expect(await result.current.flushDesk()).toBe(true);
+      expect(await result.current.replaceDesk(replacement)).toEqual({ ok: true });
+    });
+    unmount();
+
+    expect((await loadDesk()).dataBlocks).toEqual([]);
+    const fresh = await renderDesk();
+    expect(fresh.result.current.dataBlocks).toEqual([]);
   });
 });

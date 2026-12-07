@@ -219,19 +219,35 @@ function deskStep(before: StoredDataBlock[], after: StoredDataBlock[]): HistoryC
   };
 }
 
-export function DeskProvider({ children }: { children: ReactNode }) {
+export interface DeskProviderProps {
+  children: ReactNode;
+  /** Optional synchronous in-memory seed (non-storage UI tests): starts loaded & writable immediately, skipping IndexedDB I/O. */
+  initialDataBlocks?: readonly StoredDataBlock[];
+}
+
+export function DeskProvider({ children, initialDataBlocks }: DeskProviderProps) {
+  // Capture the initial mode once on mount so the provider stays either IndexedDB-backed or
+  // purely in-memory for its lifetime.
+  const [initialSeed] = useState<StoredDataBlock[] | null>(() =>
+    initialDataBlocks !== undefined ? [...initialDataBlocks] : null
+  );
+  const inMemory = initialSeed !== null;
+  const [initialStored] = useState<Map<string, unknown>>(() =>
+    initialSeed ? new Map(initialSeed.map((dataBlock) => [dataBlock.id, dataBlock])) : new Map()
+  );
   // The store is the single source of truth for the list and status. Every change writes it
   // synchronously (the setters below), and this provider's own state and `useDesk()` derive from it,
   // so no reader, effect or guard can see two different lists in one commit.
-  const [store] = useState(() =>
-    createStore<DeskSnapshot>({
-      dataBlocks: [],
-      allDataBlocks: [],
-      loading: true,
+  const [store] = useState(() => {
+    const initialList = initialSeed ?? [];
+    return createStore<DeskSnapshot>({
+      dataBlocks: initialList.filter(isPacketBlock),
+      allDataBlocks: initialList,
+      loading: !inMemory,
       locked: false,
       persistError: null,
-    })
-  );
+    });
+  });
   const snapshot = useStore(store);
   const { allDataBlocks, dataBlocks, persistError, locked } = snapshot;
   const loaded = !snapshot.loading;
@@ -268,13 +284,13 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   );
   // Undo and redo are workbench-wide (history.ts); the desk only records through it. The refs let
   // several changes in one event see each other.
-  const dataBlocksRef = useRef<StoredDataBlock[]>([]);
-  const loadedRef = useRef(false);
+  const dataBlocksRef = useRef<StoredDataBlock[]>(initialSeed ?? []);
+  const loadedRef = useRef(inMemory);
   // False when the stored desk could not be read: it is left alone, nothing is ever written over it.
-  const writableRef = useRef(false);
+  const writableRef = useRef(inMemory);
   // The data-blocks as last written (by reference), and the list that was current then.
-  const storedRef = useRef<Map<string, unknown>>(new Map());
-  const settledRef = useRef<StoredDataBlock[] | null>(null);
+  const storedRef = useRef<Map<string, unknown>>(initialStored);
+  const settledRef = useRef<StoredDataBlock[] | null>(initialSeed);
   // The store's rev as this tab last read or wrote it; a write is refused if another tab moved it.
   const revRef = useRef(0);
   const timerRef = useRef<number | undefined>(undefined);
@@ -282,6 +298,9 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   const gestureRef = useRef(false);
 
   useEffect(() => {
+    if (inMemory) {
+      return;
+    }
     let cancelled = false;
     void loadDesk().then((result) => {
       if (cancelled) {
@@ -304,7 +323,7 @@ export function DeskProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [publish]);
+  }, [inMemory, publish]);
 
   /** Queues a write of the latest desk. Serialised with every other desk read and write. */
   const flushNow = useCallback((): Promise<boolean> => {
@@ -312,6 +331,14 @@ export function DeskProvider({ children }: { children: ReactNode }) {
     timerRef.current = undefined;
     if (!loadedRef.current || !writableRef.current) {
       return Promise.resolve(false);
+    }
+    if (inMemory) {
+      const target = dataBlocksRef.current;
+      if (target !== settledRef.current) {
+        storedRef.current = new Map(target.map((dataBlock) => [dataBlock.id, dataBlock]));
+        settledRef.current = target;
+      }
+      return Promise.resolve(true);
     }
     return enqueueDeskTask(async () => {
       const target = dataBlocksRef.current;
@@ -336,12 +363,12 @@ export function DeskProvider({ children }: { children: ReactNode }) {
         return false;
       }
     });
-  }, [setPersistError]);
+  }, [inMemory, setPersistError]);
 
   // Any change after load is written, lightly debounced. The first effect run after load finds the
   // list already settled, so loading never writes.
   useEffect(() => {
-    if (!loaded || allDataBlocks === settledRef.current) {
+    if (inMemory || !loaded || allDataBlocks === settledRef.current) {
       return;
     }
     window.clearTimeout(timerRef.current);
@@ -349,17 +376,20 @@ export function DeskProvider({ children }: { children: ReactNode }) {
       () => void flushNow(),
       gestureRef.current ? DESK_GESTURE_WRITE_DEBOUNCE_MS : DESK_WRITE_DEBOUNCE_MS
     );
-  }, [loaded, allDataBlocks, flushNow]);
+  }, [inMemory, loaded, allDataBlocks, flushNow]);
 
   // Leaving (unmount or closing the page) writes what is pending.
   useEffect(() => {
+    if (inMemory) {
+      return;
+    }
     const onHide = () => void flushNow();
     window.addEventListener('pagehide', onHide);
     return () => {
       window.removeEventListener('pagehide', onHide);
       void flushNow();
     };
-  }, [flushNow]);
+  }, [inMemory, flushNow]);
 
   // Undo and redo hand a step's side back here.
   useEffect(
@@ -660,22 +690,7 @@ export function DeskProvider({ children }: { children: ReactNode }) {
           error: 'The saved desk could not be read, so it cannot be replaced.',
         });
       }
-      return enqueueDeskTask(async () => {
-        try {
-          revRef.current = await writeDeskNow({
-            dataBlocks: next,
-            stored: storedRef.current,
-            expectedRev: revRef.current,
-          });
-        } catch (error) {
-          if (options.restore) {
-            // Storage still holds the project's desk; the desk on screen writes over it on the next
-            // change (the rev is current), so it must be writable again and unsettled.
-            writableRef.current = true;
-            settledRef.current = null;
-          }
-          return { ok: false as const, error: describeStorageError(error) };
-        }
+      const applyReplacement = () => {
         storedRef.current = new Map(next.map((dataBlock) => [dataBlock.id, dataBlock]));
         settledRef.current = next;
         if (options.reloading) {
@@ -693,9 +708,30 @@ export function DeskProvider({ children }: { children: ReactNode }) {
         }
         setPersistError(null);
         return { ok: true as const };
+      };
+      if (inMemory) {
+        return Promise.resolve(applyReplacement());
+      }
+      return enqueueDeskTask(async () => {
+        try {
+          revRef.current = await writeDeskNow({
+            dataBlocks: next,
+            stored: storedRef.current,
+            expectedRev: revRef.current,
+          });
+        } catch (error) {
+          if (options.restore) {
+            // Storage still holds the project's desk; the desk on screen writes over it on the next
+            // change (the rev is current), so it must be writable again and unsettled.
+            writableRef.current = true;
+            settledRef.current = null;
+          }
+          return { ok: false as const, error: describeStorageError(error) };
+        }
+        return applyReplacement();
       });
     },
-    [setDataBlocks, setPersistError]
+    [inMemory, setDataBlocks, setPersistError]
   );
   const endEditSession = useCallback(
     (dataBlockId: string) => endDataBlockEditSession(dataBlockId),
