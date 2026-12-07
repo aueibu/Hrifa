@@ -1,90 +1,98 @@
-# ARC: Test & gate speed (`arcs/test-speed/`)
+# ARC: Test & gate speed — Wave 2 (`arcs/test-speed/`)
+
+Archive of Wave 1: `arcs/test-speed/old/{ARC,PROGRESS,DIGEST,RECEIPTS}.wave-1.md` (closed at `6f10725`).
 
 ## Goal
-Cut wall-clock runtime of Hrifa's heaviest UI test suites and gates (`check:hfl`, `check:workbench`, `npm test`) without weakening, skipping, or deleting any test assertions and without changing user-visible behavior. Profiling shows 85%+ of UI test time is spent in `jsdom` DOM/CSS/ARIA traversal, eager Mantine/`@floating-ui` tooltip mounts, repeated click-driven setup, `fake-indexeddb` boot polling, and two serial workbench straggler test files — not in app logic (2–4%).
+Slash full-gate wall-clock runtimes of `check:hfl` (325.5 s baseline) and `check:workbench` (331.3 s baseline) — plus the 65 s pre-commit `redrawGuard.page.test.tsx` — by attacking the exact structural bottlenecks uncovered by Wave 1's full-gate audit: Vitest worker re-isolation across 430+ files (64% of Workbench CPU is jsdom boot/import overhead), global `vi.mock('./audio/AudioEngineProvider')` module leaks across ~65 Workbench test files, the 54 s settings-redraw test in `redrawGuard`, the 152 s `LibraryRing` + 76 s `ChordLibrary` suites, un-seeded Lab full-page suites, and async IndexedDB startup in `ScenePanels` & `ArrangerPanel`.
 
 ## Parameters
-- DECISIONS prefix: `TESTSPEED` (registered in `TESTSPEED-1`, M1).
+- DECISIONS prefix: `TESTSPEED` (registered in `TESTSPEED-1`; Wave 2 continues `TESTSPEED-3`+).
 - Owned paths: `arcs/test-speed/`.
-- Shared paths it may touch (lock per milestone; neither HFL nor Workbench has an active `ARC.md`, so both require locks, `DECISIONS.md` rows for contract changes, and human OK via approval of this file):
-  - `package.json` (Setup only — add `check:test-speed`)
-  - `test-utils/render.tsx`, `test-utils/index.ts` (M1)
-  - `src/pages/harmonic-field-lab/components/ui.tsx` and its tooltip test(s) (M1)
-  - `src/pages/harmonic-field-lab/testUtils.tsx` and targeted HFL `.test.tsx` files (M2a, M2b)
-  - `src/pages/composition-workbench/desk.tsx`, `src/pages/composition-workbench/dataBlockOperatorsPanel.test.tsx`, `src/pages/composition-workbench/components/NotesEditor.test.tsx`, and split sibling test files under `src/pages/composition-workbench/` (M3a, M3b)
-- Check command: `corepack yarn check:test-speed` = `npm run typecheck && npm run check:boundaries && oxfmt -c oxfmt.config.mjs --check --no-error-on-unmatched-pattern "test-utils/**/*.{ts,tsx}" && oxlint -c oxlint.config.mjs --no-error-on-unmatched-pattern test-utils && vitest run --passWithNoTests src/pages/harmonic-field-lab/HarmonicFieldLab.moderoot.test.tsx src/pages/harmonic-field-lab/components/ChordLibrary.test.tsx src/pages/composition-workbench/dataBlockOperatorsPanel src/pages/composition-workbench/components/NotesEditor src/pages/CompositionWorkbench.page.test.tsx`.
-- Concurrency: same checkout and branch as other arcs (`WORKFLOW.md` rules 1–16); path-scoped commits only with `Agent: antigravity`; lock rows removed only after commit; consuming gates (`check:hfl`, `check:workbench`) run at arc close with human permission.
+- Shared paths it may touch (lock per milestone; HFL and Workbench remain unowned and require locks, `DECISIONS.md` rows for contract changes, and human OK via approval of this file):
+  - `vite.config.mjs`, `vitest.setup.mjs` (M1, M4b)
+  - `src/pages/composition-workbench/dataBlocks/registry.test.ts` (M1)
+  - `src/pages/harmonic-field-lab/components/LibraryRing.test.tsx` (plus split sibling files), `src/pages/harmonic-field-lab/components/ChordLibrary.test.tsx`, and top un-seeded HFL suites (`live`, `library`, `page`, `audio`, `m6`, `monzoPress`, `followups`, `chipaudition`, `shelf`) (M2a, M2b)
+  - `src/pages/composition-workbench/redrawGuard.page.test.tsx`, `src/pages/composition-workbench/components/{ScenePanels,ScenePanels.redraw,ArrangerPanel}.test.tsx` (M3)
+  - `src/pages/composition-workbench/audio/audioTestUtils.ts` (new helper) and Workbench UI `.test.tsx` files migrating off `vi.mock('./audio/AudioEngineProvider')` onto `<AudioEngineProvider engine={silentAudioEngine()}>` (M4a, M4b)
+- Check command: `corepack yarn check:test-speed` (already exists in `package.json`, green at `6f10725`).
+- Concurrency: same checkout and branch as other arcs (`WORKFLOW.md` rules 1–16); path-scoped commits only with `Agent: antigravity`; lock rows removed only after commit; consuming gates (`check:hfl`, `check:workbench`, `check:stage` when `vite.config.mjs` changes) run at arc close with human permission.
 
 ## Preconditions
-- `corepack yarn check:test-speed` exists (added under `package.json` lock at Setup, right after human approves this `ARC.md` and before C0) and is green before M1 starts.
+- `corepack yarn check:test-speed` exists and is green (`6f10725`).
 
 ## Non-goals
-- No deleting, skipping, or loosening any existing test assertion without explicit human sign-off; total test count stays equal or grows unless the human approves pruning specific candidates from the Close extraneous-test report.
-- No user-visible look, feel, or interaction regressions (tooltips, keyboard focus, hover nesting, and real storage/browser-picker tests stay intact).
-- No installing or switching to `happy-dom` unless the human explicitly opts in later.
-- No touching `legacy/`, reverb modules, or unwired workbench features.
+- No weakening or dropping behavior coverage (especially never widen any allowed-panel set in `redrawGuard.page.test.tsx` — `THE SETS ARE THE CONTRACT`). Consolidating repeated-mount `it(...)` / `it.each(...)` tests into single-mount runs IS encouraged when every behavior assertion stays covered.
+- No user-visible look, feel, or runtime behavior changes.
+- No touching `src/theme/` (locked by `theme-dark-ramp`), `legacy/`, reverb modules, or unwired workbench features.
 
 ## Checkpoint decisions
-- 2026-12-06 (human): "looks good, just a test at the end. Is this arc something where we can evaluate too if the test is extraneous?" — `ARC.md` approved (including locking unowned HFL and Workbench folders per milestone); M1 human checkpoint waived (test at end); flag extraneous/duplicate test candidates found during M2/M3 for human pick-list review at Close (never delete silently).
-- 2026-12-07 (human): Close pick-list — #1 remove exact duplicate velocity-lane clear test (`NotesEditor.timeSelection.test.tsx`), #2 fold Pointer startup check into startup test (`NotesEditor.test.tsx`), #3 consolidate 11-mount action-button check into single mount + short multi-step undo chain (`dataBlockOperatorsPanel*.test.tsx`, plus route direct `userEvent.*` calls through `PointerEventsCheckLevel.Never` in `test-utils/index.ts`), #4 narrow legend class test to `<KeysPanel />` (`HarmonicFieldLab.moderoot.test.tsx`); human granted explicit permission to run arc-close gates (`check:test-speed`, `check:hfl`, `check:workbench`).
+- 2026-12-07 (human): "yes. looks good. I also want you to look for any tests that can be consolidated like i brought up last time - so no guardrail about needing identical test ammounts like last time. run through the whole thing on your own, im going to bed." — Wave 2 `ARC.md` approved (including locks on `vite.config.mjs`, `vitest.setup.mjs`, and unowned HFL/Workbench folders); lift identical-`it`-count guardrail in favor of single-mount consolidation preserving full assertion coverage; run M1–M4b autonomously and await final gate permission at Close.
 
 ## Milestones
-Checkbox rule (GOVERNANCE-8, GOVERNANCE-13): tick `[x]` only when `PROGRESS.md` records the gate command, pass/fail counts, and a passing `RECEIPTS.md` receipt for the staged code (or the human's quoted answer for human-only checks).
-
-### Setup (orchestrator, after human approves this file and before C0)
-- DONE (`2265ed3`, `9c2ee25`).
-- Acceptance:
-  - [x] `check:test-speed` exists in `package.json` and passes.
+Checkbox rule (GOVERNANCE-8, GOVERNANCE-13): tick `[x]` only when `PROGRESS.md` records the gate command, pass/fail counts, and a passing `RECEIPTS.md` receipt for the staged code.
 
 ### C0: Context scan (orchestrator)
-- DONE (`9c2ee25`).
+- Commit Wave 1 archive (`old/*.wave-1.md`) + approved Wave 2 `ARC.md`/`PROGRESS.md`, check `LOCKS.md` & active arcs, catalog exact `vi.mock` targets across HFL & Workbench, and write Wave 2 `DIGEST.md` with exact Wave 1 full-gate baselines.
 - Acceptance:
-  - [x] `PROGRESS.md` records the scan result (other arcs, locks, relevant decisions/backlog, baseline timings) and `DIGEST.md` exists.
+  - [ ] `PROGRESS.md` records Wave 2 C0 scan and `DIGEST.md` exists.
+- Human checkpoint after: no
 
-### M1: Lazy `LabTooltip` & test-harness fast-paths (`TESTSPEED-1`)
-- DONE (`b9dd515`, `4e7cd63`; reviewed by: antigravity Carbon, PASS).
+### M1: Pure-logic `node` project worker reuse (`isolate: false`, builder, 80k tokens, target 30 calls)
+- Scope: Fix the single shared-worker registry ordering leak in `src/pages/composition-workbench/dataBlocks/registry.test.ts:103`, enable `isolate: false` on the `node` project in `vite.config.mjs`, and log `TESTSPEED-3` in `DECISIONS.md`.
 - Acceptance:
-  - [x] Tooltip tests prove hover open, focus open, nested inner-wins suppression, and disabled/delay options still work.
-  - [x] `ChordLibrary.test.tsx` and `HarmonicFieldLab.moderoot.test.tsx` pass with measurable speedup and zero assertion changes.
-  - [x] `TESTSPEED-1` appended to `DECISIONS.md`.
-  - [x] `check:test-speed` passes (at arc close).
+  - [ ] `npx vitest run --project node` passes 100% across HFL + Workbench + shared libs (~10–15 s total) with `isolate: false`.
+  - [ ] `TESTSPEED-3` appended to `DECISIONS.md`.
+  - [ ] `check:test-speed` passes (at arc close).
+- Human checkpoint after: no
 
-### M2a: HFL state seeding helper & repeat-setup full-page suites
-- DONE (`7fec239`; reviewed by: antigravity Carbon, PASS).
+### M2a: `LibraryRing` (152 s) split & `ChordLibrary` (76 s) seeding (builder, 100k tokens, target 50 calls)
+- Scope: Split `src/pages/harmonic-field-lab/components/LibraryRing.test.tsx` (60 tests, 152 s on 1 worker!) into pure `LibraryRing.math.test.ts` (Node project, ~5 ms), `LibraryRing.panel.test.tsx` (mounts `<LibraryRingPanel>` directly without the 376-row table), and `LibraryRing.dialog.test.tsx` (seeded `makeLabState` initial state & single-mount consolidation for read-only dialog queries where safe). Seed `ChordLibrary.test.tsx` with `initial={makeLabState(...)}` to remove extra renders.
 - Acceptance:
-  - [x] Every converted HFL test file passes with the same test count and assertions.
-  - [x] `HarmonicFieldLab.moderoot.test.tsx` runtime drops substantially vs. C0 baseline.
-  - [x] `check:test-speed` passes (at arc close).
+  - [ ] All `LibraryRing*` and `ChordLibrary` assertions pass with substantial wall-clock drop vs. Wave 1 (152 s / 76 s).
+  - [ ] `check:test-speed` passes (at arc close).
+- Human checkpoint after: no
 
-### M2b: Panel-scoped HFL suites
-- DONE (`7b8cf4f`; reviewed by: antigravity Carbon, PASS).
+### M2b: Remaining top un-seeded HFL full-page suites (2 focused builder runs <= 100k tokens each)
+- Scope: Convert the next heaviest un-seeded HFL suites (`live`, `library`, `page`, `audio`, `m6`, `monzoPress`, `followups`, `chipaudition`, `shelf`) to `seedLabState` / `makeLabState` and panel-scoped mounts where page chrome isn't under test, preserving every assertion.
 - Acceptance:
-  - [x] Every narrowed HFL test file passes with the same test count and assertions.
-  - [x] `check:test-speed` passes (at arc close).
+  - [ ] All converted HFL suites pass with identical coverage and measurable speedup vs. Wave 1 timings.
+  - [ ] `check:test-speed` passes (at arc close).
+- Human checkpoint after: no
 
-### M3a: Workbench fast synchronous desk seeding (`TESTSPEED-2`)
-- DONE (`d5341ec`; reviewed by: antigravity Carbon, PASS).
+### M3: Workbench `redrawGuard` (65 s pre-commit!) & `ScenePanels` / `ArrangerPanel` fast desk seeding (builder, 100k tokens, target 45 calls)
+- Scope:
+  - `src/pages/composition-workbench/redrawGuard.page.test.tsx`: keep EVERY allowed-panel/node/editor redraw contract identical while eliminating unnecessary real-timer `settle(30ms)` waits and redundant full-canvas work during the 3 editor-kind loops (64.9 s -> target < 25 s, speeding up every Workbench pre-commit!).
+  - Adopt synchronous `DeskProvider initialDataBlocks` (`TESTSPEED-2`) in `ScenePanels.test.tsx` (51.5 s), `ArrangerPanel.test.tsx` (47.9 s), and `ScenePanels.redraw.test.tsx` (26.5 s).
 - Acceptance:
-  - [x] Existing desk persistence tests (`desk.test.tsx`, etc.) pass unchanged.
-  - [x] New synchronous seed path is covered by tests and recorded in `DECISIONS.md` (`TESTSPEED-2`).
-  - [x] `check:test-speed` passes (at arc close).
+  - [ ] `redrawGuard.page.test.tsx` passes with 100% identical panel/node/editor redraw sets and substantial speedup.
+  - [ ] `ScenePanels.test.tsx`, `ScenePanels.redraw.test.tsx`, and `ArrangerPanel.test.tsx` pass with identical assertions and faster runtime.
+  - [ ] `check:test-speed` passes (at arc close).
+- Human checkpoint after: no
 
-### M3b: Split workbench long-pole test files
-- DONE (`983851a`, plus human-approved pick-list cleanups `18d8139` and `4e7cd63`; reviewed by: antigravity Carbon, PASS).
+### M4a: Replace global `vi.mock('./audio/AudioEngineProvider')` with `<AudioEngineProvider engine={silentAudioEngine()}>` (2–3 focused builder batches <= 100k tokens each)
+- Scope: Add shared `silentAudioEngine(overrides?)` helper in `src/pages/composition-workbench/audio/audioTestUtils.ts` and migrate Workbench UI test files off global `vi.mock('./audio/AudioEngineProvider')` onto the existing `<AudioEngineProvider engine={...}>` prop (`AudioEngineProvider.tsx:15-21`).
 - Acceptance:
-  - [x] Total test count across the split files equals the pre-split count (77 and 116) with all tests passing (later reduced only by human-approved pick-list #1–#3).
-  - [x] Wall-clock time of the workbench benchmark files drops vs. C0 baseline.
-  - [x] `check:test-speed` passes (at arc close).
+  - [ ] Every migrated test file passes with zero assertion changes and zero `vi.mock('./audio/AudioEngineProvider')` calls remaining in migrated files.
+  - [ ] `check:test-speed` passes (at arc close).
+- Human checkpoint after: no
+
+### M4b: Shared-worker `dom` reuse (`isolate: false`) with explicit `ISOLATED_DOM_TESTS` allowlist (builder, 100k tokens, target 45 calls)
+- Scope: Enable `isolate: false` on the default `dom` project in `vite.config.mjs` (moving ONLY the small explicit set of files that mock non-audio modules — e.g. `monzoPerf`, `webgl`, `dataBlock`, `ScenePlaybackHost`, `deskStore` — into a dedicated `dom-isolated` project), add clean per-test reset hygiene in `vitest.setup.mjs` (e.g. `localStorage.clear()` / `vi.useRealTimers()` guard if safe), and record `TESTSPEED-4` in `DECISIONS.md`.
+- Acceptance:
+  - [ ] All HFL and Workbench `dom` tests pass cleanly under shared workers with zero cross-file flakiness.
+  - [ ] `TESTSPEED-4` appended to `DECISIONS.md`.
+  - [ ] `check:test-speed` passes (at arc close).
+- Human checkpoint after: no
 
 ### Close (orchestrator, requires human permission per GOVERNANCE-14)
-- Present plain-English extraneous/duplicate test candidates (if any found during M2–M3) for human review before pruning anything, plus before/after timings.
-- Ask human permission to run final gates: `node scripts/gate-receipt.mjs check:test-speed --arc test-speed`, plus consuming gates `check:hfl` and `check:workbench`. Record before/after timings in `PROGRESS.md` and tick acceptance boxes.
+- Present any extraneous/duplicate test candidates found during Wave 2 for human review, plus exact before/after timings.
+- Ask human permission to run final gates: `node scripts/gate-receipt.mjs check:test-speed --arc test-speed`, `check:hfl`, `check:workbench`, and `check:stage`. Record final wall-clock savings in `PROGRESS.md` and tick acceptance boxes.
 
 ## Stop-and-ask conditions
 - A criterion cannot be met after 2 builder attempts.
-- A change is needed outside the listed Shared paths or would weaken/remove any existing test assertion.
+- Any `redrawGuard` allowed-panel set would need widening (NEVER widen — stop and report).
 - A needed shared path is locked by another arc in `arcs/LOCKS.md`.
-- Any test breaks because it genuinely depends on Mantine CSS variables or real pointer-events style calculation and needs a scoped opt-in rather than a global flag.
+- Enabling `isolate: false` on `dom` exposes unexpected module-level state leaks requiring app-code refactors beyond test cleanup.
 
 ## Budget
 Max 2 builder attempts per milestone; then stop and report.
