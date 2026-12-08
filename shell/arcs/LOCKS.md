@@ -18,4 +18,3 @@ Adding or removing your own row needs no lock on this file; any session may `git
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
 | src/theme/ | theme-dark-ramp | 2026-12-06 | Update dark neutral ramp for AAA muted text contrast on --panel |
-| package.json | workflow-v2 | 2026-12-08 | Add check:workflow-v2 script for new arc setup |
