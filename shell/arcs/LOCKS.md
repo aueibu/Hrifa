@@ -14,10 +14,5 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
 | src/theme/ | theme-dark-ramp | 2026-12-06 | Update dark neutral ramp for AAA muted text contrast on --panel |
-| ../AGENTS.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
-| ../CLAUDE.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
-| CLAUDE.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
-| WORKFLOW.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
-| ARC.template.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
-| PROGRESS.template.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
-| .claude/agents/builder.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
+| .claude/agents/scout.md | workflow-v2 | 2026-12-08 | Upgrade scout into read-isolated Retriever (M4) |
+| WORKFLOW.md | workflow-v2 | 2026-12-08 | Add orchestrator read-isolation rule for scout (M4) |
