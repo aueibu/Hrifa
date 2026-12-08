@@ -2,7 +2,7 @@
 
 ## Status
 - Arc: workflow-v2 (`arcs/workflow-v2`)
-- Current milestone: M3
+- Current milestone: M4
 - State: building
 
 ## C0 Scan (2026-12-08)
@@ -16,14 +16,16 @@
 | Setup | Done (`a3800da`) | pre-commit ok | Approved `ARC.md`, added `check:workflow-v2`, released `package.json` lock |
 | C0 | Done | n/a | Context scan recorded above |
 | M1 | Done (`2354ab8`) | `arcCli.test.ts` 17/17; `tsc`/`oxfmt`/`oxlint` 0 | Built `scripts/arc.mjs`; reviewed by: antigravity (Carbon) PASS |
-| M2 | Done (committing) | `arcCli.test.ts` 19/19 (unsandboxed hook + `MERGE_HEAD`); `oxfmt`/`oxlint` 0 | Wired `check-caps --check-staged` into `.githooks/pre-commit` + `WORKFLOWV2-1`; reviewed by: antigravity (Carbon) PASS |
+| M2 | Done (`e478483`) | `arcCli.test.ts` 19/19 (unsandboxed hook + `MERGE_HEAD`); `oxfmt`/`oxlint` 0 | Wired `check-caps --check-staged` into `.githooks/pre-commit` + `WORKFLOWV2-1`; reviewed by: antigravity (Carbon) PASS |
+| M3 | Done (committing) | `arc.mjs status` + rule audit ok | Slimmed 8 workflow docs (-36.6% core bytes); reviewed by: antigravity (Carbon) PASS; human approved 2026-12-08 |
 
 ## Shared touches (locks taken)
-- `package.json`: taken 2026-12-08, released 2026-12-08 (`a3800da`, added `check:workflow-v2`).
-- `../.githooks/pre-commit`: taken 2026-12-08, auto-releasing on M2 commit (`WORKFLOWV2-1`).
+- `package.json`: taken 2026-12-08, released 2026-12-08 (`a3800da`).
+- `../.githooks/pre-commit`: taken 2026-12-08, auto-released 2026-12-08 (`e478483`, `WORKFLOWV2-1`).
+- M3 docs (7 paths): taken 2026-12-08, auto-releasing on M3 commit.
 
 ## Open questions for human
 - None.
 
 ## Next action
-Commit M2, then lock workflow docs and run M3 (full prose cleanup + rule-by-rule audit), pausing at the M3 human checkpoint.
+Commit M3, lock `.claude/agents/scout.md` and `WORKFLOW.md`, run M4 builder + Carbon review, then ask human permission for end-of-arc `check:workflow-v2` gate.

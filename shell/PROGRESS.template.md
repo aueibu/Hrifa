@@ -1,6 +1,6 @@
 # PROGRESS
 
-Copy to `arcs/<name>/PROGRESS.md` (`<name>` = workstream folder; archive any previous arc there as `PROGRESS.<topic>.md` first). Orchestrator updates after every milestone step. After a compaction, resume from here, not from memory.
+Copy to `arcs/<name>/PROGRESS.md` (archive any prior arc via `node scripts/arc.mjs archive <arc> <topic>` first). Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next action`, `WORKFLOWV2-1`). Resume via `node scripts/arc.mjs status <arc>`.
 
 ## Status
 - Arc: <name> (`arcs/<name>`)
@@ -12,10 +12,10 @@ Copy to `arcs/<name>/PROGRESS.md` (`<name>` = workstream folder; archive any pre
 | --------- | ------ | ----------- | ---------------------- |
 
 ## Shared touches (locks taken)
-<One line per shared path edited: path, date taken, date released, and the `DECISIONS.md` id if one was logged. Written by the orchestrator, not the builder (nothing in ARC.md or PROGRESS.md is written by builders, reviewers or scouts). A lock still held is also a row in `arcs/LOCKS.md`; a row is released only after the path is committed. Add the commit hash.>
+<One line per shared path edited: path, taken, released, `DECISIONS.md` id, commit hash. Managed by orchestrator (`node scripts/arc.mjs lock|commit`).>
 
 ## Open questions for human
 -
 
 ## Next action
-<One sentence: exactly what to do next.>
+<One sentence: exact next step (overwrite in place; never stack sections).>

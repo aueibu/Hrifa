@@ -1,21 +1,23 @@
 # LOCKS
 
-Shared paths currently being edited by an active arc. An arc never edits another arc's owned paths; for a shared path it takes a row here first. The orchestrator writes the rows, not the builder (builders never take locks: if the arc does not already hold a lock its milestone needs, the builder stops and reports).
+Active shared-path locks across concurrent arcs (same checkout and branch). Orchestrators manage rows via `node scripts/arc.mjs lock <arc> <path> --reason "..."` and `unlock` / `commit` (auto-releases clean locks after commit exit 0). Builders never take or release locks: if a needed lock is missing or held by another arc, stop and report.
 
-Standing shared paths (always need a lock): `package.json`, `yarn.lock`, `vite.config.mjs`, `src/Router.tsx`, `src/data/applets.ts`, the `src/pages/<Name>.page.tsx` entry files, `src/theme/`, `src/components/` (shared components), the `oxfmt`/`oxlint` configs, `.claude/agents/`, the `CLAUDE.md` files, `shell/WORKFLOW.md`. Also arc-specific shared paths (PianoRoll, desk, settings, ...). The shared coordination docs (`DECISIONS.md`, `BACKLOG.md`, and this file) need no lock for adding or removing your own rows or items. All arcs share one checkout and branch, so a row here is visible to every session immediately.
+Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.mjs`, `src/Router.tsx`, `src/data/applets.ts`, `src/pages/<Name>.page.tsx`, `src/theme/`, `src/components/`, `scripts/check-boundaries.mjs`, `oxfmt`/`oxlint` configs, `.claude/agents/`, `CLAUDE.md` files, `shell/WORKFLOW.md`, and unowned page folders (`DECISIONS.md` row + human OK). Coordination docs (`DECISIONS.md`, `BACKLOG.md`, `LOCKS.md`) need no lock for own rows.
 
 ## Protocol
-1. Before editing a shared path, add a row: path, arc, since (date), reason. Then re-read this file: if another arc wrote a row for the same path, the earlier row wins, or the human decides. A page folder with no active arc is a shared path too (lock, `DECISIONS.md` row, human OK).
-2. If the path is already locked by another arc, wait or ask the human. Do not edit it.
-3. Remove your row only AFTER the path has been committed (the orchestrator commits at the end of the milestone with a path-scoped `git add` and `git commit -- <paths>`, never a bare `git commit`; on an `index.lock` error retry and never delete the lock; then removes the row, still in the same milestone). Never release a lock on uncommitted work.
-4. A stale row (its arc is finished or abandoned) is removed only by the human, or by the orchestrator of the arc that needs the path after the human OKs it.
-
-Adding or removing your own row needs no lock on this file; any session may `git add` it, and another session's rows riding along in someone's commit is accepted. Row format: one table row per locked path, under the `Active locks` table header: `| path | arc (workstream folder) | since (YYYY-MM-DD) | reason |`. Example:
-
-`| src/theme/ | tunings | 2026-11-20 | add a tuning-mark color role |`
+1. Lock before editing (`node scripts/arc.mjs lock <arc> <path> --reason "..."`); on duplicate, earlier row wins or human decides.
+2. Never edit a path locked by another arc; wait or ask the human.
+3. Release only AFTER committing (`node scripts/arc.mjs commit <arc> -m "..." --agent <tool>` auto-releases clean locks; `unlock` refuses dirty paths).
+4. Stale locks from finished/abandoned arcs are cleared only by the human or with human OK.
 
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
 | src/theme/ | theme-dark-ramp | 2026-12-06 | Update dark neutral ramp for AAA muted text contrast on --panel |
-| ../.githooks/pre-commit | workflow-v2 | 2026-12-08 | Wire check-caps --check-staged into pre-commit hook (M2) |
+| ../AGENTS.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
+| ../CLAUDE.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
+| CLAUDE.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
+| WORKFLOW.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
+| ARC.template.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
+| PROGRESS.template.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |
+| .claude/agents/builder.md | workflow-v2 | 2026-12-08 | Full workflow prose cleanup and arc.mjs adoption (M3) |

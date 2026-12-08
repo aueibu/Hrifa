@@ -63,6 +63,7 @@ Make Hrifa's multi-arc workflow faster, leaner on tokens, and mechanically enfor
   - [ ] Every active `GOVERNANCE-*` and `FOUNDATION-*` rule and ID preserved (verified by rule-by-rule audit in review; zero lost constraints)
   - [ ] Measurable reduction in always-loaded workflow prose (target ≥ 35% fewer bytes across `WORKFLOW.md` + `shell/CLAUDE.md` + `builder.md`)
 - Human checkpoint after: yes  <!-- human reviews slimmed rules before locking in -->
+- Checkpoint decisions: Human approved slimmed workflow docs on 2026-12-08 ("looks god ,proceed").
 
 ### M4: Upgrade `scout` into read-isolated Retriever + final arc gate
 - Scope: `.claude/agents/scout.md`, `WORKFLOW.md`, `DECISIONS.md` (`WORKFLOWV2-2`).

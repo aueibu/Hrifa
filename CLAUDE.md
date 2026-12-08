@@ -22,14 +22,14 @@ set, per-scheme marks and tints) documented in `shell/src/theme/THEMING.md`.
 Read that before touching colors, and use its roles (`--panel`, `--text-muted`,
 `--mark-<hue>`) instead of palette shades or hex values.
 
-Work in `shell/` is organized as several concurrent arcs. Before starting, read:
+Work in `shell/` runs as concurrent arcs managed via `node scripts/arc.mjs` (`WORKFLOWV2-1`). Before starting, read:
 
-1. `shell/CLAUDE.md`: file map, checks, environment notes
-2. `shell/WORKFLOW.md`: arc, lock, commit and budget rules (the orchestrator only; builders, reviewers and scouts skip it)
-3. `shell/ARCHITECTURE.md`: the shared map
-4. `shell/DECISIONS.md`: cross-project decisions (about 270 KB: grep it by id, e.g. `grep -n "^| W-122 " shell/DECISIONS.md`, never read it whole)
-5. `shell/UI-RULES.md`: standing UI rules
-6. `shell/arcs/`: one folder per arc (`LOCKS.md` says who owns what right now)
+1. `shell/CLAUDE.md` — file map, checks, environment notes
+2. `shell/WORKFLOW.md` — orchestrator arc, lock, commit, and budget rules (builders, reviewers, scouts skip it)
+3. `shell/ARCHITECTURE.md` — shared map (grep by heading)
+4. `shell/DECISIONS.md` — cross-project decisions (grep by id only, never whole)
+5. `shell/UI-RULES.md` — standing UI rules (UI work only)
+6. `shell/arcs/` — one folder per arc (`LOCKS.md` tracks active shared locks)
 
 ## `legacy/` (archived)
 
