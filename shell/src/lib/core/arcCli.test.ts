@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -7,6 +15,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.resolve(THIS_DIR, '../../../scripts/arc.mjs');
+const PRE_COMMIT_HOOK = path.resolve(THIS_DIR, '../../../../.githooks/pre-commit');
 
 interface LockRow {
   path: string;
@@ -705,4 +714,118 @@ describe('temp-git-repo integration', () => {
     expect(res.status).toBe(0);
     expect(res.stdout).toContain('alpha: Active (M1)');
   });
+
+  it('wires check-caps --check-staged into .githooks/pre-commit and enforces ratchet via CLI', () => {
+    const hookText = readFileSync(PRE_COMMIT_HOOK, 'utf8');
+    expect(hookText).toContain('shell/arcs/*) arc_count=$((arc_count + 1)) ;;');
+    expect(hookText).toContain(
+      'if [ "$arc_count" -gt 0 ] && [ "$in_merge" -eq 0 ] && ! node shell/scripts/arc.mjs check-caps --check-staged; then'
+    );
+
+    const root = makeTempRepo();
+    const lines = (n: number, headings = 1): string => {
+      const body = Array.from({ length: n }, (_, i) =>
+        i < headings ? '## Next action' : `line ${i}`
+      ).join('\n');
+      return `${body}\n`;
+    };
+
+    const progressPath = path.join(root, 'shell/arcs/alpha/PROGRESS.md');
+    writeText(progressPath, lines(78));
+    git(root, ['add', 'shell/arcs/alpha/PROGRESS.md']);
+    git(root, ['commit', '-m', 'seed over-cap HEAD']);
+
+    const runStagedCheck = () =>
+      spawnSync(process.execPath, [SCRIPT, 'check-caps', '--check-staged'], {
+        cwd: root,
+        encoding: 'utf8',
+      });
+
+    // Growing over-cap PROGRESS.md by 1 line (79 > 78) -> refused
+    writeText(progressPath, lines(79));
+    git(root, ['add', 'shell/arcs/alpha/PROGRESS.md']);
+    expect(runStagedCheck().status).toBe(1);
+
+    // Adding a second ## Next action heading -> refused
+    writeText(progressPath, lines(20, 2));
+    git(root, ['add', 'shell/arcs/alpha/PROGRESS.md']);
+    expect(runStagedCheck().status).toBe(1);
+
+    // Shrinking over-cap PROGRESS.md (77 <= 78) -> allowed
+    writeText(progressPath, lines(77));
+    git(root, ['add', 'shell/arcs/alpha/PROGRESS.md']);
+    expect(runStagedCheck().status).toBe(0);
+    git(root, ['commit', '-m', 'shrink over cap']);
+
+    // Editing archived old/PROGRESS.topic.md > 75 lines -> allowed
+    writeText(path.join(root, 'shell/arcs/alpha/old/PROGRESS.topic.md'), lines(120));
+    git(root, ['add', 'shell/arcs/alpha/old/PROGRESS.topic.md']);
+    expect(runStagedCheck().status).toBe(0);
+  });
+
+  it('pre-commit hook enforces arc check-caps ratchet, Next action count, and old/ exemption', (ctx) => {
+    const root = makeTempRepo();
+    const hookTarget = path.join(root, '.githooks/pre-commit');
+    writeText(hookTarget, readFileSync(PRE_COMMIT_HOOK, 'utf8'));
+    chmodSync(hookTarget, 0o755);
+    writeText(path.join(root, 'shell/scripts/arc.mjs'), readFileSync(SCRIPT, 'utf8'));
+    writeText(path.join(root, 'shell/scripts/check-boundaries.mjs'), 'process.exit(0);\n');
+    writeText(path.join(root, 'shell/scripts/gate-receipt.mjs'), 'process.exit(0);\n');
+
+    const lines = (n: number, headings = 1): string => {
+      const body = Array.from({ length: n }, (_, i) =>
+        i < headings ? '## Next action' : `line ${i}`
+      ).join('\n');
+      return `${body}\n`;
+    };
+
+    // Seed an already-over-cap (78 lines) PROGRESS.md at HEAD before enabling the hook
+    const progressPath = path.join(root, 'shell/arcs/alpha/PROGRESS.md');
+    writeText(progressPath, lines(78));
+    git(root, ['add', 'shell/arcs/alpha/PROGRESS.md', '.githooks/pre-commit', 'shell/scripts/']);
+    git(root, ['commit', '-m', 'seed over-cap HEAD and hook scripts']);
+    git(root, ['config', 'core.hooksPath', '.githooks']);
+
+    const tryCommit = (msg: string) =>
+      spawnSync('git', ['commit', '-m', msg], { cwd: root, encoding: 'utf8' });
+
+    // Growing over-cap PROGRESS.md by 1 line (79 > 78) -> refused
+    writeText(progressPath, lines(79));
+    git(root, ['add', 'shell/arcs/alpha/PROGRESS.md']);
+    const growRes = tryCommit('grow over cap');
+    if (growRes.stderr.includes('NtCreateDirectoryObject')) {
+      // Restricted Windows sandboxes block MSYS2 sh.exe used by git hooks; the test above still verifies wiring + CLI.
+      ctx.skip();
+      return;
+    }
+    expect(growRes.status).not.toBe(0);
+    expect(growRes.stderr).toContain('pre-commit: refused');
+
+    // Adding a second ## Next action heading -> refused
+    writeText(progressPath, lines(20, 2));
+    git(root, ['add', 'shell/arcs/alpha/PROGRESS.md']);
+    const twoNextRes = tryCommit('two next actions');
+    expect(twoNextRes.status).not.toBe(0);
+    expect(twoNextRes.stderr).toContain('pre-commit: refused');
+
+    // Shrinking over-cap PROGRESS.md (77 <= 78) -> allowed
+    writeText(progressPath, lines(77));
+    git(root, ['add', 'shell/arcs/alpha/PROGRESS.md']);
+    const shrinkRes = tryCommit('shrink over cap');
+    expect(shrinkRes.status).toBe(0);
+
+    // Editing archived old/PROGRESS.topic.md > 75 lines -> allowed
+    writeText(path.join(root, 'shell/arcs/alpha/old/PROGRESS.topic.md'), lines(120));
+    git(root, ['add', 'shell/arcs/alpha/old/PROGRESS.topic.md']);
+    const oldRes = tryCommit('archive over 75 lines');
+    expect(oldRes.status).toBe(0);
+
+    // Growing over-cap PROGRESS.md while MERGE_HEAD is present -> bypassed by pre-commit
+    const headSha = git(root, ['rev-parse', 'HEAD']).trim();
+    writeText(path.join(root, '.git/MERGE_HEAD'), `${headSha}\n`);
+    writeText(progressPath, lines(85));
+    git(root, ['add', 'shell/arcs/alpha/PROGRESS.md']);
+    const mergeRes = tryCommit('merge commit over cap');
+    expect(mergeRes.status).toBe(0);
+  }, 15_000);
 });

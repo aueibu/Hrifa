@@ -3,9 +3,10 @@
 #   1. node shell/scripts/check-boundaries.mjs (architecture boundaries)
 #   2. oxfmt --check on staged shell/**/*.ts and *.tsx files (never write mode)
 #   3. node shell/scripts/gate-receipt.mjs --check-staged (a ticked ARC.md box needs a gate receipt, GOVERNANCE-13)
-#   4. the redraw guard (shell/src/pages/composition-workbench/redrawGuard.page.test.tsx) when a staged
+#   4. node shell/scripts/arc.mjs check-caps --check-staged (arc doc caps/ratchet & Next action, WORKFLOWV2-1)
+#   5. the redraw guard (shell/src/pages/composition-workbench/redrawGuard.page.test.tsx) when a staged
 #      file is in the workbench, src/lib/core, the dock or the PianoRoll (M4d)
-#   5. warns (does not refuse) when more than 60 files under shell/src are staged
+#   6. warns (does not refuse) when more than 60 files under shell/src are staged
 # Setup, once per checkout, from the repo root: git config core.hooksPath .githooks
 # (GOVERNANCE-6). Agents never use --no-verify.
 # Note: oxfmt checks the working-tree copy of each file, not the staged blob.
@@ -21,6 +22,7 @@ git diff --cached --name-only -z --diff-filter=ACMR > "$list" || exit 1
 shell_count=0
 src_count=0
 fmt_count=0
+arc_count=0
 redraw_count=0
 # Read NUL-separated names (paths may contain spaces) via tr to newline-free
 # processing: names with newlines are not supported.
@@ -33,6 +35,9 @@ while IFS= read -r name; do
   esac
   case "$name" in
     shell/*.ts | shell/*.tsx) fmt_count=$((fmt_count + 1)) ;;
+  esac
+  case "$name" in
+    shell/arcs/*) arc_count=$((arc_count + 1)) ;;
   esac
   case "$name" in
     shell/src/pages/composition-workbench/* | shell/src/pages/CompositionWorkbench.page.tsx | \
@@ -61,6 +66,11 @@ fi
 
 if [ "$in_merge" -eq 0 ] && ! node shell/scripts/gate-receipt.mjs --check-staged; then
   echo "pre-commit: refused, an ARC.md box is ticked without a passing gate receipt for the staged code (detail above)." >&2
+  status=1
+fi
+
+if [ "$arc_count" -gt 0 ] && [ "$in_merge" -eq 0 ] && ! node shell/scripts/arc.mjs check-caps --check-staged; then
+  echo "pre-commit: refused, an arc file exceeded its cap/ratchet or Next action rule (detail above)." >&2
   status=1
 fi
 
