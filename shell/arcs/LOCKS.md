@@ -14,5 +14,3 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
 | src/theme/ | theme-dark-ramp | 2026-12-06 | Update dark neutral ramp for AAA muted text contrast on --panel |
-| .claude/agents/scout.md | workflow-v2 | 2026-12-08 | Upgrade scout into read-isolated Retriever (M4) |
-| WORKFLOW.md | workflow-v2 | 2026-12-08 | Add orchestrator read-isolation rule for scout (M4) |

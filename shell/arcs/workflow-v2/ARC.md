@@ -32,7 +32,7 @@ Make Hrifa's multi-arc workflow faster, leaner on tokens, and mechanically enfor
 ### C0: Context scan
 - Read `shell/ARCHITECTURE.md` (by heading), `DECISIONS.md` (grep `GOVERNANCE-` and `WORKFLOW`), `BACKLOG.md`, active arc statuses, and `arcs/LOCKS.md`. Record findings in `PROGRESS.md`.
 - Acceptance:
-  - [ ] `PROGRESS.md` records C0 scan results (active arcs, locks, relevant governance decisions)
+  - [x] `PROGRESS.md` records C0 scan results (active arcs, locks, relevant governance decisions)
 - Human checkpoint after: no
 
 ### M1: Deterministic arc bookkeeping CLI (`scripts/arc.mjs`) + unit tests
@@ -44,35 +44,36 @@ Make Hrifa's multi-arc workflow faster, leaner on tokens, and mechanically enfor
   - `commit <arc> -m "..." --agent <tool>` (`--dry-run`, `--keep-locks`): stages only `Owned paths` + held locks + coordination docs, skips stray edits outside scope, commits with `Agent: <tool>` (retry once on `index.lock`), and auto-releases now-clean locks in `arcs/LOCKS.md` after exit 0.
   - `archive <arc> <topic>`: moves finished live arc files into `arcs/<arc>/old/` via `git mv` and rewrites basename links.
 - Acceptance:
-  - [ ] `corepack yarn vitest src/lib/core/arcCli.test.ts` covers all 5 subcommands + ratchet/collision/dirty-unlock/auto-unlock edge cases (pure + temp git repo tests)
-  - [ ] `corepack yarn typecheck` and `oxfmt`/`oxlint` pass on touched files
+  - [x] `corepack yarn vitest src/lib/core/arcCli.test.ts` covers all 5 subcommands + ratchet/collision/dirty-unlock/auto-unlock edge cases (pure + temp git repo tests)
+  - [x] `corepack yarn typecheck` and `oxfmt`/`oxlint` pass on touched files
 - Human checkpoint after: no
 
 ### M2: Wire `check-caps --check-staged` into `.githooks/pre-commit`
 - Scope: `../.githooks/pre-commit`, `DECISIONS.md` (`WORKFLOWV2-1`), tests in `src/lib/core/arcCli.test.ts`.
 - Acceptance:
-  - [ ] `.githooks/pre-commit` runs `node shell/scripts/arc.mjs check-caps --check-staged` on staged `shell/arcs/` files (skipped during `MERGE_HEAD`)
-  - [ ] Verified: growing an over-cap file or adding a second `## Next action` is refused; shrinking an over-cap file or editing `old/` passes
-  - [ ] `WORKFLOWV2-1` recorded in `DECISIONS.md`
+  - [x] `.githooks/pre-commit` runs `node shell/scripts/arc.mjs check-caps --check-staged` on staged `shell/arcs/` files (skipped during `MERGE_HEAD`)
+  - [x] Verified: growing an over-cap file or adding a second `## Next action` is refused; shrinking an over-cap file or editing `old/` passes
+  - [x] `WORKFLOWV2-1` recorded in `DECISIONS.md`
 - Human checkpoint after: no
 
 ### M3: Full prose deduplication & cleanup across workflow docs
 - Scope: `../AGENTS.md`, `../CLAUDE.md`, `CLAUDE.md`, `WORKFLOW.md`, `ARC.template.md`, `PROGRESS.template.md`, `arcs/LOCKS.md`, `.claude/agents/builder.md`.
 - Acceptance:
-  - [ ] Manual lock/commit/archive/cap procedures replaced with concise `node scripts/arc.mjs ...` calls
-  - [ ] Every active `GOVERNANCE-*` and `FOUNDATION-*` rule and ID preserved (verified by rule-by-rule audit in review; zero lost constraints)
-  - [ ] Measurable reduction in always-loaded workflow prose (target ≥ 35% fewer bytes across `WORKFLOW.md` + `shell/CLAUDE.md` + `builder.md`)
+  - [x] Manual lock/commit/archive/cap procedures replaced with concise `node scripts/arc.mjs ...` calls
+  - [x] Every active `GOVERNANCE-*` and `FOUNDATION-*` rule and ID preserved (verified by rule-by-rule audit in review; zero lost constraints)
+  - [x] Measurable reduction in always-loaded workflow prose (target ≥ 35% fewer bytes across `WORKFLOW.md` + `shell/CLAUDE.md` + `builder.md`)
 - Human checkpoint after: yes  <!-- human reviews slimmed rules before locking in -->
 - Checkpoint decisions: Human approved slimmed workflow docs on 2026-12-08 ("looks god ,proceed").
 
 ### M4: Upgrade `scout` into read-isolated Retriever + final arc gate
 - Scope: `.claude/agents/scout.md`, `WORKFLOW.md`, `DECISIONS.md` (`WORKFLOWV2-2`).
 - Acceptance:
-  - [ ] `scout.md` defines the ≤ 150-word brief-ready output format (`file:line` targets, constraints, literal `vitest` test files, cross-page consumers/surprises) for C0 scans, multi-file reads, and diff summaries
-  - [ ] `WORKFLOW.md` instructs orchestrators to delegate > 2–3 file reads or large diffs to `scout`
-  - [ ] `WORKFLOWV2-2` recorded in `DECISIONS.md`
-  - [ ] End-of-arc `corepack yarn check:workflow-v2` passes with human permission and receipt in `RECEIPTS.md`
+  - [x] `scout.md` defines the ≤ 150-word brief-ready output format (`file:line` targets, constraints, literal `vitest` test files, cross-page consumers/surprises) for C0 scans, multi-file reads, and diff summaries
+  - [x] `WORKFLOW.md` instructs orchestrators to delegate > 2–3 file reads or large diffs to `scout`
+  - [x] `WORKFLOWV2-2` recorded in `DECISIONS.md`
+  - [x] End-of-arc `corepack yarn check:workflow-v2` passes with human permission and receipt in `RECEIPTS.md`
 - Human checkpoint after: yes
+- Checkpoint decisions: Human approved end-of-arc `check:workflow-v2` gate on 2026-12-08 ("yes").
 
 ## Stop-and-ask conditions
 - A criterion can't be met after 2 builder attempts.
