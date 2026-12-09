@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hrifa — Pitch Set Ring Design Mock (M5)</title>
+    <style>
+      :root {
+        /* Exact Hrifa Shell Theme — Dark (Warm Graphite + Studio Petrol, src/theme/tokens.ts & semantic.ts) */
+        --mantine-color-white: #faf9f7;
+        --mantine-color-black: #181716;
+        --mantine-color-dark-0: #f6f5f4;
+        --mantine-color-dark-1: #dedddc;
+        --mantine-color-dark-2: #c5c4c3;
+        --mantine-color-dark-3: #b0b0ae;
+        --mantine-color-dark-4: #959493;
+        --mantine-color-dark-5: #5d5c5b;
+        --mantine-color-dark-6: #525150;
+        --mantine-color-dark-7: #434241;
+        --mantine-color-dark-8: #313130;
+        --mantine-color-dark-9: #222221;
+        --primary-0: #dff6fa;
+        --primary-2: #89d1de;
+        --primary-5: #2c96a6;
+        --primary-6: #1f7080;
+
+        --bg: var(--mantine-color-dark-8);
+        --panel: var(--mantine-color-dark-7);
+        --panel-header: color-mix(in srgb, var(--mantine-color-dark-6) 50%, var(--mantine-color-dark-7));
+        --panel-well: var(--mantine-color-dark-9);
+        --panel-slot: var(--mantine-color-dark-6);
+        --panel-body: var(--mantine-color-dark-5);
+        --seam: color-mix(in srgb, var(--mantine-color-black) 55%, var(--mantine-color-dark-9));
+        --grid: color-mix(in srgb, var(--mantine-color-dark-4) 52%, var(--mantine-color-dark-5));
+        --control-border: var(--mantine-color-dark-4);
+        --roll-bg: var(--mantine-color-dark-6);
+        --roll-grid-beat: color-mix(in srgb, var(--mantine-color-dark-9) 38%, transparent);
+        --roll-grid-row: color-mix(in srgb, var(--mantine-color-dark-9) 36%, transparent);
+
+        --text: var(--mantine-color-dark-0);
+        --text-muted: var(--mantine-color-dark-2);
+        --text-subtle: var(--mantine-color-dark-3);
+        --accent: var(--primary-6);
+        --accent-line: var(--primary-2);
+        --accent-soft: color-mix(in srgb, var(--primary-5) 30%, var(--panel-slot));
+        --accent-border: var(--primary-5);
+        --accent-ink: var(--primary-0);
+        --mark-amber: #ff9a4d;
+        --mark-teal: #2cd4e0;
+        --mark-blue: #7cb5ff;
+        --note-fill: #42bfc9;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+        --radius: 3px;
+        --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+        --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, monospace;
+      }
+
+      [data-theme='light'] {
+        /* Exact Hrifa Shell Theme — Light (Warm Alabaster + Studio Petrol, src/theme/tokens.ts & semantic.ts) */
+        --mantine-color-gray-0: #ecebe8;
+        --mantine-color-gray-1: #e2e1dd;
+        --mantine-color-gray-2: #d4d2cd;
+        --mantine-color-gray-3: #b6b4ae;
+        --mantine-color-gray-4: #8a8882;
+        --mantine-color-gray-5: #686661;
+        --mantine-color-gray-6: #504e4a;
+        --mantine-color-gray-7: #3c3b38;
+
+        --bg: var(--mantine-color-gray-0);
+        --panel: color-mix(in srgb, var(--mantine-color-gray-0) 40%, var(--mantine-color-white));
+        --panel-header: var(--mantine-color-gray-1);
+        --panel-well: var(--mantine-color-gray-2);
+        --panel-slot: var(--mantine-color-gray-1);
+        --panel-body: var(--mantine-color-white);
+        --seam: var(--mantine-color-gray-3);
+        --grid: color-mix(in srgb, var(--mantine-color-gray-4) 60%, var(--mantine-color-gray-3));
+        --control-border: var(--mantine-color-gray-4);
+        --roll-bg: var(--mantine-color-gray-0);
+        --roll-grid-beat: color-mix(in srgb, var(--mantine-color-gray-4) 36%, transparent);
+        --roll-grid-row: color-mix(in srgb, var(--mantine-color-gray-3) 42%, transparent);
+
+        --text: var(--mantine-color-black);
+        --text-muted: var(--mantine-color-gray-6);
+        --text-subtle: var(--mantine-color-gray-5);
+        --accent: var(--primary-6);
+        --accent-line: var(--primary-6);
+        --accent-soft: color-mix(in srgb, var(--primary-6) 20%, transparent);
+        --accent-border: var(--primary-5);
+        --accent-ink: #0d2e35;
+        --mark-amber: #ad4e18;
+        --mark-teal: #176d7c;
+        --mark-blue: #2f5ea8;
+        --note-fill: #176d7c;
+        --shadow: 0 2px 8px rgba(24, 23, 22, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 20px 24px 48px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .topBar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 14px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid var(--grid);
+      }
+
+      .topBar h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .topBar p {
+        margin: 3px 0 0;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .themeSwitch {
+        display: inline-flex;
+        background: var(--panel-slot);
+        border: 1px solid var(--control-border);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+
+      .themeSwitch button {
+        border: 0;
+        background: transparent;
+        color: var(--text-muted);
+        padding: 5px 12px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      .themeSwitch button.active {
+        background: var(--accent-soft);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        gap: 18px;
+        align-items: start;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        border-radius: 6px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .cardHead {
+        background: var(--panel-header);
+        border-bottom: 1px solid var(--grid);
+        padding: 10px 14px;
+      }
+
+      .cardTag {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--accent-line);
+        margin-bottom: 3px;
+      }
+
+      .cardHead h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .cardHead p {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .stage {
+        position: relative;
+        background: var(--roll-bg);
+        padding: 16px;
+        min-height: 410px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        overflow: hidden;
+        /* Exact Hrifa piano roll grid lines behind floating mockups */
+        background-image:
+          linear-gradient(to right, var(--roll-grid-beat) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--roll-grid-row) 1px, transparent 1px);
+        background-size: 48px 18px;
+      }
+
+      .rollNotes {
+        position: absolute;
+        inset: 16px;
+        pointer-events: none;
+      }
+
+      .rollNote {
+        position: absolute;
+        height: 12px;
+        border-radius: 2px;
+        background: var(--note-fill);
+        opacity: 0.72;
+      }
+
+      .rollGhost {
+        position: absolute;
+        height: 12px;
+        border-radius: 2px;
+        border: 1.5px dashed var(--accent-line);
+        background: var(--accent-soft);
+      }
+
+      /* Studio popover panel */
+      .studioPop {
+        position: relative;
+        z-index: 2;
+        width: 292px;
+        background: var(--panel);
+        border: 1px solid var(--control-border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        transition: opacity 160ms ease;
+      }
+
+      .studioPop.fabGlass {
+        opacity: 0.36;
+      }
+
+      .studioPop.fabGlass:hover,
+      .studioPop.fabGlass:focus-within {
+        opacity: 1;
+      }
+
+      .popHead {
+        background: var(--panel-header);
+        border-bottom: 1px solid var(--grid);
+        padding: 5px 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .popTitle {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .popBody {
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .propRow {
+        display: grid;
+        grid-template-columns: 76px 1fr;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+      }
+
+      .propLabel {
+        color: var(--text-muted);
+        text-align: right;
+        padding-right: 2px;
+      }
+
+      .propCtrl {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .btn {
+        background: var(--panel-header);
+        border: 1px solid var(--control-border);
+        color: var(--text);
+        border-radius: var(--radius);
+        height: 22px;
+        padding: 0 7px;
+        font-size: 11px;
+        font-family: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .btn:hover {
+        border-color: var(--accent-border);
+      }
+
+      .btn.active {
+        background: var(--accent-soft);
+        border-color: var(--accent-border);
+        color: var(--text);
+      }
+
+      .btn.iconBtn {
+        padding: 0 6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      select.ctrlSelect,
+      input.ctrlInput {
+        background: var(--panel-slot);
+        border: 1px solid var(--control-border);
+        color: var(--text);
+        border-radius: var(--radius);
+        height: 22px;
+        padding: 0 6px;
+        font-size: 11px;
+        font-family: inherit;
+        min-width: 0;
+        flex: 1;
+      }
+
+      input.ctrlInput.mono {
+        font-family: var(--font-mono);
+      }
+
+      .seg {
+        display: inline-flex;
+        background: var(--panel-slot);
+        border: 1px solid var(--control-border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        height: 20px;
+      }
+
+      .seg button {
+        border: 0;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 10px;
+        padding: 0 7px;
+        cursor: pointer;
+      }
+
+      .seg button.active {
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+        font-weight: 600;
+      }
+
+      .ringWell {
+        background: var(--panel-slot);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius);
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .ringTopRow {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .ringSvg {
+        width: 196px;
+        height: 196px;
+        display: block;
+        user-select: none;
+      }
+
+      .ringSvg.compact {
+        width: 164px;
+        height: 164px;
+      }
+
+      .ringSvg .ringLine {
+        fill: none;
+        stroke: var(--grid);
+        stroke-width: 2;
+      }
+
+      .ringSvg .ringHit {
+        fill: none;
+        stroke: transparent;
+        stroke-width: 18;
+        cursor: crosshair;
+      }
+
+      .ringSvg .subsetPoly {
+        fill: color-mix(in srgb, var(--text) 8%, transparent);
+        stroke: var(--text-muted);
+        stroke-width: 1;
+        stroke-linejoin: round;
+      }
+
+      .ringSvg .clipPoly {
+        fill: color-mix(in srgb, var(--mark-blue) 14%, transparent);
+        stroke: var(--mark-blue);
+        stroke-width: 1.5;
+        stroke-dasharray: 3 2;
+      }
+
+      .ringSvg .dotOn {
+        fill: var(--text);
+        stroke: var(--panel-slot);
+        stroke-width: 1.5;
+        cursor: pointer;
+      }
+
+      .ringSvg .dotOff {
+        fill: var(--panel-slot);
+        stroke: var(--text-subtle);
+        stroke-width: 1.6;
+        cursor: pointer;
+      }
+
+      .ringSvg .dotOff:hover {
+        stroke: var(--text);
+      }
+
+      .ringSvg .dotClip {
+        fill: none;
+        stroke: var(--mark-amber);
+        stroke-width: 2;
+        stroke-dasharray: 2.5 2;
+        pointer-events: none;
+      }
+
+      .ringSvg .dotSnap {
+        stroke: var(--accent);
+        stroke-width: 1.25;
+        stroke-dasharray: 2 2;
+        pointer-events: none;
+      }
+
+      .ringSvg .ringLbl {
+        fill: var(--text-muted);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        text-anchor: middle;
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
+
+      .ringSvg .ringLbl.on {
+        fill: var(--text);
+      }
+
+      .stripBar {
+        position: relative;
+        z-index: 2;
+        margin-top: 8px;
+        width: 100%;
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius);
+        padding: 4px 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+      }
+
+      .chip {
+        background: var(--panel-header);
+        border: 1px solid var(--control-border);
+        border-radius: var(--radius);
+        padding: 2px 7px;
+        font-size: 11px;
+        color: var(--text);
+      }
+
+      .chip.active {
+        border-color: var(--accent-border);
+        background: var(--accent-soft);
+      }
+
+      .legend {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-size: 10px;
+        color: var(--text-muted);
+      }
+
+      .legendItem {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .swatch {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+
+      .swatch.solid {
+        background: var(--text);
+      }
+
+      .swatch.clip {
+        border: 1.5px dashed var(--mark-amber);
+      }
+
+      .notesBox {
+        padding: 12px 14px;
+        border-top: 1px solid var(--grid);
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .notesBox ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+
+      .notesBox li + li {
+        margin-top: 4px;
+      }
+
+      .notesBox strong {
+        color: var(--text);
+      }
+
+      .miniEditor {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        background: var(--panel);
+        border: 1px solid var(--control-border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        overflow: hidden;
+      }
+
+      .miniEditorLeft {
+        background: var(--panel-slot);
+        border-right: 1px solid var(--grid);
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .miniEditorRight {
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .pitchList {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        max-height: 150px;
+        overflow: auto;
+      }
+
+      .pitchItem {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 6px;
+        background: var(--panel-header);
+        border: 1px solid var(--grid);
+        border-radius: 3px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+      }
+
+      .pitchItem span.cents {
+        color: var(--text-muted);
+      }
+
+      .statusLine {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--accent-line);
+        min-height: 14px;
+      }
+
+      .grip {
+        color: var(--text-subtle);
+        letter-spacing: -1px;
+        cursor: grab;
+        font-size: 11px;
+      }
+
+      .questions {
+        margin-top: 20px;
+        padding: 14px 16px;
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        border-radius: 6px;
+      }
+
+      .questions h3 {
+        margin: 0 0 8px;
+        font-size: 13px;
+      }
+
+      .questions ol {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .questions li + li {
+        margin-top: 5px;
+      }
+
+      .questions strong {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topBar">
+      <div>
+        <h1>Pitch Set Ring — Design Mock (M5)</h1>
+        <p>
+          All three options below are interactive: click dots to toggle, click anywhere on the circle
+          line to add a pitch, switch reference grid (Free / 12-EDO / 5-Limit JI), or pick a preset.
+        </p>
+      </div>
+      <div class="themeSwitch" role="group" aria-label="Theme">
+        <button type="button" id="btnDark" class="active">Dark</button>
+        <button type="button" id="btnLight">Light</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- OPTION A -->
+      <section class="card">
+        <div class="cardHead">
+          <span class="cardTag">Option A · Inline Modifier Radar</span>
+          <h2>Ring lives directly inside Pitch-Set modifiers</h2>
+          <p>
+            No extra button in the Note Editor header. Any modifier that uses a Pitch Set (Snap,
+            Harmonize, Melodicize) shows the circle inline — AND plots your clip's actual notes so
+            you can see what's getting snapped or harmonized.
+          </p>
+        </div>
+        <div class="stage">
+          <div class="rollNotes">
+            <div class="rollNote" style="left: 18px; top: 44px; width: 64px"></div>
+            <div class="rollGhost" style="left: 18px; top: 30px; width: 64px"></div>
+            <div class="rollNote" style="left: 100px; top: 72px; width: 96px"></div>
+            <div class="rollGhost" style="left: 100px; top: 62px; width: 96px"></div>
+            <div class="rollNote" style="left: 220px; top: 54px; width: 72px"></div>
+          </div>
+
+          <div class="studioPop" id="optA">
+            <div class="popHead">
+              <span class="popTitle">Snap to Pitch Set</span>
+              <button class="btn" type="button">Apply</button>
+              <button class="btn" type="button">×</button>
+            </div>
+            <div class="popBody">
+              <div class="propRow">
+                <span class="propLabel">Pitch set</span>
+                <div class="propCtrl">
+                  <select class="ctrlSelect" id="presetA">
+                    <option value="ji5">5-Limit JI Major</option>
+                    <option value="maj12">12-EDO Major</option>
+                    <option value="min12">12-EDO Minor</option>
+                    <option value="sep7">7-Limit Septimal</option>
+                    <option value="harm">Harmonic 8–16</option>
+                  </select>
+                  <button class="btn" type="button">+ New</button>
+                </div>
+              </div>
+              <div class="propRow">
+                <span class="propLabel">Direction</span>
+                <div class="propCtrl">
+                  <select class="ctrlSelect">
+                    <option>Nearest</option>
+                    <option>Up</option>
+                    <option>Down</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="ringWell">
+                <div class="ringTopRow">
+                  <span id="countA">7 pitches</span>
+                  <div class="seg" data-ref-group="A">
+                    <button type="button" data-ref="ji5" class="active">JI</button>
+                    <button type="button" data-ref="12">12</button>
+                    <button type="button" data-ref="free">Free</button>
+                  </div>
+                </div>
+                <svg class="ringSvg compact" id="svgA" viewBox="0 0 260 260"></svg>
+                <div class="legend">
+                  <span class="legendItem"><i class="swatch solid"></i>Pitch set</span>
+                  <span class="legendItem"><i class="swatch clip"></i>Clip notes (snap arrows)</span>
+                </div>
+              </div>
+
+              <div class="propCtrl">
+                <input
+                  class="ctrlInput mono"
+                  id="inputA"
+                  value="1/1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8"
+                  aria-label="Pitch set ratios or notes"
+                />
+                <button class="btn" type="button" id="applyA">Set</button>
+              </div>
+              <div class="statusLine" id="statusA">Click any dot or ring perimeter to edit live</div>
+            </div>
+          </div>
+
+          <div class="stripBar">
+            <span class="chip">+ Add Modifier ▾</span>
+            <span class="chip active">Snap to Pitch Set · 5-Limit JI</span>
+            <span class="chip">Strum · 0.12Q</span>
+          </div>
+        </div>
+        <div class="notesBox">
+          <ul>
+            <li><strong>Header stays clean</strong> — zero extra button in the Note Editor toolbar.</li>
+            <li>
+              <strong>Shows WHY the ring exists:</strong> dashed amber markers are your clip's
+              notes, with dashed lines pointing to where Snap pulls them.
+            </li>
+            <li>
+              <strong>Compact:</strong> uses a clean Preset dropdown instead of 6 wrapped buttons.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- OPTION B -->
+      <section class="card">
+        <div class="cardHead">
+          <span class="cardTag">Option B · Floating Glass Radar (FabFilter style)</span>
+          <h2>Draggable glass ring inspector over the roll</h2>
+          <p>
+            Hover off this panel to see FabFilter translucency. Shows the active tuning / Pitch Set
+            AND live clip/modifier output (works for Solidify, Snap, Harmonize, or plain composing!).
+          </p>
+        </div>
+        <div class="stage">
+          <div class="rollNotes">
+            <div class="rollNote" style="left: 24px; top: 88px; width: 92px"></div>
+            <div class="rollGhost" style="left: 24px; top: 44px; width: 92px"></div>
+            <div class="rollGhost" style="left: 24px; top: 64px; width: 92px"></div>
+            <div class="rollNote" style="left: 150px; top: 112px; width: 84px"></div>
+            <div class="rollGhost" style="left: 150px; top: 72px; width: 84px"></div>
+          </div>
+
+          <div class="studioPop fabGlass" id="optB">
+            <div class="popHead">
+              <span class="grip" title="Draggable">⋮⋮</span>
+              <span class="popTitle">Pitch Ring · 7-Limit Septimal</span>
+              <button class="btn" type="button">×</button>
+            </div>
+            <div class="popBody">
+              <div class="propCtrl">
+                <select class="ctrlSelect" id="presetB">
+                  <option value="sep7">7-Limit Septimal</option>
+                  <option value="ji5">5-Limit JI Major</option>
+                  <option value="maj12">12-EDO Major</option>
+                  <option value="min12">12-EDO Minor</option>
+                  <option value="harm">Harmonic 8–16</option>
+                </select>
+                <div class="seg" data-ref-group="B">
+                  <button type="button" data-ref="ji5">JI</button>
+                  <button type="button" data-ref="12" class="active">12</button>
+                  <button type="button" data-ref="free">Free</button>
+                </div>
+              </div>
+
+              <div class="ringWell">
+                <svg class="ringSvg" id="svgB" viewBox="0 0 260 260"></svg>
+                <div class="legend">
+                  <span class="legendItem"><i class="swatch solid"></i>Active set</span>
+                  <span class="legendItem"><i class="swatch clip"></i>Modifier output</span>
+                </div>
+              </div>
+
+              <div class="propCtrl">
+                <input
+                  class="ctrlInput mono"
+                  id="inputB"
+                  value="1/1, 7/6, 5/4, 4/3, 3/2, 7/4"
+                  aria-label="Pitch set ratios or notes"
+                />
+                <button class="btn" type="button" id="applyB">Set</button>
+              </div>
+              <div class="statusLine" id="statusB">Hover off panel -> fades to 36% glass</div>
+            </div>
+          </div>
+        </div>
+        <div class="notesBox">
+          <ul>
+            <li>
+              <strong>Works with EVERY modifier</strong> (even Harmonic Solidify — shows the
+              overtone/utonal pitches on the circle!).
+            </li>
+            <li>
+              <strong>Draggable + FabFilter glass:</strong> fades out of the way when your mouse
+              returns to the piano roll, never blocking notes.
+            </li>
+            <li>
+              Can toggle open from a small ring icon in the header or inside any Pitch-Set modifier.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- OPTION C -->
+      <section class="card">
+        <div class="cardHead">
+          <span class="cardTag">Option C · Real Pitch Set Data-Block Editor</span>
+          <h2>Upgrade the Pitch Set editor itself (no extra popovers)</h2>
+          <p>
+            Instead of stuffing a ring into Note Editor popovers, opening any Pitch Set data-block
+            gives you this split Ring + Pitch List editor. Modifiers simply link to it (with a
+            one-click "Open" link).
+          </p>
+        </div>
+        <div class="stage" style="justify-content: center">
+          <div class="miniEditor">
+            <div class="miniEditorLeft">
+              <div class="ringTopRow">
+                <span>5-Limit JI</span>
+                <div class="seg" data-ref-group="C">
+                  <button type="button" data-ref="ji5" class="active">JI</button>
+                  <button type="button" data-ref="12">12</button>
+                </div>
+              </div>
+              <svg class="ringSvg compact" id="svgC" viewBox="0 0 260 260"></svg>
+            </div>
+            <div class="miniEditorRight">
+              <div class="propCtrl">
+                <select class="ctrlSelect" id="presetC">
+                  <option value="ji5">5-Limit JI Major</option>
+                  <option value="maj12">12-EDO Major</option>
+                  <option value="min12">12-EDO Minor</option>
+                  <option value="sep7">7-Limit Septimal</option>
+                  <option value="harm">Harmonic 8–16</option>
+                </select>
+              </div>
+              <div class="propCtrl">
+                <input
+                  class="ctrlInput mono"
+                  id="inputC"
+                  value="1/1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8"
+                />
+                <button class="btn" type="button" id="applyC">Set</button>
+              </div>
+              <div class="pitchList" id="listC"></div>
+            </div>
+          </div>
+        </div>
+        <div class="notesBox">
+          <ul>
+            <li>
+              <strong>Replaces raw midicent lists</strong> (`6000, 6386.31, ...`) with a genuine
+              visual Pitch Set data-block editor.
+            </li>
+            <li>
+              <strong>Zero clutter in the Note Editor:</strong> Note Editor stays 100% focused on
+              notes and modifiers.
+            </li>
+            <li>
+              Can also be paired with Option A (compact inline ring inside Snap/Harmonize) if you
+              want live editing from the roll too.
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="questions">
+      <h3>Tell me what you actually want here before I write a single line of React:</h3>
+      <ol>
+        <li>
+          <strong>Where does the Pitch Ring belong?</strong> Inside Pitch-Set modifiers only
+          (<strong>Option A</strong>), as a floating draggable glass radar that also visualizes
+          clip/Solidify output (<strong>Option B</strong>), as the Pitch Set data-block editor
+          itself (<strong>Option C</strong>), or a specific combo (e.g. <strong>A + C</strong> or
+          <strong>B + C</strong>)?
+        </li>
+        <li>
+          <strong>Should the ring plot your clip's notes / modifier output on the circle too</strong>
+          (the amber dashed markers + snap arrows), or strictly edit the Pitch Set?
+        </li>
+        <li>
+          <strong>Look & controls:</strong> Preset dropdown vs. quick chips? Any specific reference
+          grids you want (`Free`, `12-EDO`, `Project EDO`, `5-Limit JI`)?
+        </li>
+      </ol>
+    </div>
+
+    <script>
+      const PRESETS = {
+        ji5: [
+          { cents: 0, label: '1/1' },
+          { cents: 203.91, label: '9/8' },
+          { cents: 386.31, label: '5/4' },
+          { cents: 498.04, label: '4/3' },
+          { cents: 701.96, label: '3/2' },
+          { cents: 884.36, label: '5/3' },
+          { cents: 1088.27, label: '15/8' },
+        ],
+        maj12: [
+          { cents: 0, label: 'C' },
+          { cents: 200, label: 'D' },
+          { cents: 400, label: 'E' },
+          { cents: 500, label: 'F' },
+          { cents: 700, label: 'G' },
+          { cents: 900, label: 'A' },
+          { cents: 1100, label: 'B' },
+        ],
+        min12: [
+          { cents: 0, label: 'C' },
+          { cents: 200, label: 'D' },
+          { cents: 300, label: 'Eb' },
+          { cents: 500, label: 'F' },
+          { cents: 700, label: 'G' },
+          { cents: 800, label: 'Ab' },
+          { cents: 1000, label: 'Bb' },
+        ],
+        sep7: [
+          { cents: 0, label: '1/1' },
+          { cents: 266.87, label: '7/6' },
+          { cents: 386.31, label: '5/4' },
+          { cents: 498.04, label: '4/3' },
+          { cents: 701.96, label: '3/2' },
+          { cents: 968.83, label: '7/4' },
+        ],
+        harm: [
+          { cents: 0, label: '1/1' },
+          { cents: 203.91, label: '9/8' },
+          { cents: 386.31, label: '5/4' },
+          { cents: 551.32, label: '11/8' },
+          { cents: 701.96, label: '3/2' },
+          { cents: 840.53, label: '13/8' },
+          { cents: 968.83, label: '7/4' },
+          { cents: 1088.27, label: '15/8' },
+        ],
+      };
+
+      const REFS = {
+        12: [
+          'C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'
+        ].map((label, i) => ({ cents: i * 100, label })),
+        ji5: [
+          { cents: 0, label: '1/1' },
+          { cents: 111.73, label: '16/15' },
+          { cents: 203.91, label: '9/8' },
+          { cents: 315.64, label: '6/5' },
+          { cents: 386.31, label: '5/4' },
+          { cents: 498.04, label: '4/3' },
+          { cents: 590.22, label: '45/32' },
+          { cents: 701.96, label: '3/2' },
+          { cents: 813.69, label: '8/5' },
+          { cents: 884.36, label: '5/3' },
+          { cents: 996.09, label: '16/9' },
+          { cents: 1088.27, label: '15/8' },
+        ],
+        free: [],
+      };
+
+      // Simulated clip notes (showing off-scale notes getting snapped)
+      const SAMPLE_CLIP_A = [0, 315, 620, 700, 1010];
+      const SAMPLE_CLIP_B = [0, 386.31, 701.96, 968.83];
+
+      const NOTE_MAP = {
+        c: 0, 'c#': 100, db: 100, d: 200, 'd#': 300, eb: 300, e: 400, f: 500,
+        'f#': 600, gb: 600, g: 700, 'g#': 800, ab: 800, a: 900, 'a#': 1000, bb: 1000, b: 1100,
+      };
+
+      function fold(c) {
+        return ((c % 1200) + 1200) % 1200;
+      }
+
+      function circDist(a, b) {
+        const d = Math.abs(fold(a) - fold(b));
+        return Math.min(d, 1200 - d);
+      }
+
+      function parseList(text) {
+        const tokens = text.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
+        const out = [];
+        for (const t of tokens) {
+          const ratio = /^(\d+)\/(\d+)$/.exec(t);
+          if (ratio) {
+            const num = Number(ratio[1]);
+            const den = Number(ratio[2]);
+            if (num > 0 && den > 0) {
+              out.push({ cents: fold(1200 * Math.log2(num / den)), label: t });
+              continue;
+            }
+          }
+          const lower = t.toLowerCase().replace('♯', '#').replace('♭', 'b');
+          if (lower in NOTE_MAP) {
+            out.push({ cents: NOTE_MAP[lower], label: t[0].toUpperCase() + t.slice(1) });
+            continue;
+          }
+          const cMatch = /^(-?\d+(?:\.\d+)?)c?$/i.exec(t);
+          if (cMatch) {
+            const v = fold(Number(cMatch[1]));
+            out.push({ cents: v, label: `${Math.round(v)}c` });
+          }
+        }
+        return out.sort((a, b) => a.cents - b.cents);
+      }
+
+      function polar(cx, cy, r, cents) {
+        const a = (fold(cents) / 1200) * Math.PI * 2 - Math.PI / 2;
+        return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+      }
+
+      function nearestEntry(entries, c) {
+        if (!entries.length) return null;
+        let best = entries[0];
+        let bestD = circDist(entries[0].cents, c);
+        for (const e of entries) {
+          const d = circDist(e.cents, c);
+          if (d < bestD) {
+            best = e;
+            bestD = d;
+          }
+        }
+        return best;
+      }
+
+      function makeRingInstance(id, initialPreset, initialRef, clipNotes, showSnapArrows) {
+        const state = {
+          entries: PRESETS[initialPreset].map((e) => ({ ...e })),
+          ref: initialRef,
+        };
+        const svg = document.getElementById('svg' + id);
+        const input = document.getElementById('input' + id);
+        const preset = document.getElementById('preset' + id);
+        const applyBtn = document.getElementById('apply' + id);
+        const countEl = document.getElementById('count' + id);
+        const statusEl = document.getElementById('status' + id);
+        const listEl = document.getElementById('list' + id);
+
+        function syncText() {
+          if (input) input.value = state.entries.map((e) => e.label).join(', ');
+          if (countEl) countEl.textContent = `${state.entries.length} pitches`;
+          if (listEl) {
+            listEl.innerHTML = state.entries
+              .map(
+                (e) =>
+                  `<div class="pitchItem"><span>${e.label}</span><span class="cents">${e.cents.toFixed(1)} c</span></div>`
+              )
+              .join('');
+          }
+        }
+
+        function toggleCents(cents, label) {
+          const idx = state.entries.findIndex((e) => circDist(e.cents, cents) < 12);
+          if (idx >= 0) {
+            const removed = state.entries.splice(idx, 1)[0];
+            if (statusEl) statusEl.textContent = `Removed ${removed.label}`;
+          } else {
+            const rounded = Math.round(fold(cents));
+            const lbl = label || `${rounded}c`;
+            state.entries.push({ cents: fold(cents), label: lbl });
+            state.entries.sort((a, b) => a.cents - b.cents);
+            if (statusEl) statusEl.textContent = `Added ${lbl} (${fold(cents).toFixed(1)}c)`;
+          }
+          render();
+        }
+
+        function render() {
+          syncText();
+          const C = 130;
+          const R = 88;
+          const RL = 111;
+          const refDots = REFS[state.ref] || [];
+          const active = state.entries;
+
+          const polyPts = active.map((e) => {
+            const p = polar(C, C, R, e.cents);
+            return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+          });
+
+          const clipPolyPts =
+            clipNotes && clipNotes.length >= 2
+              ? [...clipNotes]
+                  .sort((a, b) => a - b)
+                  .map((c) => {
+                    const p = polar(C, C, R, c);
+                    return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+                  })
+              : [];
+
+          let html = `<circle class="ringLine" cx="${C}" cy="${C}" r="${R}" />`;
+          html += `<circle class="ringHit" data-hit="1" cx="${C}" cy="${C}" r="${R}" />`;
+
+          if (polyPts.length >= 2) {
+            html += `<polygon class="subsetPoly" points="${polyPts.join(' ')}" />`;
+          }
+          if (clipPolyPts.length >= 2 && !showSnapArrows) {
+            html += `<polygon class="clipPoly" points="${clipPolyPts.join(' ')}" />`;
+          }
+
+          // Snap lines from clip notes to nearest active pitch set note
+          if (clipNotes && showSnapArrows) {
+            for (const c of clipNotes) {
+              const near = nearestEntry(active, c);
+              if (near && circDist(near.cents, c) > 2) {
+                const p1 = polar(C, C, R, c);
+                const p2 = polar(C, C, R, near.cents);
+                html += `<line class="dotSnap" x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" />`;
+              }
+            }
+          }
+
+          // Reference hollow dots (for positions not currently active)
+          for (const rd of refDots) {
+            const isOn = active.some((e) => circDist(e.cents, rd.cents) < 10);
+            if (isOn) continue;
+            const p = polar(C, C, R, rd.cents);
+            const l = polar(C, C, RL, rd.cents);
+            html += `<circle class="dotOff" data-cents="${rd.cents}" data-label="${rd.label}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" />`;
+            html += `<text class="ringLbl" x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}">${rd.label}</text>`;
+          }
+
+          // Active solid dots
+          for (const e of active) {
+            const p = polar(C, C, R, e.cents);
+            const l = polar(C, C, RL, e.cents);
+            html += `<circle class="dotOn" data-cents="${e.cents}" data-label="${e.label}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5.5" />`;
+            html += `<text class="ringLbl on" x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}">${e.label}</text>`;
+          }
+
+          // Clip notes / modifier output overlay
+          if (clipNotes) {
+            for (const c of clipNotes) {
+              const p = polar(C, C, R, c);
+              html += `<circle class="dotClip" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="8" />`;
+            }
+          }
+
+          svg.innerHTML = html;
+        }
+
+        svg.addEventListener('click', (ev) => {
+          const target = ev.target;
+          if (target.dataset && target.dataset.cents !== undefined) {
+            toggleCents(Number(target.dataset.cents), target.dataset.label);
+            return;
+          }
+          if (target.dataset && target.dataset.hit) {
+            const rect = svg.getBoundingClientRect();
+            const x = ((ev.clientX - rect.left) / rect.width) * 260 - 130;
+            const y = ((ev.clientY - rect.top) / rect.height) * 260 - 130;
+            let deg = (Math.atan2(y, x) * 180) / Math.PI + 90;
+            if (deg < 0) deg += 360;
+            toggleCents((deg / 360) * 1200);
+          }
+        });
+
+        preset.addEventListener('change', () => {
+          state.entries = PRESETS[preset.value].map((e) => ({ ...e }));
+          if (statusEl) statusEl.textContent = `Loaded ${preset.options[preset.selectedIndex].text}`;
+          render();
+        });
+
+        const commitInput = () => {
+          const parsed = parseList(input.value);
+          if (parsed.length) {
+            state.entries = parsed;
+            if (statusEl) statusEl.textContent = `Applied ${parsed.length} pitches`;
+            render();
+          }
+        };
+        applyBtn.addEventListener('click', commitInput);
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') commitInput();
+        });
+
+        document.querySelectorAll(`[data-ref-group="${id}"] button`).forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document
+              .querySelectorAll(`[data-ref-group="${id}"] button`)
+              .forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.ref = btn.dataset.ref;
+            render();
+          });
+        });
+
+        render();
+      }
+
+      makeRingInstance('A', 'ji5', 'ji5', SAMPLE_CLIP_A, true);
+      makeRingInstance('B', 'sep7', '12', SAMPLE_CLIP_B, false);
+      makeRingInstance('C', 'ji5', 'ji5', null, false);
+
+      const htmlEl = document.documentElement;
+      const btnDark = document.getElementById('btnDark');
+      const btnLight = document.getElementById('btnLight');
+      btnDark.addEventListener('click', () => {
+        htmlEl.setAttribute('data-theme', 'dark');
+        btnDark.classList.add('active');
+        btnLight.classList.remove('active');
+      });
+      btnLight.addEventListener('click', () => {
+        htmlEl.setAttribute('data-theme', 'light');
+        btnLight.classList.add('active');
+        btnDark.classList.remove('active');
+      });
+    </script>
+  </body>
+</html>

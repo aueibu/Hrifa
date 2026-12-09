@@ -1,0 +1,1703 @@
+<!doctype html>
+<html lang="en" data-mantine-color-scheme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mock — Option 5: Compact Contour Roll + 2D Pitch Picker (Single Panel)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=IBM+Plex+Sans:wght@400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /*
+       * Theme tokens & semantic roles copied verbatim from:
+       *   src/theme/tokens.ts, src/theme/semantic.ts, src/theme/radix.ts,
+       *   src/theme/foundation.ts, src/theme/global.css,
+       *   src/components/PianoRoll/PianoRoll.module.css
+       */
+      :root {
+        --mantine-color-white: #fbf9f5;
+        --mantine-color-black: #1b1814;
+
+        --mantine-color-gray-0: #f3f0ea;
+        --mantine-color-gray-1: #ece8e0;
+        --mantine-color-gray-2: #ddd7cc;
+        --mantine-color-gray-3: #b8b0a3;
+        --mantine-color-gray-4: #8c8478;
+        --mantine-color-gray-5: #6f685e;
+        --mantine-color-gray-6: #554f47;
+        --mantine-color-gray-7: #3a352f;
+        --mantine-color-gray-8: #27231f;
+        --mantine-color-gray-9: #1b1814;
+
+        --mantine-color-dark-0: #ece9e4;
+        --mantine-color-dark-1: #d2cfca;
+        --mantine-color-dark-2: #b9b5af;
+        --mantine-color-dark-3: #a4a09c;
+        --mantine-color-dark-4: #8a8682;
+        --mantine-color-dark-5: #514e49;
+        --mantine-color-dark-6: #44413c;
+        --mantine-color-dark-7: #363430;
+        --mantine-color-dark-8: #2a2825;
+        --mantine-color-dark-9: #1e1c1a;
+
+        --mantine-primary-color-0: #eef3fb;
+        --mantine-primary-color-5: #5680c2;
+        --mantine-primary-color-filled: #4772b3;
+        --mantine-primary-color-9: #1f3557;
+
+        --mantine-font-family: 'IBM Plex Sans', sans-serif;
+        --mantine-font-family-monospace: 'DM Mono', monospace;
+
+        --mantine-font-size-xs: 11px;
+        --mantine-font-size-sm: 12px;
+        --mantine-font-size-md: 13px;
+
+        --mantine-line-height-sm: 1.25;
+        --mantine-line-height-md: 1.3;
+
+        --radius-panel: 2px;
+        --radius-control: 3px;
+        --radius-hairline: 2px;
+
+        --ui-row-height: 22px;
+        --ui-strip-height: 26px;
+
+        --accent: var(--mantine-primary-color-filled);
+        --focus-ring: var(--mantine-primary-color-filled);
+
+        font-synthesis-weight: none;
+      }
+
+      html[data-mantine-color-scheme='dark'] {
+        --surface: var(--mantine-color-dark-8);
+        --panel: var(--mantine-color-dark-7);
+        --panel-raised: var(--mantine-color-dark-6);
+        --panel-inset: var(--mantine-color-dark-9);
+        --panel-well: var(--mantine-color-dark-9);
+        --panel-slot: var(--mantine-color-dark-6);
+        --panel-body: var(--mantine-color-dark-5);
+        --panel-header: color-mix(in srgb, var(--mantine-color-dark-4) 10%, var(--mantine-color-dark-5));
+        --grid: color-mix(in srgb, var(--mantine-color-dark-4) 24%, var(--mantine-color-dark-5));
+        --chrome: color-mix(in srgb, var(--mantine-color-dark-4) 32%, var(--mantine-color-dark-5));
+        --control-border: var(--mantine-color-dark-4);
+
+        --text: var(--mantine-color-dark-0);
+        --text-muted: var(--mantine-color-dark-2);
+        --text-subtle: var(--mantine-color-dark-3);
+
+        --roll-bg: color-mix(in srgb, var(--mantine-color-dark-6) 72%, var(--mantine-color-dark-5));
+        --roll-band-alt: color-mix(in srgb, var(--mantine-color-dark-8) 46%, transparent);
+        --roll-grid-sub: color-mix(in srgb, var(--mantine-color-dark-4) 24%, transparent);
+        --roll-grid-beat: color-mix(in srgb, var(--mantine-color-dark-3) 26%, transparent);
+        --roll-grid-bar: color-mix(in srgb, var(--mantine-color-dark-2) 40%, transparent);
+        --roll-grid-row: color-mix(in srgb, var(--mantine-color-dark-9) 45%, transparent);
+        --roll-grid-octave: color-mix(in srgb, var(--mantine-color-dark-9) 85%, transparent);
+        --roll-note-tone: 84%;
+        --roll-note-neutral: color-mix(in srgb, var(--mantine-color-dark-4) 18%, var(--panel-body));
+        --roll-note-edge: var(--mantine-color-white);
+        --roll-note-colored-text: var(--mantine-color-black);
+
+        --mark-blue: #70b8ff;
+        --mark-green: #3dd68c;
+        --mark-orange: #ffa057;
+        --mark-violet: #baa7ff;
+        --mark-cyan: #4ccce6;
+        --mark-red: #ff9592;
+      }
+
+      html[data-mantine-color-scheme='light'] {
+        --surface: var(--mantine-color-gray-0);
+        --panel: color-mix(in srgb, var(--mantine-color-gray-0) 40%, var(--mantine-color-white));
+        --panel-raised: var(--mantine-color-white);
+        --panel-inset: var(--mantine-color-gray-2);
+        --panel-well: var(--mantine-color-gray-2);
+        --panel-slot: var(--mantine-color-gray-1);
+        --panel-body: var(--mantine-color-white);
+        --panel-header: var(--mantine-color-gray-1);
+        --grid: color-mix(in srgb, var(--mantine-color-gray-3) 45%, var(--mantine-color-gray-2));
+        --chrome: var(--mantine-color-white);
+        --control-border: var(--mantine-color-gray-4);
+
+        --text: var(--mantine-color-black);
+        --text-muted: var(--mantine-color-gray-6);
+        --text-subtle: var(--mantine-color-gray-5);
+
+        --roll-bg: var(--mantine-color-gray-0);
+        --roll-band-alt: color-mix(in srgb, var(--mantine-color-gray-2) 55%, transparent);
+        --roll-grid-sub: color-mix(in srgb, var(--mantine-color-gray-3) 36%, transparent);
+        --roll-grid-beat: color-mix(in srgb, var(--mantine-color-gray-4) 36%, transparent);
+        --roll-grid-bar: color-mix(in srgb, var(--mantine-color-gray-6) 44%, transparent);
+        --roll-grid-row: color-mix(in srgb, var(--mantine-color-gray-3) 42%, transparent);
+        --roll-grid-octave: color-mix(in srgb, var(--mantine-color-gray-5) 45%, transparent);
+        --roll-note-tone: 88%;
+        --roll-note-neutral: color-mix(in srgb, var(--mantine-color-gray-5) 55%, var(--mantine-color-gray-3));
+        --roll-note-edge: var(--mantine-color-black);
+        --roll-note-colored-text: var(--mantine-color-white);
+
+        --mark-blue: #0d74ce;
+        --mark-green: #218358;
+        --mark-orange: #cc4e00;
+        --mark-violet: #6550b9;
+        --mark-cyan: #107d98;
+        --mark-red: #ce2c31;
+      }
+
+      * {
+        box-sizing: border-box;
+        scrollbar-color: var(--control-border) transparent;
+        scrollbar-width: thin;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: var(--surface);
+        color: var(--text);
+        font-family: var(--mantine-font-family);
+        font-size: var(--mantine-font-size-md);
+        font-weight: 400;
+        line-height: var(--mantine-line-height-md);
+      }
+
+      .stage {
+        height: 100vh;
+        width: 100vw;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Single unified Note Editor panel (matches PianoRoll.module.css .root) */
+      .editor-panel {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        overflow: hidden;
+      }
+
+      /* Panel Header / Toolbar (26px strip, Blender 2-tier controls) */
+      .editor-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: var(--ui-strip-height);
+        padding: 2px 6px;
+        background: var(--panel-header);
+        border-bottom: 1px solid var(--grid);
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+      }
+
+      .tb-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .tb-sep {
+        width: 1px;
+        height: 14px;
+        background: var(--grid);
+      }
+
+      .field-label {
+        color: var(--text-muted);
+        font-size: var(--mantine-font-size-sm);
+        white-space: nowrap;
+      }
+
+      /* Tier 1: recessed well (wcol_menu) */
+      .w-select {
+        height: var(--ui-row-height);
+        padding: 0 6px;
+        background: var(--surface);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        color: var(--text);
+        font-family: var(--mantine-font-family);
+        font-size: var(--mantine-font-size-md);
+        font-weight: 400;
+        cursor: pointer;
+      }
+
+      .w-select:hover {
+        background: var(--panel-slot);
+        border-color: var(--control-border);
+      }
+
+      .w-select:focus-visible {
+        outline: none;
+        border-color: var(--focus-ring);
+      }
+
+      /* Tier 2: raised push button (wcol_regular) */
+      .w-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: var(--ui-row-height);
+        min-width: var(--ui-row-height);
+        padding: 0 8px;
+        background: var(--panel-slot);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        color: var(--text);
+        font-family: var(--mantine-font-family);
+        font-size: var(--mantine-font-size-md);
+        font-weight: 400;
+        cursor: pointer;
+      }
+
+      .w-btn.icon-only {
+        padding: 0;
+        width: var(--ui-row-height);
+      }
+
+      .w-btn:hover {
+        background: var(--chrome);
+      }
+
+      /* Tier 2: joined segmented control (wcol_radio) */
+      .w-seg {
+        display: inline-flex;
+        height: var(--ui-row-height);
+        background: var(--panel-slot);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        overflow: hidden;
+        padding: 0;
+      }
+
+      .w-seg button {
+        height: 100%;
+        padding: 0 8px;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font-family: var(--mantine-font-family);
+        font-size: var(--mantine-font-size-md);
+        font-weight: 400;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .w-seg button + button {
+        border-left: 1px solid var(--grid);
+      }
+
+      .w-seg button:hover:not([aria-pressed='true']) {
+        background: var(--chrome);
+      }
+
+      .w-seg button[aria-pressed='true'] {
+        background: var(--accent);
+        color: var(--mantine-color-white);
+      }
+
+      .mono-readout {
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-sm);
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .icon-svg {
+        display: block;
+        flex: none;
+      }
+
+      /* Split Body inside the SAME panel */
+      .editor-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: row;
+        overflow: hidden;
+      }
+
+      .editor-body[data-dock='bottom'] {
+        flex-direction: column-reverse;
+      }
+
+      .editor-body[data-picker='off'] .picker-pane,
+      .editor-body[data-picker='off'] .splitter {
+        display: none;
+      }
+
+      /* 2D Pitch Picker Sub-Pane */
+      .picker-pane {
+        flex: 0 0 auto;
+        width: 310px;
+        min-width: 220px;
+        max-width: 520px;
+        display: flex;
+        flex-direction: column;
+        background: var(--panel);
+        overflow: hidden;
+      }
+
+      .editor-body[data-dock='bottom'] .picker-pane {
+        width: 100% !important;
+        max-width: none;
+        height: 220px;
+        min-height: 150px;
+        max-height: 360px;
+      }
+
+      .picker-subbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        height: 24px;
+        padding: 0 6px;
+        background: var(--panel-header);
+        border-bottom: 1px solid var(--grid);
+        flex: 0 0 auto;
+      }
+
+      .picker-subbar .w-seg {
+        height: 18px;
+      }
+
+      .picker-subbar .w-seg button {
+        font-size: var(--mantine-font-size-xs);
+        padding: 0 6px;
+      }
+
+      .picker-canvas-wrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        position: relative;
+        background: var(--panel-well);
+        overflow: hidden;
+        user-select: none;
+      }
+
+      .picker-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .picker-legend {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 22px;
+        padding: 0 8px;
+        background: var(--panel);
+        border-top: 1px solid var(--grid);
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-xs);
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+        flex: 0 0 auto;
+      }
+
+      .legend-items {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .legend-dot {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+
+      .dot.sq {
+        border-radius: 1px;
+      }
+
+      .dot.dia {
+        border-radius: 1px;
+        transform: rotate(45deg);
+      }
+
+      /* Resizable Splitter between 2D Picker and Contour Roll */
+      .splitter {
+        flex: 0 0 4px;
+        background: var(--panel-header);
+        border-left: 1px solid var(--grid);
+        border-right: 1px solid var(--grid);
+        cursor: col-resize;
+      }
+
+      .splitter:hover,
+      .splitter[data-dragging='true'] {
+        background: var(--accent);
+      }
+
+      .editor-body[data-dock='bottom'] .splitter {
+        flex: 0 0 4px;
+        border-left: 0;
+        border-right: 0;
+        border-top: 1px solid var(--grid);
+        border-bottom: 1px solid var(--grid);
+        cursor: row-resize;
+      }
+
+      /* Compact Constant-Octave Contour Roll Sub-Pane */
+      .roll-pane {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .roll-scroller {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        background: var(--roll-bg);
+        position: relative;
+        overscroll-behavior: contain;
+        scrollbar-color: var(--control-border) var(--panel);
+      }
+
+      /* Ultra-compact 54px gutter because 2D picker handles full pitch navigation */
+      .roll-content {
+        display: grid;
+        grid-template-columns: 56px 1fr;
+        grid-template-rows: 24px auto;
+        min-width: 100%;
+        position: relative;
+      }
+
+      .roll-corner {
+        grid-column: 1;
+        grid-row: 1;
+        position: sticky;
+        top: 0;
+        left: 0;
+        z-index: 6;
+        background: var(--panel-header);
+        border-right: 1px solid var(--grid);
+        border-bottom: 1px solid var(--grid);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-xs);
+        color: var(--text-muted);
+      }
+
+      .roll-ruler {
+        grid-column: 2;
+        grid-row: 1;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--panel-header);
+        border-bottom: 1px solid var(--grid);
+        overflow: hidden;
+        cursor: ew-resize;
+      }
+
+      .ruler-tick {
+        position: absolute;
+        bottom: 0;
+        width: 1px;
+        height: 5px;
+        background: var(--grid);
+        pointer-events: none;
+      }
+
+      .ruler-tick[data-kind='bar'] {
+        height: 14px;
+        background: var(--control-border);
+      }
+
+      .ruler-label {
+        position: absolute;
+        bottom: 3px;
+        padding-left: 4px;
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-sm);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+
+      .ruler-label[data-kind='beat'] {
+        color: var(--text-subtle);
+      }
+
+      .playhead-cap {
+        position: absolute;
+        bottom: 0;
+        width: 9px;
+        height: 9px;
+        background: var(--accent);
+        clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+        transform: translateX(-4px);
+        pointer-events: none;
+        z-index: 6;
+      }
+
+      .roll-gutter {
+        grid-column: 1;
+        grid-row: 2;
+        position: sticky;
+        left: 0;
+        z-index: 4;
+        background: var(--panel);
+        border-right: 1px solid var(--grid);
+        overflow: hidden;
+        user-select: none;
+      }
+
+      .roll-grid {
+        grid-column: 2;
+        grid-row: 2;
+        position: relative;
+        background: var(--roll-bg);
+        overflow: hidden;
+        user-select: none;
+      }
+
+      .c-tick {
+        position: absolute;
+        right: 0;
+        height: 1px;
+        pointer-events: none;
+      }
+
+      .c-tick[data-tier='root'] {
+        width: 100%;
+        background: var(--control-border);
+      }
+
+      .c-tick[data-tier='fifth'] {
+        width: 10px;
+        background: var(--control-border);
+      }
+
+      .c-tick[data-tier='subset'] {
+        width: 6px;
+        background: var(--grid);
+      }
+
+      .c-label {
+        position: absolute;
+        left: 6px;
+        transform: translateY(-50%);
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-xs);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        color: var(--text);
+        pointer-events: none;
+      }
+
+      .c-label[data-tier='fifth'] {
+        color: var(--text-muted);
+      }
+
+      .pitch-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px solid var(--roll-grid-row);
+        pointer-events: none;
+      }
+
+      .pitch-line[data-octave='true'] {
+        border-top-color: var(--roll-grid-octave);
+      }
+
+      .pitch-line[data-faint='true'] {
+        border-top-color: color-mix(in srgb, var(--roll-grid-row) 45%, transparent);
+      }
+
+      .row-band-root {
+        position: absolute;
+        left: 0;
+        right: 0;
+        background: color-mix(in srgb, var(--mark-blue) 9%, transparent);
+        pointer-events: none;
+      }
+
+      /* Live hover guide synced from the 2D picker */
+      .hover-guide {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: var(--accent);
+        pointer-events: none;
+        z-index: 4;
+        display: none;
+      }
+
+      .hover-guide-tag {
+        position: absolute;
+        left: 4px;
+        top: -16px;
+        padding: 1px 4px;
+        background: var(--panel-raised);
+        border: 1px solid var(--accent);
+        border-radius: var(--radius-hairline);
+        color: var(--text);
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-xs);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+
+      .time-line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-left: 1px solid var(--roll-grid-beat);
+        pointer-events: none;
+      }
+
+      .time-line[data-kind='bar'] {
+        border-left-color: var(--roll-grid-bar);
+      }
+
+      .time-line[data-kind='sub'] {
+        border-left-color: var(--roll-grid-sub);
+      }
+
+      .playhead-line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: var(--accent);
+        pointer-events: none;
+        z-index: 5;
+      }
+
+      /* Notes (verbatim from PianoRoll.module.css) */
+      .note {
+        --fill: var(--accent);
+        position: absolute;
+        display: flex;
+        align-items: center;
+        padding: 0 4px;
+        background-color: var(--fill);
+        border: 1px solid color-mix(in srgb, var(--fill) 77%, var(--roll-note-edge));
+        border-radius: 0;
+        color: var(--mantine-color-white);
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-xs);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        z-index: 2;
+        cursor: pointer;
+      }
+
+      .note[data-limit='5'] {
+        --fill: color-mix(in srgb, var(--mark-orange) var(--roll-note-tone), var(--roll-note-neutral));
+        color: var(--roll-note-colored-text);
+      }
+
+      .note[data-limit='7'] {
+        --fill: color-mix(in srgb, var(--mark-violet) var(--roll-note-tone), var(--roll-note-neutral));
+        color: var(--roll-note-colored-text);
+      }
+
+      .note[data-limit='3'] {
+        --fill: color-mix(in srgb, var(--mark-green) var(--roll-note-tone), var(--roll-note-neutral));
+        color: var(--roll-note-colored-text);
+      }
+
+      .note[data-selected='true'] {
+        border-color: var(--text);
+        outline: 1px solid var(--text);
+        outline-offset: -2px;
+        z-index: 3;
+      }
+
+      .note[data-sounding='true']:not([data-selected='true']) {
+        box-shadow: inset 0 0 0 1px var(--mantine-color-white);
+      }
+
+      /* Shared Panel Footer (Bitwig hover help / ready line) */
+      .panel-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        height: 22px;
+        padding: 0 8px;
+        background: var(--panel-header);
+        border-top: 1px solid var(--grid);
+        font-size: var(--mantine-font-size-xs);
+        color: var(--text-muted);
+        flex: 0 0 auto;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      .footer-status {
+        font-family: var(--mantine-font-family-monospace);
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+      }
+
+      /* SVG Lattice & Isomorphic Pad styling */
+      .lat-edge {
+        stroke: var(--grid);
+        stroke-width: 1;
+        opacity: 0.75;
+      }
+
+      .lat-chord-edge {
+        stroke: var(--accent);
+        stroke-width: 1.5;
+        opacity: 0.9;
+      }
+
+      .lat-node {
+        cursor: pointer;
+      }
+
+      .lat-node rect,
+      .lat-node circle {
+        transition: none;
+      }
+
+      .lat-node:hover .node-shape {
+        stroke: var(--text);
+        stroke-width: 1.5;
+      }
+
+      .node-label {
+        font-family: var(--mantine-font-family-monospace);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+        fill: var(--text);
+        pointer-events: none;
+        text-anchor: middle;
+      }
+
+      .node-sub {
+        font-family: var(--mantine-font-family-monospace);
+        font-size: 9.5px;
+        font-variant-numeric: tabular-nums;
+        fill: var(--text-muted);
+        pointer-events: none;
+        text-anchor: middle;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <section class="editor-panel" aria-label="Note Editor with Synced 2D Pitch Picker">
+        <!-- Single Shared Panel Header -->
+        <header class="editor-toolbar">
+          <div class="tb-group">
+            <span>Note Editor</span>
+            <span class="tb-sep"></span>
+
+            <label class="field-label" for="edo-select">Tuning</label>
+            <select id="edo-select" class="w-select">
+              <option value="12">12-EDO</option>
+              <option value="31" selected>31-EDO</option>
+              <option value="41">41-EDO</option>
+              <option value="53">53-EDO</option>
+            </select>
+
+            <span class="tb-sep"></span>
+
+            <span class="field-label">Picker</span>
+            <div class="w-seg" role="group" aria-label="2D Pitch Picker mode">
+              <button type="button" data-picker-btn="lattice" aria-pressed="true">Lattice</button>
+              <button type="button" data-picker-btn="iso" aria-pressed="false">Isomorphic</button>
+              <button type="button" data-picker-btn="off" aria-pressed="false">Off</button>
+            </div>
+
+            <div class="w-seg" role="group" aria-label="Picker dock position">
+              <button type="button" data-dock-btn="left" aria-pressed="true" title="Dock picker on left">Left</button>
+              <button type="button" data-dock-btn="bottom" aria-pressed="false" title="Dock picker on bottom">Bottom</button>
+            </div>
+          </div>
+
+          <div class="tb-group">
+            <span class="field-label">Octave</span>
+            <div class="w-seg" role="group" aria-label="Picker entry octave">
+              <button type="button" data-oct-btn="3" aria-pressed="false">3</button>
+              <button type="button" data-oct-btn="4" aria-pressed="true">4</button>
+              <button type="button" data-oct-btn="5" aria-pressed="false">5</button>
+            </div>
+
+            <span class="tb-sep"></span>
+
+            <span class="field-label">Zoom Y</span>
+            <button type="button" class="w-btn icon-only" id="zoom-out" title="Zoom out vertically">
+              <svg class="icon-svg" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M2.5 6h7" stroke="currentColor" stroke-width="1" />
+              </svg>
+            </button>
+            <span class="mono-readout" id="zoom-readout" style="min-width: 44px; text-align: center">180px</span>
+            <button type="button" class="w-btn icon-only" id="zoom-in" title="Zoom in vertically">
+              <svg class="icon-svg" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M2.5 6h7M6 2.5v7" stroke="currentColor" stroke-width="1" />
+              </svg>
+            </button>
+
+            <span class="tb-sep"></span>
+
+            <div class="w-seg" role="group" aria-label="Color scheme">
+              <button type="button" data-scheme-btn="dark" aria-pressed="true">Dark</button>
+              <button type="button" data-scheme-btn="light" aria-pressed="false">Light</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Unified Panel Body: 2D Picker + Draggable Splitter + Compact Contour Roll -->
+        <div class="editor-body" id="editor-body" data-dock="left" data-picker="lattice">
+          <!-- 2D Pitch Picker Sub-Pane -->
+          <aside class="picker-pane" id="picker-pane" aria-label="2D Pitch Picker">
+            <div class="picker-subbar">
+              <span class="mono-readout" id="picker-title">5-limit Lattice (3/2 × 5/4)</span>
+              <div class="w-seg" id="septimal-seg" role="group" aria-label="7-limit layer">
+                <button type="button" data-z7="-1" aria-pressed="false">÷7</button>
+                <button type="button" data-z7="0" aria-pressed="true">0</button>
+                <button type="button" data-z7="1" aria-pressed="false">×7</button>
+              </div>
+              <div class="w-seg" id="iso-seg" role="group" aria-label="Isomorphic layout" style="display: none">
+                <button type="button" data-iso-layout="wicki" aria-pressed="true">Wicki-Hayden</button>
+                <button type="button" data-iso-layout="bosanquet" aria-pressed="false">Bosanquet</button>
+              </div>
+            </div>
+
+            <div class="picker-canvas-wrap" id="picker-canvas-wrap">
+              <svg class="picker-svg" id="picker-svg"></svg>
+            </div>
+
+            <div class="picker-legend">
+              <div class="legend-items">
+                <span class="legend-dot"><span class="dot dia" style="background: var(--mark-blue)"></span>Root</span>
+                <span class="legend-dot"><span class="dot" style="background: var(--mark-green)"></span>3</span>
+                <span class="legend-dot"><span class="dot sq" style="background: var(--mark-orange)"></span>5</span>
+                <span class="legend-dot"><span class="dot dia" style="background: var(--mark-violet)"></span>7</span>
+              </div>
+              <span id="picker-mode-hint">Insert @ Beat 1.0</span>
+            </div>
+          </aside>
+
+          <div class="splitter" id="splitter" title="Drag to resize picker"></div>
+
+          <!-- Compact Constant-Octave Contour Roll -->
+          <div class="roll-pane">
+            <div class="roll-scroller" id="roll-scroller">
+              <div class="roll-content" id="roll-content">
+                <div class="roll-corner" id="roll-corner">31-EDO</div>
+                <div class="roll-ruler" id="roll-ruler"></div>
+                <div class="roll-gutter" id="roll-gutter"></div>
+                <div class="roll-grid" id="roll-grid">
+                  <div class="hover-guide" id="hover-guide">
+                    <span class="hover-guide-tag" id="hover-guide-tag"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Panel Footer (Bitwig hover help / ready line) -->
+        <footer class="panel-footer">
+          <span id="footer-help">Scrub ruler to inspect chords on lattice · Click a note to select, then click lattice to repitch · Hover picker for pitch line.</span>
+          <span class="footer-status" id="footer-status">Beat 1.0 · 3 sounding</span>
+        </footer>
+      </section>
+    </div>
+
+    <script>
+      // Per-EDO generator steps for 3/2 (fifth), 5/4 (major third), 7/4 (harmonic seventh), and whole-tone
+      const EDO_MAP = {
+        12: { fifth: 7, third: 4, seventh: 10, whole: 2, names: { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 10: 'Bb', 11: 'B' } },
+        31: {
+          fifth: 18,
+          third: 10,
+          seventh: 25,
+          whole: 5,
+          names: {
+            0: 'C', 2: 'C#', 3: 'Db', 5: 'D', 7: 'D+', 8: 'Eb', 10: 'E', 13: 'F',
+            15: 'F#', 18: 'G', 20: 'G#', 21: 'Ab', 23: 'A', 25: 'A+', 26: 'Bb', 28: 'B',
+          },
+        },
+        41: { fifth: 24, third: 13, seventh: 33, whole: 7, names: { 0: 'C', 7: 'D', 13: 'E', 17: 'F', 24: 'G', 30: 'A', 33: 'A+', 37: 'B' } },
+        53: { fifth: 31, third: 17, seventh: 43, whole: 9, names: { 0: 'C', 9: 'D', 17: 'E', 22: 'F', 31: 'G', 39: 'A', 43: 'A+', 48: 'B' } },
+      };
+
+      const PHRASE_TEMPLATE = [
+        // Bar 1: C-E-G-A+ (4:5:6:7 septimal chord!)
+        { start: 0, dur: 2.0, oct: 3, cents: 0, limit: 1 },
+        { start: 0, dur: 2.0, oct: 4, cents: 0, limit: 1 },
+        { start: 0, dur: 1.5, oct: 4, cents: 387, limit: 5 },
+        { start: 0, dur: 2.0, oct: 4, cents: 697, limit: 3 },
+        { start: 1.0, dur: 1.5, oct: 4, cents: 968, limit: 7 },
+        { start: 2.0, dur: 2.0, oct: 3, cents: 503, limit: 3 },
+        { start: 2.0, dur: 1.5, oct: 4, cents: 503, limit: 3 },
+        { start: 2.5, dur: 1.5, oct: 4, cents: 890, limit: 5 },
+        { start: 3.0, dur: 1.0, oct: 5, cents: 0, limit: 1 },
+
+        // Bar 2: Septimal voice-leading
+        { start: 4.0, dur: 2.0, oct: 3, cents: 697, limit: 3 },
+        { start: 4.0, dur: 1.5, oct: 4, cents: 194, limit: 3 },
+        { start: 4.5, dur: 1.5, oct: 4, cents: 581, limit: 7 },
+        { start: 5.0, dur: 1.5, oct: 4, cents: 1084, limit: 5 },
+        { start: 6.0, dur: 2.0, oct: 3, cents: 697, limit: 3 },
+        { start: 6.5, dur: 1.5, oct: 4, cents: 271, limit: 7 },
+        { start: 7.0, dur: 1.0, oct: 4, cents: 0, limit: 1 },
+
+        // Bar 3: Resolution & wide voicing
+        { start: 8.0, dur: 3.5, oct: 3, cents: 0, limit: 1 },
+        { start: 8.0, dur: 3.5, oct: 4, cents: 387, limit: 5 },
+        { start: 8.5, dur: 3.0, oct: 4, cents: 697, limit: 3 },
+        { start: 9.0, dur: 2.5, oct: 5, cents: 0, limit: 1 },
+        { start: 10.0, dur: 2.0, oct: 4, cents: 890, limit: 5 },
+
+        // Bar 4: Final cadence
+        { start: 12.0, dur: 3.5, oct: 3, cents: 0, limit: 1 },
+        { start: 12.0, dur: 3.5, oct: 4, cents: 0, limit: 1 },
+        { start: 12.0, dur: 3.5, oct: 4, cents: 387, limit: 5 },
+        { start: 12.0, dur: 3.5, oct: 4, cents: 697, limit: 3 },
+      ];
+
+      const state = {
+        edo: 31,
+        pickerMode: 'lattice', // 'lattice' | 'iso' | 'off'
+        isoLayout: 'wicki', // 'wicki' | 'bosanquet'
+        dock: 'left', // 'left' | 'bottom'
+        z7: 0, // -1, 0, +1 septimal layer on lattice
+        entryOctave: 4,
+        octavePx: 180,
+        minOctave: 3,
+        maxOctave: 5,
+        beats: 16,
+        beatWidth: 46,
+        playheadBeat: 0,
+        selectedNoteId: null,
+        notes: [],
+      };
+
+      function mod(n, m) {
+        return ((n % m) + m) % m;
+      }
+
+      function buildInitialNotes(edo) {
+        return PHRASE_TEMPLATE.map((tpl, idx) => {
+          const deg = Math.round((tpl.cents / 1200) * edo);
+          return {
+            id: idx + 1,
+            absStep: tpl.oct * edo + deg,
+            start: tpl.start,
+            dur: tpl.dur,
+            limit: tpl.limit,
+          };
+        });
+      }
+
+      function classifyDegree(deg, edo) {
+        if (deg === 0) return 1;
+        const m = EDO_MAP[edo];
+        // Check 3-limit (chain of fifths ±2)
+        for (let a = -2; a <= 2; a++) {
+          if (mod(a * m.fifth, edo) === deg) return 3;
+        }
+        // Check 5-limit
+        for (let a = -2; a <= 2; a++) {
+          for (let b = -1; b <= 1; b++) {
+            if (b !== 0 && mod(a * m.fifth + b * m.third, edo) === deg) return 5;
+          }
+        }
+        return 7;
+      }
+
+      function stepLabel(absStep, edo) {
+        const oct = Math.floor(absStep / edo);
+        const deg = mod(absStep, edo);
+        const cents = (deg / edo) * 1200;
+        const name = EDO_MAP[edo].names[deg] || '';
+        const short = name ? `${name}${deg === 0 ? oct : ''}` : `${deg}\\${edo}`;
+        const full = `${deg}\\${edo}${name ? ' ' + name + oct : ''} (${cents.toFixed(1)} c)`;
+        return { oct, deg, cents, name, short, full };
+      }
+
+      function soundingNotesAt(beat) {
+        return state.notes.filter((n) => beat >= n.start && beat < n.start + n.dur);
+      }
+
+      function limitColorVar(limit) {
+        if (limit === 1) return 'var(--mark-blue)';
+        if (limit === 3) return 'var(--mark-green)';
+        if (limit === 5) return 'var(--mark-orange)';
+        return 'var(--mark-violet)';
+      }
+
+      // ================================================================
+      // Hover guide synced between 2D Picker -> Contour Roll
+      // ================================================================
+      function showRollGuide(absStep) {
+        const guide = document.getElementById('hover-guide');
+        const tag = document.getElementById('hover-guide-tag');
+        if (absStep === null) {
+          guide.style.display = 'none';
+          return;
+        }
+        const topStep = (state.maxOctave + 1) * state.edo;
+        const padY = 14;
+        const y = padY + ((topStep - absStep) / state.edo) * state.octavePx;
+        const info = stepLabel(absStep, state.edo);
+        guide.style.top = `${Math.round(y)}px`;
+        guide.style.display = 'block';
+        tag.textContent = info.full;
+      }
+
+      // ================================================================
+      // 2D Pitch Picker Renderer (Lattice + Isomorphic Pad)
+      // ================================================================
+      function renderPicker() {
+        const svg = document.getElementById('picker-svg');
+        const wrap = document.getElementById('picker-canvas-wrap');
+        const W = Math.max(200, wrap.clientWidth);
+        const H = Math.max(140, wrap.clientHeight);
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        svg.innerHTML = '';
+
+        const { edo, pickerMode, isoLayout, z7, entryOctave, playheadBeat, selectedNoteId } = state;
+        const m = EDO_MAP[edo];
+
+        const sounding = soundingNotesAt(playheadBeat);
+        const soundingDegs = new Set(sounding.map((n) => mod(n.absStep, edo)));
+        const soundingAbs = new Set(sounding.map((n) => n.absStep));
+        const selectedNote = state.notes.find((n) => n.id === selectedNoteId) || null;
+        const selectedDeg = selectedNote ? mod(selectedNote.absStep, edo) : null;
+        const selectedAbs = selectedNote ? selectedNote.absStep : null;
+
+        document.getElementById('septimal-seg').style.display = pickerMode === 'lattice' ? 'inline-flex' : 'none';
+        document.getElementById('iso-seg').style.display = pickerMode === 'iso' ? 'inline-flex' : 'none';
+        document.getElementById('picker-title').textContent =
+          pickerMode === 'lattice'
+            ? `Lattice (3/2 × 5/4${z7 !== 0 ? (z7 > 0 ? ' · ×7' : ' · ÷7') : ''})`
+            : isoLayout === 'wicki'
+              ? `Wicki-Hayden (+${m.whole} / +${m.fifth})`
+              : `Bosanquet (+${m.whole} / +${Math.max((edo - 5 * m.whole) / 2, m.whole - (edo - 5 * m.whole) / 2)})`;
+
+        document.getElementById('picker-mode-hint').textContent = selectedNote
+          ? `Repitch selected (${stepLabel(selectedNote.absStep, edo).short})`
+          : `Insert @ Beat ${(playheadBeat + 1).toFixed(1)}`;
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const mk = (tag, attrs) => {
+          const el = document.createElementNS(ns, tag);
+          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+          return el;
+        };
+
+        if (pickerMode === 'lattice') {
+          // 5 columns of fifths (a = -2..+2), 3 rows of major thirds (b = +1.. -1)
+          const cols = [-2, -1, 0, 1, 2];
+          const rows = [1, 0, -1];
+          const padX = 32;
+          const padY = 26;
+          const stepX = (W - padX * 2) / (cols.length - 1);
+          const stepY = (H - padY * 2) / (rows.length - 1);
+
+          const nodes = [];
+          const byCoord = new Map();
+          for (let ri = 0; ri < rows.length; ri++) {
+            for (let ci = 0; ci < cols.length; ci++) {
+              const a = cols[ci];
+              const b = rows[ri];
+              const deg = mod(a * m.fifth + b * m.third + z7 * m.seventh, edo);
+              const x = padX + ci * stepX;
+              const y = padY + ri * stepY;
+              const limit = z7 !== 0 ? 7 : b !== 0 ? 5 : a !== 0 ? 3 : 1;
+              const node = { a, b, deg, x, y, limit };
+              nodes.push(node);
+              byCoord.set(`${a},${b}`, node);
+            }
+          }
+
+          // Background lattice grid edges
+          for (const n of nodes) {
+            const right = byCoord.get(`${n.a + 1},${n.b}`);
+            const up = byCoord.get(`${n.a},${n.b + 1}`);
+            if (right) svg.appendChild(mk('line', { class: 'lat-edge', x1: n.x, y1: n.y, x2: right.x, y2: right.y }));
+            if (up) svg.appendChild(mk('line', { class: 'lat-edge', x1: n.x, y1: n.y, x2: up.x, y2: up.y }));
+          }
+
+          // Active chord polygon edges connecting sounding nodes on this layer
+          const activeNodes = nodes.filter((n) => soundingDegs.has(n.deg));
+          for (let i = 0; i < activeNodes.length; i++) {
+            for (let j = i + 1; j < activeNodes.length; j++) {
+              const u = activeNodes[i];
+              const v = activeNodes[j];
+              if (Math.abs(u.a - v.a) <= 2 && Math.abs(u.b - v.b) <= 1) {
+                svg.appendChild(mk('line', { class: 'lat-chord-edge', x1: u.x, y1: u.y, x2: v.x, y2: v.y }));
+              }
+            }
+          }
+
+          // Draw nodes
+          const boxW = Math.min(50, Math.max(36, stepX - 10));
+          const boxH = Math.min(34, Math.max(26, stepY - 12));
+
+          for (const n of nodes) {
+            const isSounding = soundingDegs.has(n.deg);
+            const isSelected = selectedDeg === n.deg;
+            const absStep = entryOctave * edo + n.deg;
+            const info = stepLabel(absStep, edo);
+            const color = limitColorVar(n.limit);
+
+            const g = mk('g', { class: 'lat-node' });
+            const rect = mk('rect', {
+              class: 'node-shape',
+              x: n.x - boxW / 2,
+              y: n.y - boxH / 2,
+              width: boxW,
+              height: boxH,
+              rx: 3,
+              fill: isSounding
+                ? `color-mix(in srgb, ${color} 26%, var(--panel-slot))`
+                : 'var(--panel-slot)',
+              stroke: isSelected
+                ? 'var(--text)'
+                : isSounding
+                  ? color
+                  : 'var(--grid)',
+              'stroke-width': isSelected ? 2 : isSounding ? 1.5 : 1,
+            });
+            g.appendChild(rect);
+
+            // Top-left limit indicator bar
+            g.appendChild(
+              mk('rect', {
+                x: n.x - boxW / 2 + 1,
+                y: n.y - boxH / 2 + 1,
+                width: 3,
+                height: boxH - 2,
+                rx: 1,
+                fill: color,
+              })
+            );
+
+            const t1 = mk('text', { class: 'node-label', x: n.x + 1, y: n.y - 1 });
+            t1.textContent = info.name || `${n.deg}\\${edo}`;
+            g.appendChild(t1);
+
+            const t2 = mk('text', { class: 'node-sub', x: n.x + 1, y: n.y + 10 });
+            t2.textContent = `${n.deg}\\${edo}`;
+            g.appendChild(t2);
+
+            g.addEventListener('mouseenter', () => {
+              showRollGuide(absStep);
+              document.getElementById('footer-help').textContent = selectedNote
+                ? `${info.full} — Click to repitch selected note`
+                : `${info.full} — Click to insert at Beat ${(playheadBeat + 1).toFixed(1)}`;
+            });
+            g.addEventListener('mouseleave', () => showRollGuide(null));
+            g.addEventListener('click', () => handlePickerSelect(n.deg, n.limit));
+            svg.appendChild(g);
+          }
+        } else if (pickerMode === 'iso') {
+          // True unfolded pointy-top hexagonal isomorphic keyboard (no mod-octave wrapping!)
+          // Axial basis: Right (+1,0) = dx, Up-Right (0,+1) = du, Up-Left (-1,+1) = du - dx
+          const L = m.whole;
+          const s = (edo - 5 * L) / 2;
+          const dx = L;
+          const du = isoLayout === 'wicki' ? m.fifth : Math.max(s, L - s);
+
+          const sqrt3 = Math.sqrt(3);
+          const cols = isoLayout === 'wicki' ? 7 : 7;
+          const rows = isoLayout === 'wicki' ? 6 : 6;
+          const pad = 12;
+
+          // Compute hex radius R that fits cleanly inside (W, H)
+          const rByW = (W - pad * 2) / (sqrt3 * (cols + 0.5));
+          const rByH = (H - pad * 2) / (1.5 * (rows - 1) + 2);
+          const R = Math.max(14, Math.min(28, Math.min(rByW, rByH)));
+          const hexW = sqrt3 * R;
+          const rowH = 1.5 * R;
+
+          const gridW = hexW * (cols + 0.5);
+          const gridH = rowH * (rows - 1) + 2 * R;
+          const originX = (W - gridW) / 2 + hexW / 2;
+          const originY = (H - gridH) / 2 + R;
+
+          // Center the unfolded board around entryOctave * edo (C4 by default)
+          const centerCol = Math.floor(cols / 2);
+          const centerRow = Math.floor(rows / 2); // 0 = bottom, rows-1 = top
+          const baseAbs = entryOctave * edo;
+
+          const hexPoints = (cx, cy, rad) => {
+            const pts = [];
+            for (let i = 0; i < 6; i++) {
+              const ang = ((60 * i - 90) * Math.PI) / 180;
+              pts.push(`${(cx + rad * Math.cos(ang)).toFixed(1)},${(cy + rad * Math.sin(ang)).toFixed(1)}`);
+            }
+            return pts.join(' ');
+          };
+
+          for (let rowFromBottom = 0; rowFromBottom < rows; rowFromBottom++) {
+            const screenRow = rows - 1 - rowFromBottom;
+            const stagger = (rowFromBottom % 2) * (hexW / 2);
+            // Convert offset (col, rowFromBottom) to axial (q, r) relative to center
+            const rAxial = rowFromBottom - centerRow;
+            const baseQOffset = Math.floor(rowFromBottom / 2) - Math.floor(centerRow / 2);
+
+            for (let col = 0; col < cols; col++) {
+              const qAxial = col - centerCol - baseQOffset;
+              const absStep = baseAbs + qAxial * dx + rAxial * du;
+              const deg = mod(absStep, edo);
+              const info = stepLabel(absStep, edo);
+              const limit = classifyDegree(deg, edo);
+              const color = limitColorVar(limit);
+
+              const isExactSounding = soundingAbs.has(absStep);
+              const isClassSounding = !isExactSounding && soundingDegs.has(deg);
+              const isSelected = selectedAbs === absStep;
+
+              const cx = originX + col * hexW + stagger;
+              const cy = originY + screenRow * rowH;
+
+              const g = mk('g', { class: 'lat-node' });
+              const fill = isExactSounding
+                ? `color-mix(in srgb, ${color} 34%, var(--panel-slot))`
+                : isClassSounding
+                  ? `color-mix(in srgb, ${color} 14%, var(--panel-slot))`
+                  : deg === 0
+                    ? 'color-mix(in srgb, var(--mark-blue) 18%, var(--panel))'
+                    : 'var(--panel-slot)';
+
+              g.appendChild(
+                mk('polygon', {
+                  class: 'node-shape',
+                  points: hexPoints(cx, cy, R - 1.2),
+                  fill,
+                  stroke: isSelected
+                    ? 'var(--text)'
+                    : isExactSounding
+                      ? color
+                      : isClassSounding
+                        ? `color-mix(in srgb, ${color} 55%, var(--grid))`
+                        : 'var(--grid)',
+                  'stroke-width': isSelected ? 2 : isExactSounding ? 1.5 : 1,
+                })
+              );
+
+              const t1 = mk('text', {
+                class: 'node-label',
+                x: cx,
+                y: cy + (R >= 20 ? -1 : 3.5),
+              });
+              t1.textContent = info.name ? `${info.name}${info.oct}` : `${deg}`;
+              g.appendChild(t1);
+
+              if (R >= 20) {
+                const t2 = mk('text', { class: 'node-sub', x: cx, y: cy + 9.5 });
+                t2.textContent = `${deg}\\${edo}`;
+                g.appendChild(t2);
+              }
+
+              g.addEventListener('mouseenter', () => {
+                showRollGuide(absStep);
+                document.getElementById('footer-help').textContent = selectedNote
+                  ? `${info.full} — Click hex to repitch selected note to exact octave`
+                  : `${info.full} — Click hex to insert at Beat ${(playheadBeat + 1).toFixed(1)}`;
+              });
+              g.addEventListener('mouseleave', () => showRollGuide(null));
+              g.addEventListener('click', () => handlePickerSelectAbs(absStep, limit));
+              svg.appendChild(g);
+            }
+          }
+        }
+      }
+
+      function handlePickerSelectAbs(absStep, limit) {
+        const { playheadBeat, selectedNoteId } = state;
+        const selected = state.notes.find((n) => n.id === selectedNoteId);
+        if (selected) {
+          selected.absStep = absStep;
+          selected.limit = limit;
+        } else {
+          const newId = Date.now() + Math.random();
+          state.notes.push({
+            id: newId,
+            absStep,
+            start: playheadBeat,
+            dur: 1.0,
+            limit,
+          });
+          state.selectedNoteId = newId;
+        }
+        renderAll();
+      }
+
+      function handlePickerSelect(deg, limit) {
+        const { edo, entryOctave, playheadBeat, selectedNoteId } = state;
+        const selected = state.notes.find((n) => n.id === selectedNoteId);
+        if (selected) {
+          // Repitch the selected note in place (keep its octave)
+          const oct = Math.floor(selected.absStep / edo);
+          selected.absStep = oct * edo + deg;
+          selected.limit = limit;
+        } else {
+          // Insert a new note at the playhead beat
+          const newId = Date.now() + Math.random();
+          state.notes.push({
+            id: newId,
+            absStep: entryOctave * edo + deg,
+            start: playheadBeat,
+            dur: 1.0,
+            limit,
+          });
+          state.selectedNoteId = newId;
+        }
+        renderAll();
+      }
+
+      // ================================================================
+      // Compact Constant-Octave Contour Roll Renderer
+      // ================================================================
+      function renderRoll() {
+        const { edo, octavePx, minOctave, maxOctave, beats, beatWidth, playheadBeat, selectedNoteId } = state;
+        const m = EDO_MAP[edo];
+        const totalOctaves = maxOctave - minOctave + 1;
+        const padY = 14;
+        const totalH = totalOctaves * octavePx + padY * 2;
+        const totalW = beats * beatWidth;
+        const topStep = (maxOctave + 1) * edo;
+        const botStep = minOctave * edo;
+        const stepToY = (absStep) => padY + ((topStep - absStep) / edo) * octavePx;
+        const noteH = Math.max(9, Math.min(18, Math.round(octavePx / 18)));
+
+        document.getElementById('roll-corner').textContent = `${edo}-EDO`;
+        document.getElementById('zoom-readout').textContent = `${octavePx}px`;
+
+        // Ruler
+        const rulerEl = document.getElementById('roll-ruler');
+        rulerEl.style.width = `${totalW}px`;
+        rulerEl.innerHTML = '';
+        for (let b = 0; b <= beats; b++) {
+          const x = b * beatWidth;
+          const isBar = b % 4 === 0;
+          const tick = document.createElement('div');
+          tick.className = 'ruler-tick';
+          tick.dataset.kind = isBar ? 'bar' : 'beat';
+          tick.style.left = `${x}px`;
+          rulerEl.appendChild(tick);
+          if (b < beats) {
+            const lbl = document.createElement('span');
+            lbl.className = 'ruler-label';
+            lbl.dataset.kind = isBar ? 'bar' : 'beat';
+            lbl.style.left = `${x}px`;
+            lbl.textContent = isBar ? `${b / 4 + 1}` : `${Math.floor(b / 4) + 1}.${(b % 4) + 1}`;
+            rulerEl.appendChild(lbl);
+          }
+        }
+        const cap = document.createElement('div');
+        cap.className = 'playhead-cap';
+        cap.style.left = `${playheadBeat * beatWidth}px`;
+        rulerEl.appendChild(cap);
+
+        // Gutter (minimal landmarks only: Octaves + Fifths)
+        const gutterEl = document.getElementById('roll-gutter');
+        const gridEl = document.getElementById('roll-grid');
+        gutterEl.style.height = `${totalH}px`;
+        gridEl.style.height = `${totalH}px`;
+        gridEl.style.width = `${totalW}px`;
+        gutterEl.innerHTML = '';
+
+        // Preserve hover guide element
+        const hoverGuide = document.getElementById('hover-guide');
+        gridEl.innerHTML = '';
+        gridEl.appendChild(hoverGuide);
+
+        for (let oct = minOctave; oct <= maxOctave + 1; oct++) {
+          const rootStep = oct * edo;
+          const yRoot = stepToY(rootStep);
+
+          const tick = document.createElement('div');
+          tick.className = 'c-tick';
+          tick.dataset.tier = 'root';
+          tick.style.top = `${yRoot}px`;
+          gutterEl.appendChild(tick);
+
+          const lbl = document.createElement('div');
+          lbl.className = 'c-label';
+          lbl.style.top = `${yRoot}px`;
+          lbl.textContent = `C${oct}`;
+          gutterEl.appendChild(lbl);
+
+          const pl = document.createElement('div');
+          pl.className = 'pitch-line';
+          pl.dataset.octave = 'true';
+          pl.style.top = `${yRoot}px`;
+          gridEl.appendChild(pl);
+
+          const rb = document.createElement('div');
+          rb.className = 'row-band-root';
+          rb.style.top = `${yRoot - noteH / 2}px`;
+          rb.style.height = `${noteH}px`;
+          gridEl.appendChild(rb);
+
+          if (oct <= maxOctave) {
+            // Fifth landmark
+            const fifthY = stepToY(rootStep + m.fifth);
+            const fTick = document.createElement('div');
+            fTick.className = 'c-tick';
+            fTick.dataset.tier = 'fifth';
+            fTick.style.top = `${fifthY}px`;
+            gutterEl.appendChild(fTick);
+
+            if (octavePx >= 140) {
+              const fLbl = document.createElement('div');
+              fLbl.className = 'c-label';
+              fLbl.dataset.tier = 'fifth';
+              fLbl.style.top = `${fifthY}px`;
+              fLbl.textContent = `G${oct}`;
+              gutterEl.appendChild(fLbl);
+            }
+
+            const fLine = document.createElement('div');
+            fLine.className = 'pitch-line';
+            fLine.dataset.faint = 'true';
+            fLine.style.top = `${fifthY}px`;
+            gridEl.appendChild(fLine);
+
+            // Major third faint guide
+            const thirdY = stepToY(rootStep + m.third);
+            const tLine = document.createElement('div');
+            tLine.className = 'pitch-line';
+            tLine.dataset.faint = 'true';
+            tLine.style.top = `${thirdY}px`;
+            gridEl.appendChild(tLine);
+          }
+        }
+
+        // Vertical time lines
+        for (let b = 0; b <= beats * 2; b++) {
+          const x = (b / 2) * beatWidth;
+          const tl = document.createElement('div');
+          tl.className = 'time-line';
+          tl.dataset.kind = b % 8 === 0 ? 'bar' : b % 2 === 0 ? 'beat' : 'sub';
+          tl.style.left = `${x}px`;
+          gridEl.appendChild(tl);
+        }
+
+        // Playhead line
+        const ph = document.createElement('div');
+        ph.className = 'playhead-line';
+        ph.style.left = `${playheadBeat * beatWidth}px`;
+        gridEl.appendChild(ph);
+
+        // Notes
+        const sounding = soundingNotesAt(playheadBeat);
+        const soundingIds = new Set(sounding.map((n) => n.id));
+
+        for (const n of state.notes) {
+          const info = stepLabel(n.absStep, edo);
+          const yCenter = stepToY(n.absStep);
+          const el = document.createElement('div');
+          el.className = 'note';
+          el.style.left = `${n.start * beatWidth + 1}px`;
+          el.style.width = `${Math.max(8, n.dur * beatWidth - 2)}px`;
+          el.style.top = `${Math.round(yCenter - noteH / 2)}px`;
+          el.style.height = `${noteH}px`;
+          el.dataset.limit = String(n.limit);
+          if (n.id === selectedNoteId) el.dataset.selected = 'true';
+          if (soundingIds.has(n.id)) el.dataset.sounding = 'true';
+          if (noteH >= 10) el.textContent = info.short;
+          el.title = info.full;
+
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.selectedNoteId = state.selectedNoteId === n.id ? null : n.id;
+            renderAll();
+          });
+          el.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            state.notes = state.notes.filter((x) => x.id !== n.id);
+            if (state.selectedNoteId === n.id) state.selectedNoteId = null;
+            renderAll();
+          });
+          el.addEventListener('mouseenter', () => {
+            document.getElementById('footer-help').textContent =
+              `Note ${info.full} · Click to select & repitch from 2D picker · Double-click to delete`;
+          });
+          gridEl.appendChild(el);
+        }
+
+        // Click empty roll deselects & moves playhead to clicked beat
+        gridEl.onclick = (e) => {
+          const rect = gridEl.getBoundingClientRect();
+          const xRel = e.clientX - rect.left;
+          state.selectedNoteId = null;
+          state.playheadBeat = Math.max(0, Math.min(beats - 0.5, Math.floor((xRel / beatWidth) * 2) / 2));
+          renderAll();
+        };
+
+        document.getElementById('footer-status').textContent =
+          `Beat ${(playheadBeat + 1).toFixed(1)} · ${sounding.length} sounding`;
+      }
+
+      function renderAll() {
+        renderRoll();
+        renderPicker();
+      }
+
+      // Ruler scrubbing for playhead
+      const rulerEl = document.getElementById('roll-ruler');
+      let scrubbing = false;
+      function updatePlayheadFromEvent(e) {
+        const rect = rulerEl.getBoundingClientRect();
+        const x = Math.max(0, e.clientX - rect.left);
+        state.playheadBeat = Math.max(0, Math.min(state.beats - 0.5, Math.floor((x / state.beatWidth) * 2) / 2));
+        renderAll();
+      }
+      rulerEl.addEventListener('pointerdown', (e) => {
+        scrubbing = true;
+        rulerEl.setPointerCapture(e.pointerId);
+        updatePlayheadFromEvent(e);
+      });
+      rulerEl.addEventListener('pointermove', (e) => {
+        if (scrubbing) updatePlayheadFromEvent(e);
+      });
+      rulerEl.addEventListener('pointerup', () => {
+        scrubbing = false;
+      });
+
+      // Resizable splitter between 2D picker and contour roll
+      const splitter = document.getElementById('splitter');
+      const pickerPane = document.getElementById('picker-pane');
+      const editorBody = document.getElementById('editor-body');
+      let resizing = false;
+
+      splitter.addEventListener('pointerdown', (e) => {
+        resizing = true;
+        splitter.dataset.dragging = 'true';
+        splitter.setPointerCapture(e.pointerId);
+      });
+      splitter.addEventListener('pointermove', (e) => {
+        if (!resizing) return;
+        const bodyRect = editorBody.getBoundingClientRect();
+        if (state.dock === 'left') {
+          const w = Math.max(220, Math.min(520, e.clientX - bodyRect.left));
+          pickerPane.style.width = `${w}px`;
+        } else {
+          const h = Math.max(150, Math.min(360, bodyRect.bottom - e.clientY));
+          pickerPane.style.height = `${h}px`;
+        }
+        renderPicker();
+      });
+      splitter.addEventListener('pointerup', () => {
+        resizing = false;
+        delete splitter.dataset.dragging;
+      });
+
+      // Controls wiring
+      document.getElementById('edo-select').addEventListener('change', (e) => {
+        state.edo = Number(e.target.value);
+        state.selectedNoteId = null;
+        state.notes = buildInitialNotes(state.edo);
+        renderAll();
+      });
+
+      document.querySelectorAll('[data-picker-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.pickerMode = btn.dataset.pickerBtn;
+          editorBody.dataset.picker = state.pickerMode;
+          document.querySelectorAll('[data-picker-btn]').forEach((b) => b.setAttribute('aria-pressed', (b === btn).toString()));
+          renderPicker();
+        });
+      });
+
+      document.querySelectorAll('[data-dock-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.dock = btn.dataset.dockBtn;
+          editorBody.dataset.dock = state.dock;
+          document.querySelectorAll('[data-dock-btn]').forEach((b) => b.setAttribute('aria-pressed', (b === btn).toString()));
+          requestAnimationFrame(renderPicker);
+        });
+      });
+
+      document.querySelectorAll('[data-z7]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.z7 = Number(btn.dataset.z7);
+          document.querySelectorAll('[data-z7]').forEach((b) => b.setAttribute('aria-pressed', (b === btn).toString()));
+          renderPicker();
+        });
+      });
+
+      document.querySelectorAll('[data-iso-layout]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.isoLayout = btn.dataset.isoLayout;
+          document.querySelectorAll('[data-iso-layout]').forEach((b) => b.setAttribute('aria-pressed', (b === btn).toString()));
+          renderPicker();
+        });
+      });
+
+      document.querySelectorAll('[data-oct-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.entryOctave = Number(btn.dataset.octBtn);
+          document.querySelectorAll('[data-oct-btn]').forEach((b) => b.setAttribute('aria-pressed', (b === btn).toString()));
+          renderPicker();
+        });
+      });
+
+      document.getElementById('zoom-in').addEventListener('click', () => {
+        state.octavePx = Math.min(340, state.octavePx + 30);
+        renderRoll();
+      });
+      document.getElementById('zoom-out').addEventListener('click', () => {
+        state.octavePx = Math.max(120, state.octavePx - 30);
+        renderRoll();
+      });
+
+      document.querySelectorAll('[data-scheme-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.documentElement.setAttribute('data-mantine-color-scheme', btn.dataset.schemeBtn);
+          document.querySelectorAll('[data-scheme-btn]').forEach((b) => b.setAttribute('aria-pressed', (b === btn).toString()));
+        });
+      });
+
+      window.addEventListener('resize', renderPicker);
+
+      // Boot
+      state.notes = buildInitialNotes(state.edo);
+      renderAll();
+
+      requestAnimationFrame(() => {
+        const scroller = document.getElementById('roll-scroller');
+        scroller.scrollTop = Math.max(0, (scroller.scrollHeight - scroller.clientHeight) * 0.45);
+      });
+    </script>
+  </body>
+</html>

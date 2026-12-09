@@ -1,0 +1,1509 @@
+<!doctype html>
+<html lang="en" data-mantine-color-scheme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mock — High-Cardinality EDO Piano Roll Layouts (Weighted Rows vs. Constant-Octave)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=IBM+Plex+Sans:wght@400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /*
+       * Theme tokens & semantic roles copied verbatim from:
+       *   src/theme/tokens.ts, src/theme/semantic.ts, src/theme/radix.ts,
+       *   src/theme/foundation.ts, src/theme/global.css,
+       *   src/components/PianoRoll/PianoRoll.module.css
+       */
+      :root {
+        --mantine-color-white: #fbf9f5;
+        --mantine-color-black: #1b1814;
+
+        --mantine-color-gray-0: #f3f0ea;
+        --mantine-color-gray-1: #ece8e0;
+        --mantine-color-gray-2: #ddd7cc;
+        --mantine-color-gray-3: #b8b0a3;
+        --mantine-color-gray-4: #8c8478;
+        --mantine-color-gray-5: #6f685e;
+        --mantine-color-gray-6: #554f47;
+        --mantine-color-gray-7: #3a352f;
+        --mantine-color-gray-8: #27231f;
+        --mantine-color-gray-9: #1b1814;
+
+        --mantine-color-dark-0: #ece9e4;
+        --mantine-color-dark-1: #d2cfca;
+        --mantine-color-dark-2: #b9b5af;
+        --mantine-color-dark-3: #a4a09c;
+        --mantine-color-dark-4: #8a8682;
+        --mantine-color-dark-5: #514e49;
+        --mantine-color-dark-6: #44413c;
+        --mantine-color-dark-7: #363430;
+        --mantine-color-dark-8: #2a2825;
+        --mantine-color-dark-9: #1e1c1a;
+
+        --mantine-primary-color-0: #eef3fb;
+        --mantine-primary-color-5: #5680c2;
+        --mantine-primary-color-filled: #4772b3;
+        --mantine-primary-color-9: #1f3557;
+
+        --mantine-font-family: 'IBM Plex Sans', sans-serif;
+        --mantine-font-family-monospace: 'DM Mono', monospace;
+
+        --mantine-font-size-xs: 11px;
+        --mantine-font-size-sm: 12px;
+        --mantine-font-size-md: 13px;
+        --mantine-font-size-lg: 15px;
+
+        --mantine-line-height-xs: 1.2;
+        --mantine-line-height-sm: 1.25;
+        --mantine-line-height-md: 1.3;
+
+        --radius-panel: 2px;
+        --radius-control: 3px;
+        --radius-hairline: 2px;
+
+        --ui-row-height: 22px;
+        --ui-strip-height: 26px;
+
+        --accent: var(--mantine-primary-color-filled);
+        --focus-ring: var(--mantine-primary-color-filled);
+
+        font-synthesis-weight: none;
+      }
+
+      html[data-mantine-color-scheme='dark'] {
+        --surface: var(--mantine-color-dark-8);
+        --panel: var(--mantine-color-dark-7);
+        --panel-raised: var(--mantine-color-dark-6);
+        --panel-inset: var(--mantine-color-dark-9);
+        --panel-well: var(--mantine-color-dark-9);
+        --panel-slot: var(--mantine-color-dark-6);
+        --panel-body: var(--mantine-color-dark-5);
+        --panel-header: color-mix(in srgb, var(--mantine-color-dark-4) 10%, var(--mantine-color-dark-5));
+        --grid: color-mix(in srgb, var(--mantine-color-dark-4) 24%, var(--mantine-color-dark-5));
+        --chrome: color-mix(in srgb, var(--mantine-color-dark-4) 32%, var(--mantine-color-dark-5));
+        --control-border: var(--mantine-color-dark-4);
+        --border: var(--mantine-color-dark-5);
+
+        --text: var(--mantine-color-dark-0);
+        --text-muted: var(--mantine-color-dark-2);
+        --text-subtle: var(--mantine-color-dark-3);
+
+        --roll-bg: color-mix(in srgb, var(--mantine-color-dark-6) 72%, var(--mantine-color-dark-5));
+        --roll-band-alt: color-mix(in srgb, var(--mantine-color-dark-8) 46%, transparent);
+        --roll-grid-sub: color-mix(in srgb, var(--mantine-color-dark-4) 24%, transparent);
+        --roll-grid-beat: color-mix(in srgb, var(--mantine-color-dark-3) 26%, transparent);
+        --roll-grid-bar: color-mix(in srgb, var(--mantine-color-dark-2) 40%, transparent);
+        --roll-grid-row: color-mix(in srgb, var(--mantine-color-dark-9) 45%, transparent);
+        --roll-grid-octave: color-mix(in srgb, var(--mantine-color-dark-9) 85%, transparent);
+        --roll-note-tone: 84%;
+        --roll-note-neutral: color-mix(in srgb, var(--mantine-color-dark-4) 18%, var(--panel-body));
+        --roll-note-edge: var(--mantine-color-white);
+        --roll-note-colored-text: var(--mantine-color-black);
+
+        --mark-blue: #70b8ff;
+        --mark-green: #3dd68c;
+        --mark-orange: #ffa057;
+        --mark-violet: #baa7ff;
+        --mark-cyan: #4ccce6;
+        --mark-red: #ff9592;
+      }
+
+      html[data-mantine-color-scheme='light'] {
+        --surface: var(--mantine-color-gray-0);
+        --panel: color-mix(in srgb, var(--mantine-color-gray-0) 40%, var(--mantine-color-white));
+        --panel-raised: var(--mantine-color-white);
+        --panel-inset: var(--mantine-color-gray-2);
+        --panel-well: var(--mantine-color-gray-2);
+        --panel-slot: var(--mantine-color-gray-1);
+        --panel-body: var(--mantine-color-white);
+        --panel-header: var(--mantine-color-gray-1);
+        --grid: color-mix(in srgb, var(--mantine-color-gray-3) 45%, var(--mantine-color-gray-2));
+        --chrome: var(--mantine-color-white);
+        --control-border: var(--mantine-color-gray-4);
+        --border: var(--mantine-color-gray-2);
+
+        --text: var(--mantine-color-black);
+        --text-muted: var(--mantine-color-gray-6);
+        --text-subtle: var(--mantine-color-gray-5);
+
+        --roll-bg: var(--mantine-color-gray-0);
+        --roll-band-alt: color-mix(in srgb, var(--mantine-color-gray-2) 55%, transparent);
+        --roll-grid-sub: color-mix(in srgb, var(--mantine-color-gray-3) 36%, transparent);
+        --roll-grid-beat: color-mix(in srgb, var(--mantine-color-gray-4) 36%, transparent);
+        --roll-grid-bar: color-mix(in srgb, var(--mantine-color-gray-6) 44%, transparent);
+        --roll-grid-row: color-mix(in srgb, var(--mantine-color-gray-3) 42%, transparent);
+        --roll-grid-octave: color-mix(in srgb, var(--mantine-color-gray-5) 45%, transparent);
+        --roll-note-tone: 88%;
+        --roll-note-neutral: color-mix(in srgb, var(--mantine-color-gray-5) 55%, var(--mantine-color-gray-3));
+        --roll-note-edge: var(--mantine-color-black);
+        --roll-note-colored-text: var(--mantine-color-white);
+
+        --mark-blue: #0d74ce;
+        --mark-green: #218358;
+        --mark-orange: #cc4e00;
+        --mark-violet: #6550b9;
+        --mark-cyan: #107d98;
+        --mark-red: #ce2c31;
+      }
+
+      * {
+        box-sizing: border-box;
+        scrollbar-color: var(--control-border) transparent;
+        scrollbar-width: thin;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: var(--surface);
+        color: var(--text);
+        font-family: var(--mantine-font-family);
+        font-size: var(--mantine-font-size-md);
+        font-weight: 400;
+        line-height: var(--mantine-line-height-md);
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        width: 100vw;
+        padding: 6px;
+        gap: 6px;
+      }
+
+      /* Top bar */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: var(--ui-strip-height);
+        padding: 2px 6px;
+        background: var(--panel-header);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+      }
+
+      .topbar-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .topbar-title {
+        color: var(--text);
+        font-size: var(--mantine-font-size-md);
+        font-weight: 400;
+        white-space: nowrap;
+      }
+
+      .topbar-sep {
+        width: 1px;
+        height: 14px;
+        background: var(--grid);
+      }
+
+      .field-label {
+        color: var(--text-muted);
+        font-size: var(--mantine-font-size-sm);
+        white-space: nowrap;
+      }
+
+      /* Blender 2-tier widget surfaces (UI-RULES.md §3) */
+      /* Tier 1: recessed well (wcol_menu / wcol_text) */
+      .w-select {
+        height: var(--ui-row-height);
+        padding: 0 6px;
+        background: var(--surface);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        color: var(--text);
+        font-family: var(--mantine-font-family);
+        font-size: var(--mantine-font-size-md);
+        font-weight: 400;
+        line-height: var(--mantine-line-height-md);
+        cursor: pointer;
+      }
+
+      .w-select:hover {
+        background: var(--panel-slot);
+        border-color: var(--control-border);
+      }
+
+      .w-select:focus-visible {
+        outline: none;
+        border-color: var(--focus-ring);
+      }
+
+      /* Tier 2: raised push button (wcol_regular) */
+      .w-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: var(--ui-row-height);
+        min-width: var(--ui-row-height);
+        padding: 0 8px;
+        background: var(--panel-slot);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        color: var(--text);
+        font-family: var(--mantine-font-family);
+        font-size: var(--mantine-font-size-md);
+        font-weight: 400;
+        line-height: var(--mantine-line-height-md);
+        cursor: pointer;
+      }
+
+      .w-btn.icon-only {
+        padding: 0;
+        width: var(--ui-row-height);
+      }
+
+      .w-btn:hover {
+        background: var(--chrome);
+      }
+
+      .w-btn:focus-visible {
+        outline: 1px solid var(--focus-ring);
+        outline-offset: -1px;
+      }
+
+      /* Tier 2: joined segmented control (wcol_radio) */
+      .w-seg {
+        display: inline-flex;
+        height: var(--ui-row-height);
+        background: var(--panel-slot);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        overflow: hidden;
+        padding: 0;
+      }
+
+      .w-seg button {
+        height: 100%;
+        padding: 0 8px;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font-family: var(--mantine-font-family);
+        font-size: var(--mantine-font-size-md);
+        font-weight: 400;
+        line-height: var(--mantine-line-height-md);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .w-seg button + button {
+        border-left: 1px solid var(--grid);
+      }
+
+      .w-seg button:hover:not([aria-pressed='true']) {
+        background: var(--chrome);
+      }
+
+      .w-seg button[aria-pressed='true'] {
+        background: var(--accent);
+        color: var(--mantine-color-white);
+      }
+
+      .mono-readout {
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-sm);
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      /* Main workspace split */
+      .panes {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .panes[data-layout='single-weighted'] {
+        grid-template-columns: 1fr;
+      }
+
+      .panes[data-layout='single-weighted'] #pane-continuous {
+        display: none;
+      }
+
+      .panes[data-layout='single-continuous'] {
+        grid-template-columns: 1fr;
+      }
+
+      .panes[data-layout='single-continuous'] #pane-weighted {
+        display: none;
+      }
+
+      /* Roll Panel (matches PianoRoll.module.css .root) */
+      .roll-panel {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        background: var(--panel);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        overflow: hidden;
+      }
+
+      .roll-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        min-height: var(--ui-strip-height);
+        padding: 2px 6px;
+        background: var(--panel-header);
+        border-bottom: 1px solid var(--grid);
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+      }
+
+      .roll-toolbar-left,
+      .roll-toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .metric-chip {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 6px;
+        background: var(--surface);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-hairline);
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-xs);
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .metric-chip .val {
+        color: var(--text);
+        margin-left: 4px;
+      }
+
+      /* Scroller + Sticky Grid (matches PianoRoll.module.css) */
+      .roll-scroller {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        background: var(--roll-bg);
+        position: relative;
+        overscroll-behavior: contain;
+        scrollbar-color: var(--control-border) var(--panel);
+      }
+
+      .roll-content {
+        display: grid;
+        grid-template-columns: 112px 1fr;
+        grid-template-rows: 24px auto;
+        min-width: 100%;
+        position: relative;
+      }
+
+      .roll-corner {
+        grid-column: 1;
+        grid-row: 1;
+        position: sticky;
+        top: 0;
+        left: 0;
+        z-index: 6;
+        background: var(--panel-header);
+        border-right: 1px solid var(--grid);
+        border-bottom: 1px solid var(--grid);
+        display: flex;
+        align-items: center;
+        padding: 0 6px;
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-xs);
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+      }
+
+      .roll-ruler {
+        grid-column: 2;
+        grid-row: 1;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--panel-header);
+        border-bottom: 1px solid var(--grid);
+        overflow: hidden;
+      }
+
+      .ruler-tick {
+        position: absolute;
+        bottom: 0;
+        width: 1px;
+        height: 5px;
+        background: var(--grid);
+        pointer-events: none;
+      }
+
+      .ruler-tick[data-kind='bar'] {
+        height: 14px;
+        background: var(--control-border);
+      }
+
+      .ruler-label {
+        position: absolute;
+        bottom: 3px;
+        padding-left: 4px;
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-sm);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        color: var(--text-muted);
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      .ruler-label[data-kind='beat'] {
+        color: var(--text-subtle);
+      }
+
+      .roll-gutter {
+        grid-column: 1;
+        grid-row: 2;
+        position: sticky;
+        left: 0;
+        z-index: 4;
+        background: var(--panel);
+        border-right: 1px solid var(--grid);
+        overflow: hidden;
+        user-select: none;
+      }
+
+      .roll-grid {
+        grid-column: 2;
+        grid-row: 2;
+        position: relative;
+        background: var(--roll-bg);
+        overflow: hidden;
+        user-select: none;
+      }
+
+      /* Tuning gutter keys (matches PianoRoll.module.css .keyboard[data-row-kind] .key) */
+      .t-key {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0 6px;
+        border-bottom: 1px solid var(--grid);
+        background: var(--panel);
+        color: var(--text);
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-sm);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .t-key[data-tone='root'] {
+        background: color-mix(in srgb, var(--mark-blue) 16%, var(--panel));
+        border-bottom-color: var(--control-border);
+      }
+
+      .t-key[data-tone='subset'] {
+        background: var(--panel-slot);
+      }
+
+      .t-key[data-tone='field'] {
+        background: var(--panel-well);
+        color: var(--text-muted);
+      }
+
+      .t-key[data-slit='true'] {
+        padding: 0 4px;
+        border-bottom-color: color-mix(in srgb, var(--grid) 55%, transparent);
+      }
+
+      .t-key:hover {
+        box-shadow: inset 2px 0 0 var(--accent);
+      }
+
+      .row-marker {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        flex: 0 0 auto;
+      }
+
+      .row-marker[data-marker='root'] {
+        width: 6px;
+        height: 6px;
+        border-radius: var(--radius-hairline);
+        background: var(--mark-blue);
+        transform: rotate(45deg);
+      }
+
+      .row-marker[data-marker='subset'] {
+        background: var(--accent);
+      }
+
+      .row-marker[data-marker='occupied'] {
+        background: var(--mark-violet);
+        border-radius: var(--radius-hairline);
+        transform: rotate(45deg);
+      }
+
+      .row-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .row-sub {
+        margin-left: auto;
+        color: var(--text-muted);
+        font-size: var(--mantine-font-size-xs);
+        opacity: 0.85;
+        white-space: nowrap;
+      }
+
+      /* Continuous-axis gutter elements */
+      .c-octave-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px solid var(--control-border);
+        background: color-mix(in srgb, var(--mark-blue) 12%, transparent);
+        pointer-events: none;
+      }
+
+      .c-tick {
+        position: absolute;
+        right: 0;
+        height: 1px;
+        background: var(--grid);
+        pointer-events: none;
+      }
+
+      .c-tick[data-tier='subset'] {
+        width: 10px;
+        background: var(--control-border);
+      }
+
+      .c-tick[data-tier='root'] {
+        width: 100%;
+        background: var(--control-border);
+      }
+
+      .c-tick[data-tier='field'] {
+        width: 5px;
+        background: color-mix(in srgb, var(--grid) 75%, transparent);
+      }
+
+      .c-tick[data-tier='occupied'] {
+        width: 12px;
+        background: var(--mark-violet);
+      }
+
+      .c-label {
+        position: absolute;
+        left: 0;
+        right: 12px;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0 4px 0 6px;
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-sm);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        color: var(--text);
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      .c-label[data-tier='field'] {
+        color: var(--text-muted);
+        font-size: var(--mantine-font-size-xs);
+      }
+
+      .c-label[data-tier='occupied'] {
+        color: var(--text);
+      }
+
+      .c-hit-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        cursor: pointer;
+      }
+
+      .c-hit-band:hover {
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+      }
+
+      /* Grid lanes & lines */
+      .row-band {
+        position: absolute;
+        left: 0;
+        right: 0;
+        pointer-events: none;
+      }
+
+      .row-band[data-tone='root'] {
+        background: color-mix(in srgb, var(--mark-blue) 9%, transparent);
+      }
+
+      .row-band[data-tone='field'] {
+        background: var(--roll-band-alt);
+      }
+
+      .row-band[data-hovered='true'] {
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+      }
+
+      .pitch-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 1px solid var(--roll-grid-row);
+        pointer-events: none;
+      }
+
+      .pitch-line[data-octave='true'] {
+        border-top-color: var(--roll-grid-octave);
+      }
+
+      .pitch-line[data-faint='true'] {
+        border-top-color: color-mix(in srgb, var(--roll-grid-row) 45%, transparent);
+      }
+
+      .time-line {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-left: 1px solid var(--roll-grid-beat);
+        pointer-events: none;
+      }
+
+      .time-line[data-kind='bar'] {
+        border-left-color: var(--roll-grid-bar);
+      }
+
+      .time-line[data-kind='sub'] {
+        border-left-color: var(--roll-grid-sub);
+      }
+
+      /* Notes (matches PianoRoll.module.css .note) */
+      .note {
+        --fill: var(--accent);
+        position: absolute;
+        display: flex;
+        align-items: center;
+        padding: 0 4px;
+        background-color: var(--fill);
+        border: 1px solid color-mix(in srgb, var(--fill) 77%, var(--roll-note-edge));
+        border-radius: 0;
+        color: var(--mantine-color-white);
+        font-family: var(--mantine-font-family-monospace);
+        font-size: var(--mantine-font-size-xs);
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        overflow: hidden;
+        white-space: nowrap;
+        z-index: 2;
+        cursor: pointer;
+      }
+
+      .note[data-off-subset='true'] {
+        --fill: color-mix(in srgb, var(--mark-violet) var(--roll-note-tone), var(--roll-note-neutral));
+        color: var(--roll-note-colored-text);
+      }
+
+      .note:hover {
+        border-color: var(--text);
+        z-index: 3;
+      }
+
+      /* Footer / ready line (Bitwig convention, UI-RULES.md §3) */
+      .panel-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 22px;
+        padding: 0 8px;
+        background: var(--panel-header);
+        border-top: 1px solid var(--grid);
+        font-size: var(--mantine-font-size-xs);
+        color: var(--text-muted);
+        flex: 0 0 auto;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      .footer-pitch {
+        font-family: var(--mantine-font-family-monospace);
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+      }
+
+      .icon-svg {
+        display: block;
+        flex: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Global Comparison Controls -->
+      <header class="topbar">
+        <div class="topbar-group">
+          <span class="topbar-title">High-Cardinality Roll Density</span>
+          <span class="topbar-sep"></span>
+
+          <label class="field-label" for="edo-select">Tuning</label>
+          <select id="edo-select" class="w-select">
+            <option value="12">12-EDO</option>
+            <option value="31" selected>31-EDO</option>
+            <option value="41">41-EDO</option>
+            <option value="53">53-EDO</option>
+          </select>
+
+          <label class="field-label" for="subset-select">Subset</label>
+          <select id="subset-select" class="w-select">
+            <option value="diatonic" selected>7-note MOS</option>
+            <option value="twelve">12-note Chromatic</option>
+            <option value="harmonic">7-limit Harmonic</option>
+          </select>
+        </div>
+
+        <div class="topbar-group">
+          <div class="w-seg" role="group" aria-label="Comparison layout">
+            <button type="button" data-layout-btn="split" aria-pressed="true">Side by Side</button>
+            <button type="button" data-layout-btn="single-weighted" aria-pressed="false">Weighted Rows</button>
+            <button type="button" data-layout-btn="single-continuous" aria-pressed="false">Constant Octave</button>
+          </div>
+
+          <span class="topbar-sep"></span>
+
+          <div class="w-seg" role="group" aria-label="Color scheme">
+            <button type="button" data-scheme-btn="dark" aria-pressed="true">Dark</button>
+            <button type="button" data-scheme-btn="light" aria-pressed="false">Light</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Side-by-Side Comparison Panes -->
+      <main class="panes" id="panes" data-layout="split">
+        <!-- Option 1: Weighted Rows -->
+        <section class="roll-panel" id="pane-weighted" aria-label="Weighted Rows Roll">
+          <div class="roll-toolbar">
+            <div class="roll-toolbar-left">
+              <span>1. Weighted Rows</span>
+              <span class="metric-chip" id="weighted-metric">Octave<span class="val">260 px</span></span>
+              <span class="metric-chip" id="weighted-compare">Uniform<span class="val">620 px</span></span>
+            </div>
+            <div class="roll-toolbar-right">
+              <label class="field-label" for="slit-select">Slit</label>
+              <select id="slit-select" class="w-select">
+                <option value="4">4 px</option>
+                <option value="5" selected>5 px</option>
+                <option value="7">7 px</option>
+                <option value="20">20 px (Uniform)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="roll-scroller" id="weighted-scroller">
+            <div class="roll-content" id="weighted-content">
+              <div class="roll-corner" id="weighted-corner">31-EDO</div>
+              <div class="roll-ruler" id="weighted-ruler"></div>
+              <div class="roll-gutter" id="weighted-gutter"></div>
+              <div class="roll-grid" id="weighted-grid"></div>
+            </div>
+          </div>
+
+          <footer class="panel-footer">
+            <span id="weighted-footer-left">Hover any row or slit to inspect pitch; click a grid lane to toggle a note.</span>
+            <span class="footer-pitch" id="weighted-footer-right">7 subset + 3 occupied rows at 20 px</span>
+          </footer>
+        </section>
+
+        <!-- Option 2: Constant-Octave (Cents-Proportional) -->
+        <section class="roll-panel" id="pane-continuous" aria-label="Constant-Octave Roll">
+          <div class="roll-toolbar">
+            <div class="roll-toolbar-left">
+              <span>2. Constant Octave (Cents)</span>
+              <span class="metric-chip" id="cont-metric">Octave<span class="val">220 px</span></span>
+              <span class="metric-chip" id="cont-labels-metric">Labels<span class="val">Subset</span></span>
+            </div>
+            <div class="roll-toolbar-right">
+              <span class="field-label">Zoom Y</span>
+              <button type="button" class="w-btn icon-only" id="cont-zoom-out" title="Zoom out vertically">
+                <svg class="icon-svg" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M2.5 6h7" stroke="currentColor" stroke-width="1" />
+                </svg>
+              </button>
+              <span class="mono-readout" id="cont-zoom-val" style="min-width: 44px; text-align: center">220px</span>
+              <button type="button" class="w-btn icon-only" id="cont-zoom-in" title="Zoom in vertically">
+                <svg class="icon-svg" width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path d="M2.5 6h7M6 2.5v7" stroke="currentColor" stroke-width="1" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="roll-scroller" id="cont-scroller">
+            <div class="roll-content" id="cont-content">
+              <div class="roll-corner" id="cont-corner">Cents</div>
+              <div class="roll-ruler" id="cont-ruler"></div>
+              <div class="roll-gutter" id="cont-gutter"></div>
+              <div class="roll-grid" id="cont-grid"></div>
+            </div>
+          </div>
+
+          <footer class="panel-footer">
+            <span id="cont-footer-left">Zoom vertically to reveal denser gutter labels without changing octave proportion.</span>
+            <span class="footer-pitch" id="cont-footer-right">38.7 c / step</span>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      // Tuning definitions & musical subsets
+      const TUNINGS = {
+        12: {
+          edo: 12,
+          subsets: {
+            diatonic: [0, 2, 4, 5, 7, 9, 11],
+            twelve: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+            harmonic: [0, 2, 4, 5, 7, 9, 10],
+          },
+          names: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'],
+        },
+        31: {
+          edo: 31,
+          subsets: {
+            diatonic: [0, 5, 10, 13, 18, 23, 28], // Quarter-comma meantone diatonic
+            twelve: [0, 2, 5, 8, 10, 13, 15, 18, 20, 23, 26, 28],
+            harmonic: [0, 5, 7, 10, 15, 18, 23, 25], // Includes 7/6 (7), 7/5 (15), 7/4 (25)
+          },
+          names: {
+            0: 'C',
+            2: 'C#',
+            3: 'Db',
+            5: 'D',
+            7: 'D+',
+            8: 'Eb',
+            10: 'E',
+            13: 'F',
+            15: 'F#',
+            18: 'G',
+            20: 'G#',
+            21: 'Ab',
+            23: 'A',
+            25: 'A+',
+            26: 'Bb',
+            28: 'B',
+          },
+        },
+        41: {
+          edo: 41,
+          subsets: {
+            diatonic: [0, 7, 13, 17, 24, 30, 37],
+            twelve: [0, 3, 7, 10, 13, 17, 20, 24, 27, 30, 34, 37],
+            harmonic: [0, 7, 9, 13, 20, 24, 30, 33],
+          },
+          names: { 0: 'C', 7: 'D', 13: 'E', 17: 'F', 24: 'G', 30: 'A', 37: 'B' },
+        },
+        53: {
+          edo: 53,
+          subsets: {
+            diatonic: [0, 9, 17, 22, 31, 39, 48],
+            twelve: [0, 4, 9, 14, 17, 22, 26, 31, 35, 39, 44, 48],
+            harmonic: [0, 9, 12, 17, 26, 31, 39, 43],
+          },
+          names: { 0: 'C', 9: 'D', 17: 'E', 22: 'F', 31: 'G', 39: 'A', 48: 'B' },
+        },
+      };
+
+      // Shared musical phrase defined in target cents (snapped to active EDO)
+      // Covers ~2.1 octaves (C3..D5) with both diatonic and septimal off-subset pitches
+      const PHRASE_TEMPLATE = [
+        // Bar 1: Root chord + rising diatonic line
+        { start: 0, dur: 1.5, oct: 4, cents: 0 },
+        { start: 0, dur: 2.0, oct: 3, cents: 0 },
+        { start: 0.5, dur: 1.0, oct: 4, cents: 387 }, // 5/4
+        { start: 1.0, dur: 1.0, oct: 4, cents: 697 }, // 3/2
+        { start: 1.5, dur: 1.5, oct: 4, cents: 968 }, // ~7/4 (off diatonic subset!)
+        { start: 2.0, dur: 1.5, oct: 3, cents: 697 },
+        { start: 2.5, dur: 1.0, oct: 4, cents: 1084 }, // B4
+        { start: 3.0, dur: 1.0, oct: 5, cents: 0 }, // C5
+
+        // Bar 2: Septimal color & descent
+        { start: 4.0, dur: 1.5, oct: 3, cents: 503 }, // F3
+        { start: 4.0, dur: 1.0, oct: 4, cents: 194 }, // D4
+        { start: 4.5, dur: 1.0, oct: 4, cents: 581 }, // ~7/5 (off diatonic subset!)
+        { start: 5.0, dur: 1.5, oct: 4, cents: 890 }, // A4
+        { start: 5.5, dur: 1.5, oct: 5, cents: 194 }, // D5
+        { start: 6.0, dur: 1.5, oct: 3, cents: 697 }, // G3
+        { start: 6.5, dur: 1.0, oct: 4, cents: 271 }, // ~7/6 (off diatonic subset!)
+        { start: 7.0, dur: 1.0, oct: 4, cents: 0 }, // C4
+
+        // Bar 3: Cadential swell across 2 octaves
+        { start: 8.0, dur: 2.0, oct: 3, cents: 0 },
+        { start: 8.0, dur: 1.5, oct: 4, cents: 387 },
+        { start: 8.5, dur: 1.5, oct: 4, cents: 697 },
+        { start: 9.0, dur: 2.0, oct: 5, cents: 0 },
+        { start: 10.0, dur: 1.5, oct: 4, cents: 890 },
+        { start: 10.5, dur: 1.5, oct: 4, cents: 503 },
+        { start: 11.0, dur: 1.0, oct: 4, cents: 194 },
+
+        // Bar 4: Resolution
+        { start: 12.0, dur: 3.5, oct: 3, cents: 0 },
+        { start: 12.0, dur: 3.5, oct: 4, cents: 0 },
+        { start: 12.0, dur: 3.5, oct: 4, cents: 387 },
+        { start: 12.0, dur: 3.5, oct: 4, cents: 697 },
+      ];
+
+      const state = {
+        edo: 31,
+        subsetKey: 'diatonic',
+        slitHeight: 5,
+        fullRowHeight: 20,
+        octavePx: 220, // Constant-octave vertical zoom
+        minOctave: 3,
+        maxOctave: 5, // Renders C3 through C6 (3 octaves)
+        beats: 16,
+        beatWidth: 42,
+        notes: [], // { id, absStep, start, dur }
+      };
+
+      function buildInitialNotes(edo) {
+        return PHRASE_TEMPLATE.map((tpl, idx) => {
+          const stepInOct = Math.round((tpl.cents / 1200) * edo);
+          return {
+            id: idx + 1,
+            absStep: tpl.oct * edo + stepInOct,
+            start: tpl.start,
+            dur: tpl.dur,
+          };
+        });
+      }
+
+      function stepInfo(absStep, edo, subsetSet) {
+        const oct = Math.floor(absStep / edo);
+        const deg = ((absStep % edo) + edo) % edo;
+        const cents = (deg / edo) * 1200;
+        const t = TUNINGS[edo];
+        const name = Array.isArray(t.names) ? t.names[deg] : t.names[deg] || '';
+        const isRoot = deg === 0;
+        const inSubset = subsetSet.has(deg);
+        const label = name ? `${name}${isRoot ? oct : ''}` : `${deg}\\${edo}`;
+        const fullLabel = `${deg}\\${edo}${name ? ' ' + name + oct : ''} (${cents.toFixed(1)} c)`;
+        return { oct, deg, cents, name, isRoot, inSubset, label, fullLabel };
+      }
+
+      function renderRuler(el) {
+        const totalW = state.beats * state.beatWidth;
+        el.style.width = `${totalW}px`;
+        el.innerHTML = '';
+        for (let b = 0; b <= state.beats; b++) {
+          const x = b * state.beatWidth;
+          const isBar = b % 4 === 0;
+          const tick = document.createElement('div');
+          tick.className = 'ruler-tick';
+          tick.dataset.kind = isBar ? 'bar' : 'beat';
+          tick.style.left = `${x}px`;
+          el.appendChild(tick);
+
+          if (b < state.beats) {
+            const lbl = document.createElement('span');
+            lbl.className = 'ruler-label';
+            lbl.dataset.kind = isBar ? 'bar' : 'beat';
+            lbl.style.left = `${x}px`;
+            lbl.textContent = isBar ? `${b / 4 + 1}` : `${Math.floor(b / 4) + 1}.${(b % 4) + 1}`;
+            el.appendChild(lbl);
+          }
+        }
+      }
+
+      function renderTimeLines(gridEl, totalH) {
+        for (let b = 0; b <= state.beats * 2; b++) {
+          const x = (b / 2) * state.beatWidth;
+          const line = document.createElement('div');
+          line.className = 'time-line';
+          if (b % 8 === 0) line.dataset.kind = 'bar';
+          else if (b % 2 === 0) line.dataset.kind = 'beat';
+          else line.dataset.kind = 'sub';
+          line.style.left = `${x}px`;
+          line.style.height = `${totalH}px`;
+          gridEl.appendChild(line);
+        }
+      }
+
+      // ================================================================
+      // Option 1: Weighted Rows (Tall subset + occupied, slim slits)
+      // ================================================================
+      function renderWeighted() {
+        const { edo, subsetKey, slitHeight, fullRowHeight, minOctave, maxOctave, beats, beatWidth } = state;
+        const subset = TUNINGS[edo].subsets[subsetKey];
+        const subsetSet = new Set(subset);
+        const occupiedSet = new Set(state.notes.map((n) => n.absStep));
+
+        const topStep = (maxOctave + 1) * edo; // C6
+        const botStep = minOctave * edo; // C3
+
+        // Compute row geometry top-to-bottom
+        const rows = [];
+        let y = 0;
+        for (let s = topStep; s >= botStep; s--) {
+          const info = stepInfo(s, edo, subsetSet);
+          const isOccupied = occupiedSet.has(s);
+          const isFull = info.inSubset || isOccupied || slitHeight >= fullRowHeight;
+          const h = isFull ? fullRowHeight : slitHeight;
+          rows.push({ absStep: s, info, isOccupied, isFull, y, h });
+          y += h;
+        }
+        const totalH = y;
+        const totalW = beats * beatWidth;
+
+        // Calculate 1-octave height (using middle octave C4..C5)
+        const oct4Steps = rows.filter((r) => r.absStep >= 4 * edo && r.absStep < 5 * edo);
+        const oct4Height = oct4Steps.reduce((acc, r) => acc + r.h, 0);
+        const uniformOctHeight = edo * fullRowHeight;
+        const occupiedOffSubsetCount = oct4Steps.filter((r) => r.isOccupied && !r.info.inSubset).length;
+
+        document.getElementById('weighted-corner').textContent = `${edo}-EDO`;
+        document.getElementById('weighted-metric').innerHTML = `Octave<span class="val">${oct4Height} px</span>`;
+        document.getElementById('weighted-compare').innerHTML = `Uniform<span class="val">${uniformOctHeight} px</span>`;
+        document.getElementById('weighted-footer-right').textContent =
+          `${subset.length} subset + ${occupiedOffSubsetCount} occupied at ${fullRowHeight} px`;
+
+        const rulerEl = document.getElementById('weighted-ruler');
+        const gutterEl = document.getElementById('weighted-gutter');
+        const gridEl = document.getElementById('weighted-grid');
+        renderRuler(rulerEl);
+
+        gutterEl.style.height = `${totalH}px`;
+        gridEl.style.height = `${totalH}px`;
+        gridEl.style.width = `${totalW}px`;
+        gutterEl.innerHTML = '';
+        gridEl.innerHTML = '';
+
+        const rowByStep = new Map();
+        const bandByStep = new Map();
+
+        for (const r of rows) {
+          rowByStep.set(r.absStep, r);
+
+          // Gutter key
+          const key = document.createElement('div');
+          key.className = 't-key';
+          key.style.top = `${r.y}px`;
+          key.style.height = `${r.h}px`;
+          key.dataset.tone = r.info.isRoot ? 'root' : r.info.inSubset ? 'subset' : 'field';
+          key.dataset.slit = (!r.isFull).toString();
+
+          if (r.isFull) {
+            const pip = document.createElement('span');
+            pip.className = 'row-marker';
+            pip.dataset.marker = r.info.isRoot
+              ? 'root'
+              : r.info.inSubset
+                ? 'subset'
+                : r.isOccupied
+                  ? 'occupied'
+                  : 'field';
+            key.appendChild(pip);
+
+            const lbl = document.createElement('span');
+            lbl.className = 'row-label';
+            lbl.textContent = r.info.name ? `${r.info.deg}\\${edo} ${r.info.name}${r.info.isRoot ? r.info.oct : ''}` : `${r.info.deg}\\${edo}`;
+            key.appendChild(lbl);
+
+            const sub = document.createElement('span');
+            sub.className = 'row-sub';
+            sub.textContent = `${Math.round(r.info.cents)}c`;
+            key.appendChild(sub);
+          }
+
+          key.addEventListener('mouseenter', () => {
+            const b = bandByStep.get(r.absStep);
+            if (b) b.dataset.hovered = 'true';
+            document.getElementById('weighted-footer-left').textContent =
+              `${r.info.fullLabel} — ${r.info.inSubset ? 'in subset' : r.isOccupied ? 'occupied off-subset' : 'collapsed slit'}`;
+          });
+          key.addEventListener('mouseleave', () => {
+            const b = bandByStep.get(r.absStep);
+            if (b) delete b.dataset.hovered;
+          });
+          gutterEl.appendChild(key);
+
+          // Grid row band
+          const band = document.createElement('div');
+          band.className = 'row-band';
+          band.style.top = `${r.y}px`;
+          band.style.height = `${r.h}px`;
+          band.dataset.tone = r.info.isRoot ? 'root' : r.info.inSubset ? 'subset' : 'field';
+          gridEl.appendChild(band);
+          bandByStep.set(r.absStep, band);
+
+          // Pitch line
+          const pl = document.createElement('div');
+          pl.className = 'pitch-line';
+          pl.style.top = `${r.y + r.h - 1}px`;
+          if (r.info.isRoot) pl.dataset.octave = 'true';
+          else if (!r.isFull) pl.dataset.faint = 'true';
+          gridEl.appendChild(pl);
+        }
+
+        renderTimeLines(gridEl, totalH);
+
+        // Render notes
+        for (const n of state.notes) {
+          const r = rowByStep.get(n.absStep);
+          if (!r) continue;
+          const el = document.createElement('div');
+          el.className = 'note';
+          el.style.left = `${n.start * beatWidth + 1}px`;
+          el.style.width = `${Math.max(8, n.dur * beatWidth - 2)}px`;
+          el.style.top = `${r.y + 1}px`;
+          el.style.height = `${Math.max(8, r.h - 2)}px`;
+          if (!r.info.inSubset) el.dataset.offSubset = 'true';
+          el.textContent = r.info.label;
+          el.title = r.info.fullLabel;
+          el.addEventListener('mouseenter', () => {
+            document.getElementById('weighted-footer-left').textContent =
+              `Note ${r.info.fullLabel} · Beat ${(n.start + 1).toFixed(1)} · Click to remove`;
+          });
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.notes = state.notes.filter((x) => x.id !== n.id);
+            renderAll();
+          });
+          gridEl.appendChild(el);
+        }
+
+        // Click empty grid to add a note (demonstrates slit auto-expanding to full row!)
+        gridEl.onclick = (e) => {
+          const rect = gridEl.getBoundingClientRect();
+          const clickY = e.clientY - rect.top;
+          const clickX = e.clientX - rect.left;
+          const row = rows.find((r) => clickY >= r.y && clickY < r.y + r.h);
+          if (!row) return;
+          const beat = Math.floor((clickX / beatWidth) * 2) / 2;
+          state.notes.push({
+            id: Date.now() + Math.random(),
+            absStep: row.absStep,
+            start: Math.max(0, Math.min(beats - 0.5, beat)),
+            dur: 1,
+          });
+          renderAll();
+        };
+      }
+
+      // ================================================================
+      // Option 2: Constant-Octave (Cents-Proportional + Zoom-Adaptive Gutter)
+      // ================================================================
+      function renderContinuous() {
+        const { edo, subsetKey, octavePx, minOctave, maxOctave, beats, beatWidth } = state;
+        const subset = TUNINGS[edo].subsets[subsetKey];
+        const subsetSet = new Set(subset);
+        const occupiedSet = new Set(state.notes.map((n) => n.absStep));
+
+        const totalOctaves = maxOctave - minOctave + 1; // 3 octaves (C3..C6)
+        const padY = 14;
+        const totalH = totalOctaves * octavePx + padY * 2;
+        const totalW = beats * beatWidth;
+        const stepPx = octavePx / edo;
+        const centsPerStep = 1200 / edo;
+
+        // Zoom-adaptive label tier
+        let labelMode = 'Subset';
+        if (stepPx >= 15) labelMode = 'All steps';
+        else if (octavePx < 150) labelMode = 'Octaves + 5th';
+
+        document.getElementById('cont-corner').textContent = `${edo}-EDO`;
+        document.getElementById('cont-metric').innerHTML = `Octave<span class="val">${octavePx} px</span>`;
+        document.getElementById('cont-labels-metric').innerHTML = `Labels<span class="val">${labelMode}</span>`;
+        document.getElementById('cont-zoom-val').textContent = `${octavePx}px`;
+        document.getElementById('cont-footer-right').textContent = `${centsPerStep.toFixed(1)} c / step (${stepPx.toFixed(1)} px)`;
+
+        const rulerEl = document.getElementById('cont-ruler');
+        const gutterEl = document.getElementById('cont-gutter');
+        const gridEl = document.getElementById('cont-grid');
+        renderRuler(rulerEl);
+
+        gutterEl.style.height = `${totalH}px`;
+        gridEl.style.height = `${totalH}px`;
+        gridEl.style.width = `${totalW}px`;
+        gutterEl.innerHTML = '';
+        gridEl.innerHTML = '';
+
+        const topStep = (maxOctave + 1) * edo;
+        const botStep = minOctave * edo;
+        const stepToY = (absStep) => padY + ((topStep - absStep) / edo) * octavePx;
+
+        // Note bar visual height scales smoothly with zoom, clamped for legibility
+        const noteH = Math.max(9, Math.min(20, Math.round(Math.max(stepPx * 0.9, 10))));
+
+        // Render octave bands & ticks
+        for (let oct = minOctave; oct <= maxOctave; oct++) {
+          const yTop = stepToY((oct + 1) * edo);
+          const band = document.createElement('div');
+          band.className = 'c-octave-band';
+          band.style.top = `${yTop}px`;
+          band.style.height = `${Math.max(6, Math.min(18, stepPx))}px`;
+          gutterEl.appendChild(band);
+        }
+
+        // Collision-free label placement tracker
+        const occupiedLabelYs = [];
+        const minLabelGap = 13;
+        const canPlaceLabel = (yPos) => occupiedLabelYs.every((oy) => Math.abs(oy - yPos) >= minLabelGap);
+
+        // Pass 1: priority labels (roots, then subset, then occupied, then chromatic if room)
+        const stepsList = [];
+        for (let s = topStep; s >= botStep; s--) {
+          const info = stepInfo(s, edo, subsetSet);
+          const isOccupied = occupiedSet.has(s);
+          const yPos = stepToY(s);
+          stepsList.push({ absStep: s, info, isOccupied, yPos });
+        }
+
+        const labelAllowed = new Set();
+        const tryMark = (item) => {
+          if (canPlaceLabel(item.yPos)) {
+            occupiedLabelYs.push(item.yPos);
+            labelAllowed.add(item.absStep);
+          }
+        };
+
+        // Priority order guarantees roots and subset degrees never get crowded out
+        stepsList.filter((x) => x.info.isRoot).forEach(tryMark);
+        if (octavePx >= 150) {
+          stepsList.filter((x) => x.info.inSubset && !x.info.isRoot).forEach(tryMark);
+          stepsList.filter((x) => x.isOccupied && !x.info.inSubset).forEach(tryMark);
+        } else {
+          // Ultra-compact: show roots and fifths
+          stepsList.filter((x) => Math.abs(x.info.cents - 700) < 30).forEach(tryMark);
+        }
+        if (stepPx >= 14) {
+          stepsList.forEach(tryMark);
+        }
+
+        for (const item of stepsList) {
+          const { absStep, info, isOccupied, yPos } = item;
+
+          // Gutter tick
+          const tick = document.createElement('div');
+          tick.className = 'c-tick';
+          tick.style.top = `${yPos}px`;
+          tick.dataset.tier = info.isRoot
+            ? 'root'
+            : info.inSubset
+              ? 'subset'
+              : isOccupied
+                ? 'occupied'
+                : 'field';
+          gutterEl.appendChild(tick);
+
+          // Gutter label (only if collision-free)
+          if (labelAllowed.has(absStep)) {
+            const lbl = document.createElement('div');
+            lbl.className = 'c-label';
+            lbl.style.top = `${yPos}px`;
+            lbl.dataset.tier = info.isRoot
+              ? 'root'
+              : info.inSubset
+                ? 'subset'
+                : isOccupied
+                  ? 'occupied'
+                  : 'field';
+
+            const pip = document.createElement('span');
+            pip.className = 'row-marker';
+            pip.dataset.marker = info.isRoot
+              ? 'root'
+              : info.inSubset
+                ? 'subset'
+                : isOccupied
+                  ? 'occupied'
+                  : 'field';
+            lbl.appendChild(pip);
+
+            const txt = document.createElement('span');
+            txt.className = 'row-label';
+            txt.textContent = info.name
+              ? `${info.deg}\\${edo} ${info.name}${info.isRoot ? info.oct : ''}`
+              : `${info.deg}\\${edo}`;
+            lbl.appendChild(txt);
+            gutterEl.appendChild(lbl);
+          }
+
+          // Subtle horizontal pitch guide in grid
+          if (info.isRoot || info.inSubset || isOccupied || stepPx >= 10) {
+            const pl = document.createElement('div');
+            pl.className = 'pitch-line';
+            pl.style.top = `${yPos}px`;
+            if (info.isRoot) pl.dataset.octave = 'true';
+            else if (!info.inSubset) pl.dataset.faint = 'true';
+            gridEl.appendChild(pl);
+          }
+
+          // Subtle root band on grid
+          if (info.isRoot) {
+            const rb = document.createElement('div');
+            rb.className = 'row-band';
+            rb.dataset.tone = 'root';
+            rb.style.top = `${yPos - noteH / 2}px`;
+            rb.style.height = `${noteH}px`;
+            gridEl.appendChild(rb);
+          }
+        }
+
+        renderTimeLines(gridEl, totalH);
+
+        // Render notes centered on their exact cents Y coordinate
+        for (const n of state.notes) {
+          const info = stepInfo(n.absStep, edo, subsetSet);
+          const yCenter = stepToY(n.absStep);
+          const el = document.createElement('div');
+          el.className = 'note';
+          el.style.left = `${n.start * beatWidth + 1}px`;
+          el.style.width = `${Math.max(8, n.dur * beatWidth - 2)}px`;
+          el.style.top = `${Math.round(yCenter - noteH / 2)}px`;
+          el.style.height = `${noteH}px`;
+          if (!info.inSubset) el.dataset.offSubset = 'true';
+          if (noteH >= 11) el.textContent = info.label;
+          el.title = info.fullLabel;
+          el.addEventListener('mouseenter', () => {
+            document.getElementById('cont-footer-left').textContent =
+              `Note ${info.fullLabel} · Beat ${(n.start + 1).toFixed(1)} · Click to remove`;
+          });
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.notes = state.notes.filter((x) => x.id !== n.id);
+            renderAll();
+          });
+          gridEl.appendChild(el);
+        }
+
+        // Hover readout & click-to-add snapped to nearest EDO step
+        gridEl.onmousemove = (e) => {
+          const rect = gridEl.getBoundingClientRect();
+          const yRel = e.clientY - rect.top;
+          const approxStep = Math.round(topStep - ((yRel - padY) / octavePx) * edo);
+          if (approxStep >= botStep && approxStep <= topStep) {
+            const info = stepInfo(approxStep, edo, subsetSet);
+            document.getElementById('cont-footer-left').textContent =
+              `Snap: ${info.fullLabel} · Click to place note`;
+          }
+        };
+
+        gridEl.onclick = (e) => {
+          const rect = gridEl.getBoundingClientRect();
+          const yRel = e.clientY - rect.top;
+          const xRel = e.clientX - rect.left;
+          const approxStep = Math.round(topStep - ((yRel - padY) / octavePx) * edo);
+          if (approxStep < botStep || approxStep > topStep) return;
+          const beat = Math.floor((xRel / beatWidth) * 2) / 2;
+          state.notes.push({
+            id: Date.now() + Math.random(),
+            absStep: approxStep,
+            start: Math.max(0, Math.min(beats - 0.5, beat)),
+            dur: 1,
+          });
+          renderAll();
+        };
+      }
+
+      function renderAll() {
+        renderWeighted();
+        renderContinuous();
+      }
+
+      // Wire controls
+      document.getElementById('edo-select').addEventListener('change', (e) => {
+        state.edo = Number(e.target.value);
+        state.notes = buildInitialNotes(state.edo);
+        renderAll();
+      });
+
+      document.getElementById('subset-select').addEventListener('change', (e) => {
+        state.subsetKey = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('slit-select').addEventListener('change', (e) => {
+        state.slitHeight = Number(e.target.value);
+        renderWeighted();
+      });
+
+      document.getElementById('cont-zoom-in').addEventListener('click', () => {
+        state.octavePx = Math.min(560, state.octavePx + 40);
+        renderContinuous();
+      });
+
+      document.getElementById('cont-zoom-out').addEventListener('click', () => {
+        state.octavePx = Math.max(120, state.octavePx - 40);
+        renderContinuous();
+      });
+
+      // Layout toggle
+      document.querySelectorAll('[data-layout-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const layout = btn.dataset.layoutBtn;
+          document.getElementById('panes').dataset.layout = layout;
+          document.querySelectorAll('[data-layout-btn]').forEach((b) => {
+            b.setAttribute('aria-pressed', (b === btn).toString());
+          });
+        });
+      });
+
+      // Scheme toggle
+      document.querySelectorAll('[data-scheme-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const scheme = btn.dataset.schemeBtn;
+          document.documentElement.setAttribute('data-mantine-color-scheme', scheme);
+          document.querySelectorAll('[data-scheme-btn]').forEach((b) => {
+            b.setAttribute('aria-pressed', (b === btn).toString());
+          });
+        });
+      });
+
+      // Boot
+      state.notes = buildInitialNotes(state.edo);
+      renderAll();
+
+      // Center both scrollers around C4–C5 on initial load
+      requestAnimationFrame(() => {
+        const wScroll = document.getElementById('weighted-scroller');
+        const cScroll = document.getElementById('cont-scroller');
+        wScroll.scrollTop = Math.max(0, (wScroll.scrollHeight - wScroll.clientHeight) * 0.45);
+        cScroll.scrollTop = Math.max(0, (cScroll.scrollHeight - cScroll.clientHeight) * 0.45);
+      });
+    </script>
+  </body>
+</html>

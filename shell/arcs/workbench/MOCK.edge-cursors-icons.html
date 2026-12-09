@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en" data-scheme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hrifa — Extend &amp; Loop Edge Cursors &amp; Icons (3 Candidates Each)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Exact shell tokens copied verbatim from src/theme/tokens.ts & src/theme/semantic.ts */
+      :root {
+        --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'DM Mono', ui-monospace, monospace;
+        --fs-sm: 12px;
+        --fs-md: 13px;
+        --radius-hairline: 2px;
+        --radius-control: 3px;
+        --radius-panel: 4px;
+      }
+
+      [data-scheme='dark'] {
+        --surface: #313130;
+        --panel: #434241;
+        --panel-well: #222221;
+        --panel-slot: #525150;
+        --panel-body: #5d5c5b;
+        --panel-header: #4a4948;
+        --chrome: #5d5c5b;
+        --seam: #1c1c1b;
+        --grid: #7a7978;
+        --control-border: #959493;
+        --text: #f6f5f4;
+        --text-muted: #c5c4c3;
+        --text-subtle: #b0b0ae;
+        --accent: #1f7080;
+        --accent-border: #2c96a6;
+        --accent-line: #89d1de;
+        --clip-body-mix: 88%;
+        --clip-body-base: #959493;
+        --clip-border-base: #1c1c1b;
+        --clip-note: #181716;
+        --track-violet: #7859c9;
+        --track-violet-ink: #ffffff;
+        --track-orange: #f07c2e;
+        --track-orange-ink: #161514;
+        --track-cyan: #1b7685;
+        --track-cyan-ink: #ffffff;
+        --track-soft-blue: #96c2f5;
+        --track-soft-blue-ink: #161514;
+      }
+
+      [data-scheme='light'] {
+        --surface: #ecebe8;
+        --panel: #f3f2ef;
+        --panel-well: #d4d2cd;
+        --panel-slot: #e2e1dd;
+        --panel-body: #faf9f7;
+        --panel-header: #e2e1dd;
+        --chrome: #faf9f7;
+        --seam: #b6b4ae;
+        --grid: #9b9993;
+        --control-border: #8a8882;
+        --text: #181716;
+        --text-muted: #504e4a;
+        --text-subtle: #686661;
+        --accent: #1f7080;
+        --accent-border: #2c96a6;
+        --accent-line: #1f7080;
+        --clip-body-mix: 22%;
+        --clip-body-base: #faf9f7;
+        --clip-border-base: #9b9993;
+        --clip-note: #181716;
+        --track-violet: #6448a6;
+        --track-violet-ink: #ffffff;
+        --track-orange: #ad4e18;
+        --track-orange-ink: #ffffff;
+        --track-cyan: #176d7c;
+        --track-cyan-ink: #ffffff;
+        --track-soft-blue: #729ee0;
+        --track-soft-blue-ink: #161514;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--surface);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: var(--fs-md);
+        font-weight: 400;
+        line-height: 1.45;
+      }
+
+      .page {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 16px 20px 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: var(--panel);
+        border: 1px solid var(--seam);
+        border-radius: var(--radius-panel);
+        padding: 10px 14px;
+      }
+
+      .title {
+        font-weight: 500;
+        font-size: 14px;
+        margin: 0;
+      }
+
+      .subtitle {
+        color: var(--text-muted);
+        font-size: var(--fs-sm);
+        margin: 2px 0 0;
+      }
+
+      .seg {
+        display: inline-flex;
+        background: var(--panel-slot);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-control);
+        overflow: hidden;
+      }
+
+      .seg button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--text-muted);
+        font: inherit;
+        font-size: var(--fs-md);
+        height: 24px;
+        padding: 0 10px;
+        cursor: pointer;
+      }
+
+      .seg button + button {
+        border-left: 1px solid var(--grid);
+      }
+
+      .seg button[aria-pressed='true'] {
+        background: var(--accent);
+        color: #ffffff;
+        font-weight: 500;
+      }
+
+      .section {
+        background: var(--panel);
+        border: 1px solid var(--seam);
+        border-radius: var(--radius-panel);
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .sectionHeader {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--seam);
+        padding-bottom: 8px;
+      }
+
+      .sectionTitle {
+        margin: 0;
+        font-weight: 500;
+        font-size: var(--fs-md);
+      }
+
+      .sectionHint {
+        color: var(--text-muted);
+        font-size: var(--fs-sm);
+      }
+
+      /* Existing family reference bar */
+      .refStrip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .refItem {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--panel-well);
+        border: 1px solid var(--seam);
+        border-radius: var(--radius-control);
+        padding: 5px 10px;
+        font-size: var(--fs-sm);
+        color: var(--text-muted);
+      }
+
+      .paletteChip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: var(--radius-control);
+        border: 1px solid transparent;
+        color: var(--text-muted);
+        background: var(--panel);
+      }
+
+      .paletteChip[data-active='true'] {
+        background: color-mix(in srgb, var(--accent) 14%, var(--chrome));
+        border-color: var(--accent-border);
+        color: var(--accent-line);
+      }
+
+      .grid3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      @media (max-width: 860px) {
+        .grid3 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--seam);
+        border-radius: var(--radius-panel);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .cardHead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .cardId {
+        font-family: var(--font-mono);
+        font-size: var(--fs-sm);
+        color: var(--accent-line);
+        background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+        border: 1px solid var(--accent-border);
+        border-radius: var(--radius-hairline);
+        padding: 1px 6px;
+      }
+
+      .cardName {
+        font-weight: 500;
+        flex: 1;
+      }
+
+      .recTag {
+        font-size: 11px;
+        color: var(--text-muted);
+        border: 1px solid var(--grid);
+        border-radius: var(--radius-hairline);
+        padding: 0 5px;
+      }
+
+      .cardDesc {
+        color: var(--text-muted);
+        font-size: var(--fs-sm);
+        margin: 0;
+        min-height: 36px;
+      }
+
+      .specimenRow {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .specimenBox {
+        background: var(--panel-well);
+        border: 1px solid var(--seam);
+        border-radius: var(--radius-control);
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .specimenLabel {
+        font-size: 11px;
+        color: var(--text-subtle);
+        font-family: var(--font-mono);
+      }
+
+      .specimenArt {
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        min-height: 52px;
+        gap: 8px;
+      }
+
+      .cursorChecker {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px;
+        border-radius: var(--radius-hairline);
+        background: linear-gradient(135deg, #313130 50%, #dcdad5 50%);
+      }
+
+      /* Live hover clip tester inside each card */
+      .hoverClipWrap {
+        background: var(--panel-well);
+        border: 1px solid var(--seam);
+        border-radius: var(--radius-control);
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .clipDemo {
+        position: relative;
+        height: 46px;
+        border-radius: var(--radius-hairline);
+        background: color-mix(in srgb, var(--c) var(--clip-body-mix), var(--clip-body-base));
+        border: 1px solid color-mix(in srgb, var(--c) 65%, var(--clip-border-base));
+        overflow: hidden;
+        user-select: none;
+      }
+
+      .clipTitle {
+        height: 16px;
+        padding: 0 6px;
+        background: var(--c);
+        color: var(--ci);
+        font-size: 11px;
+        line-height: 16px;
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .clipNotes {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 16px;
+        bottom: 0;
+        pointer-events: none;
+      }
+
+      .clipEdge {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 24px;
+      }
+
+      .clipEdge::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 2px;
+        background: var(--text);
+        opacity: 0;
+        transition: opacity 80ms linear;
+      }
+
+      .clipEdge:hover::after {
+        opacity: 0.6;
+      }
+
+      /* Split-edge live playground */
+      .playgroundControls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+      }
+
+      .ctrlGroup {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: var(--fs-sm);
+        color: var(--text-muted);
+      }
+
+      .laneMock {
+        background: var(--panel-well);
+        border: 1px solid var(--seam);
+        border-radius: var(--radius-control);
+        padding: 12px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .splitClip {
+        height: 76px;
+      }
+
+      .splitZoneTop,
+      .splitZoneBottom {
+        position: absolute;
+        right: 0;
+        width: 26px;
+      }
+
+      .splitZoneTop {
+        top: 0;
+        bottom: 50%;
+      }
+
+      .splitZoneBottom {
+        top: 50%;
+        bottom: 0;
+      }
+
+      .splitZoneTop::after,
+      .splitZoneBottom::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: 2px;
+        background: var(--text);
+        opacity: 0;
+        transition: opacity 80ms linear;
+      }
+
+      .splitZoneTop:hover::after,
+      .splitZoneBottom:hover::after {
+        opacity: 0.65;
+      }
+
+      .zoneHint {
+        position: absolute;
+        right: 10px;
+        font-size: 10px;
+        font-family: var(--font-mono);
+        color: var(--clip-note);
+        opacity: 0.65;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="topbar">
+        <div>
+          <h1 class="title">Extend Object &amp; Loop Object — Edge Cursor &amp; Icon Candidates</h1>
+          <p class="subtitle">
+            Authored to the W-170 Studio Hardware spec: 1:1 16×16 solid/semi-filled UI glyphs + 24×24
+            white-filled, 1.4px black-outlined SVG cursors. Hover any clip's right edge to test the
+            live pointer.
+          </p>
+        </div>
+        <div class="seg" role="group" aria-label="Color scheme">
+          <button type="button" id="btn-dark" aria-pressed="true">Dark</button>
+          <button type="button" id="btn-light" aria-pressed="false">Light</button>
+        </div>
+      </div>
+
+      <!-- Existing family reference -->
+      <div class="section">
+        <div class="sectionHeader">
+          <h2 class="sectionTitle">Existing Studio Hardware Reference Family (EditorPalette + toolCursors)</h2>
+          <span class="sectionHint">For silhouette weight &amp; active Petrol accent comparison</span>
+        </div>
+        <div class="refStrip" id="ref-strip"></div>
+      </div>
+
+      <!-- Extend Object candidates -->
+      <div class="section">
+        <div class="sectionHeader">
+          <h2 class="sectionTitle">Extend Object (Data / Clip Length) — 3 Candidates</h2>
+          <span class="sectionHint">Left/right arrows for resizing clip or data-block length</span>
+        </div>
+        <div class="grid3" id="extend-grid"></div>
+      </div>
+
+      <!-- Loop Object candidates -->
+      <div class="section">
+        <div class="sectionHeader">
+          <h2 class="sectionTitle">Loop Object (Repeat Clip) — 3 Candidates</h2>
+          <span class="sectionHint">Left/right arrows with an oval loop glyph underneath</span>
+        </div>
+        <div class="grid3" id="loop-grid"></div>
+      </div>
+
+      <!-- Live split-edge playground -->
+      <div class="section">
+        <div class="sectionHeader">
+          <h2 class="sectionTitle">Live Split-Edge Arranger Clip Test</h2>
+          <span class="sectionHint"
+            >Hover top half of right edge (Loop) vs bottom half (Extend data length) across Deep,
+            Studio &amp; Soft clips</span
+          >
+        </div>
+        <div class="playgroundControls">
+          <div class="ctrlGroup">
+            <span>Extend pair:</span>
+            <div class="seg" id="pick-extend"></div>
+          </div>
+          <div class="ctrlGroup">
+            <span>Loop pair:</span>
+            <div class="seg" id="pick-loop"></div>
+          </div>
+        </div>
+        <div class="laneMock" id="playground-lane"></div>
+      </div>
+    </div>
+
+    <script>
+      const CURSOR_ART =
+        'fill="white" stroke="black" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"';
+
+      function makeCursorSvg(body) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" ${CURSOR_ART}>${body}</svg>`;
+      }
+
+      function makeCursorUrl(body, hotX = 12, hotY = 12, fallback = 'ew-resize') {
+        return `url("data:image/svg+xml,${encodeURIComponent(makeCursorSvg(body))}") ${hotX} ${hotY}, ${fallback}`;
+      }
+
+      function makeIconSvg(body, size = 16, strokeWidth = 1.4) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex:none">${body}</svg>`;
+      }
+
+      // Existing verbatim icons from EditorPalette.tsx & toolCursors.ts
+      const EXISTING = [
+        {
+          name: 'Pointer',
+          icon: '<path d="M2.5 1.8l11.6 5.2-4.7 1.4-1.4 4.7z" fill="currentColor" stroke-width="1"/>',
+          cursor: '<path d="M4 2.5l14.5 6.5-5.8 1.8-1.8 5.8z"/>',
+          active: true,
+        },
+        {
+          name: 'Time',
+          icon: '<rect x="3.5" y="3" width="9" height="10" fill="currentColor" fill-opacity="0.24" stroke="none"/><path d="M3 2v12M13 2v12M5.2 8h5.6" stroke-width="1.5"/>',
+          cursor: '<path d="M9 4h6M9 20h6M12 4v16"/><path d="M4 9v6M20 9v6"/>',
+        },
+        {
+          name: 'Pencil',
+          icon: '<path d="M11.5 1.6a1.7 1.7 0 0 1 2.4 0l.5.5a1.7 1.7 0 0 1 0 2.4L13 5.9 10.1 3z" fill="currentColor" fill-opacity="0.62" stroke="none"/><path d="M9.4 3.7L12.3 6.6L5.5 13.4L2.6 10.5Z" fill="currentColor" stroke="none"/><path d="M2.2 11.2L4.8 13.8L1.4 14.6Z" fill="currentColor" fill-opacity="0.82" stroke="none"/>',
+          cursor: '<path d="M3 21l1.2-5L16 4.2a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L8 20z"/>',
+        },
+        {
+          name: 'Knife',
+          icon: '<circle cx="3.6" cy="3.6" r="2.1"/><circle cx="3.6" cy="12.4" r="2.1"/><path d="M5.3 5.2L14.5 13.8M5.3 10.8L14.5 2.2"/>',
+          cursor: '<path d="M3 21L16 3l3 3-5 14z"/><path d="M14 20l5-3"/>',
+        },
+      ];
+
+      const EXTEND_CANDIDATES = [
+        {
+          id: 'E1',
+          name: 'Edge Bar + Opposing Arrows',
+          recommended: true,
+          desc: 'Crisp vertical clip-edge bar flanked by solid left/right arrowheads (◄ | ►). Directly echoes the clip boundary you are grabbing.',
+          cursorBody:
+            '<rect x="10.7" y="4" width="2.6" height="16" rx="0.9"/><path d="M8.6 8L2.6 12l6 4z"/><path d="M15.4 8l6 4-6 4z"/>',
+          iconBody:
+            '<rect x="7" y="2" width="2" height="12" rx="0.6" fill="currentColor" fill-opacity="0.72" stroke="none"/><path d="M5.6 5.2L1.5 8l4.1 2.8z" fill="currentColor" stroke="none"/><path d="M10.4 5.2L14.5 8l-4.1 2.8z" fill="currentColor" stroke="none"/>',
+        },
+        {
+          id: 'E2',
+          name: 'Unified Solid Double Arrow',
+          desc: 'One bold horizontal left-right arrow (◄━━►). Maximum clarity at small sizes; pairs cleanly with Pointer’s single filled silhouette.',
+          cursorBody: '<path d="M2.2 12L8.4 7.2v3.1h7.2V7.2L21.8 12l-6.2 4.8v-3.1H8.4v3.1z"/>',
+          iconBody:
+            '<path d="M1.4 8L5.8 4.6v2.1h4.4V4.6L14.6 8l-4.4 3.4V9.3H5.8v2.1z" fill="currentColor" stroke="none"/>',
+        },
+        {
+          id: 'E3',
+          name: 'Spanning Arrow Across Edge',
+          desc: 'Horizontal double arrow crossed by a centered clip-edge bar (◄─|─►). Combines the continuous motion of E2 with E1’s edge anchor.',
+          cursorBody:
+            '<path d="M2.2 12L7.8 8v2.6h8.4V8l5.6 4-5.6 4v-2.6H7.8V16z"/><rect x="10.8" y="4.5" width="2.4" height="15" rx="0.8"/>',
+          iconBody:
+            '<path d="M1.4 8L5.4 5v2h5.2V5l4 3-4 3V9H5.4v2z" fill="currentColor" stroke="none"/><rect x="7.1" y="2.2" width="1.8" height="11.6" rx="0.5" fill="currentColor" stroke="none"/>',
+        },
+      ];
+
+      const LOOP_CANDIDATES = [
+        {
+          id: 'L1',
+          name: 'Double Arrow + Closed Loop Oval',
+          recommended: true,
+          desc: 'Solid left-right arrows on top over a hollow stadium oval loop with a single directional return chevron on the bottom-right.',
+          cursorBody:
+            '<path d="M2.4 6.2L7.8 2.4v2.4h8.4V2.4l5.4 3.8-5.4 3.8V7.6H7.8V10z"/>' +
+            '<rect x="5.4" y="13" width="13.2" height="6.2" rx="3.1" fill="none" stroke="black" stroke-width="4.2"/>' +
+            '<rect x="5.4" y="13" width="13.2" height="6.2" rx="3.1" fill="none" stroke="white" stroke-width="1.7"/>' +
+            '<path d="M11.6 16.6l3.4 2.6-3.4 2.6z"/>',
+          iconBody:
+            '<path d="M1.5 4.8L5.3 2v1.7h5.4V2l3.8 2.8-3.8 2.8V5.9H5.3v1.7z" fill="currentColor" stroke="none"/>' +
+            '<rect x="3" y="9.8" width="10" height="4.6" rx="2.3" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.35"/>' +
+            '<path d="M7.6 12.2l2.6 2.1-2.6 2z" fill="currentColor" stroke="none"/>',
+        },
+        {
+          id: 'L2',
+          name: 'Edge Bar Arrows + Twin-Head Oval',
+          desc: 'Pairs E1’s clip-edge bar arrows (◄ | ►) with a symmetric rounded oval loop carrying opposing top/bottom return arrowheads.',
+          cursorBody:
+            '<rect x="10.8" y="1.8" width="2.4" height="8.8" rx="0.8"/>' +
+            '<path d="M8.8 3.2L3 6.2l5.8 3z"/>' +
+            '<path d="M15.2 3.2l5.8 3-5.8 3z"/>' +
+            '<rect x="5.4" y="13.4" width="13.2" height="6" rx="3" fill="none" stroke="black" stroke-width="4.2"/>' +
+            '<rect x="5.4" y="13.4" width="13.2" height="6" rx="3" fill="none" stroke="white" stroke-width="1.7"/>' +
+            '<path d="M11.4 11.1l3.2 2.3-3.2 2.3z"/>' +
+            '<path d="M12.6 17.1l-3.2 2.3 3.2 2.3z"/>',
+          iconBody:
+            '<rect x="7.1" y="1.4" width="1.8" height="6.4" rx="0.5" fill="currentColor" fill-opacity="0.72" stroke="none"/>' +
+            '<path d="M5.6 2.2L1.6 4.6 5.6 7z" fill="currentColor" stroke="none"/>' +
+            '<path d="M10.4 2.2L14.4 4.6 10.4 7z" fill="currentColor" stroke="none"/>' +
+            '<rect x="2.8" y="10" width="10.4" height="4.4" rx="2.2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.3"/>' +
+            '<path d="M7.8 8.2l2.5 1.9-2.5 1.8z" fill="currentColor" stroke="none"/>' +
+            '<path d="M8.2 12.6l-2.5 1.9 2.5 1.8z" fill="currentColor" stroke="none"/>',
+        },
+        {
+          id: 'L3',
+          name: 'Compact Arrows + Seamless Bottom-Left Oval',
+          desc: 'Compact double arrow above a seamless open oval track whose larger bottom arrowhead points left with no black seam separating head from body.',
+          cursorBody:
+            '<path d="M2.6 6.1L7.8 2.5v2.3h8.4V2.5l5.2 3.6-5.2 3.6V7.4H7.8v2.3z"/>' +
+            '<path d="M5.4 16A3.1 3.1 0 0 1 8.5 12.9h7a3.1 3.1 0 0 1 0 6.2H11.4" fill="none" stroke="black" stroke-width="4.4" stroke-linecap="round"/>' +
+            '<path d="M12.0 15.8L6.6 19.1l5.4 3.3z" fill="black" stroke="black" stroke-width="2.6" stroke-linejoin="round"/>' +
+            '<path d="M5.4 16A3.1 3.1 0 0 1 8.5 12.9h7a3.1 3.1 0 0 1 0 6.2H11.4" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<path d="M12.0 15.8L6.6 19.1l5.4 3.3z" fill="white" stroke="none"/>',
+          iconBody:
+            '<path d="M1.8 4.4L5.4 1.9v1.6h5.2V1.9l3.6 2.5-3.6 2.5V5.3H5.4v1.6z" fill="currentColor" stroke="none"/>' +
+            '<path d="M3.1 11.2A2.2 2.2 0 0 1 5.3 9h5.4a2.2 2.2 0 0 1 0 4.4H7.4" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>' +
+            '<path d="M7.9 11.1L4.1 13.4l3.8 2.3z" fill="currentColor" stroke="none"/>',
+        },
+      ];
+
+      function renderReference() {
+        const host = document.getElementById('ref-strip');
+        host.innerHTML = EXISTING.map(
+          (item) => `
+          <div class="refItem">
+            <span class="paletteChip" data-active="${item.active ? 'true' : 'false'}">${makeIconSvg(item.icon, 16)}</span>
+            <span class="cursorChecker" title="Live ${item.name} cursor" style="cursor:${makeCursorUrl(item.cursor, 12, 12, 'default')}">
+              ${makeCursorSvg(item.cursor)}
+            </span>
+            <span>${item.name}</span>
+          </div>`
+        ).join('');
+      }
+
+      function midiNotesSvg() {
+        return `<svg class="clipNotes" width="100%" height="100%" viewBox="0 0 120 32" preserveAspectRatio="none">
+          <path d="M6 24h18M28 16h24M58 9h20M84 20h18" fill="none" stroke="var(--clip-note)" stroke-width="2" stroke-opacity="0.86" stroke-linecap="butt" vector-effect="non-scaling-stroke"/>
+          <path d="M14 14h12M48 26h14" fill="none" stroke="var(--clip-note)" stroke-width="2" stroke-opacity="0.38" stroke-linecap="butt" vector-effect="non-scaling-stroke"/>
+        </svg>`;
+      }
+
+      function renderCandidateGrid(hostId, list, clipVar, inkVar, label) {
+        const host = document.getElementById(hostId);
+        host.innerHTML = list
+          .map((c) => {
+            const cur = makeCursorUrl(c.cursorBody, 12, 12, 'ew-resize');
+            const zoomedCursor = makeCursorSvg(c.cursorBody)
+              .replace('width="24"', 'width="48"')
+              .replace('height="24"', 'height="48"');
+            return `
+            <div class="card">
+              <div class="cardHead">
+                <span class="cardId">${c.id}</span>
+                <span class="cardName">${c.name}</span>
+                ${c.recommended ? '<span class="recTag">Recommended</span>' : ''}
+              </div>
+              <p class="cardDesc">${c.desc}</p>
+              <div class="specimenRow">
+                <div class="specimenBox">
+                  <span class="specimenLabel">24×24 cursor (1× / 2×)</span>
+                  <div class="specimenArt">
+                    <div class="cursorChecker">${makeCursorSvg(c.cursorBody)}</div>
+                    <div class="cursorChecker">${zoomedCursor}</div>
+                  </div>
+                </div>
+                <div class="specimenBox">
+                  <span class="specimenLabel">16×16 UI icon (rest / active / 2.5×)</span>
+                  <div class="specimenArt">
+                    <span class="paletteChip">${makeIconSvg(c.iconBody, 16)}</span>
+                    <span class="paletteChip" data-active="true">${makeIconSvg(c.iconBody, 16)}</span>
+                    <span style="color:var(--text)">${makeIconSvg(c.iconBody, 36)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="hoverClipWrap">
+                <span class="specimenLabel">Live hover test — sweep mouse over right edge →</span>
+                <div class="clipDemo" style="--c:var(${clipVar});--ci:var(${inkVar})">
+                  <div class="clipTitle"><span>${c.id} · ${label}</span><span>4.0 Q</span></div>
+                  ${midiNotesSvg()}
+                  <div class="clipEdge" style="cursor:${cur}"></div>
+                </div>
+              </div>
+            </div>`;
+          })
+          .join('');
+      }
+
+      let activeExtend = 'E1';
+      let activeLoop = 'L1';
+
+      function renderPlayground() {
+        const ext = EXTEND_CANDIDATES.find((c) => c.id === activeExtend);
+        const loop = LOOP_CANDIDATES.find((c) => c.id === activeLoop);
+        const curExt = makeCursorUrl(ext.cursorBody, 12, 12, 'col-resize');
+        const curLoop = makeCursorUrl(loop.cursorBody, 12, 12, 'ew-resize');
+
+        const clips = [
+          { name: 'Deep Violet', c: '--track-violet', ci: '--track-violet-ink' },
+          { name: 'Studio Orange', c: '--track-orange', ci: '--track-orange-ink' },
+          { name: 'Deep Teal', c: '--track-cyan', ci: '--track-cyan-ink' },
+        ];
+
+        document.getElementById('playground-lane').innerHTML = clips
+          .map(
+            (clip) => `
+          <div class="clipDemo splitClip" style="--c:var(${clip.c});--ci:var(${clip.ci})">
+            <div class="clipTitle"><span>${clip.name}</span><span>${loop.id} / ${ext.id}</span></div>
+            ${midiNotesSvg()}
+            <span class="zoneHint" style="top:20px">Loop (${loop.id}) →</span>
+            <span class="zoneHint" style="bottom:6px">Extend (${ext.id}) →</span>
+            <div class="splitZoneTop" style="cursor:${curLoop}" title="Top half: Loop clip (${loop.id})"></div>
+            <div class="splitZoneBottom" style="cursor:${curExt}" title="Bottom half: Extend data length (${ext.id})"></div>
+          </div>`
+          )
+          .join('');
+      }
+
+      function renderPickers() {
+        const pExt = document.getElementById('pick-extend');
+        pExt.innerHTML = EXTEND_CANDIDATES.map(
+          (c) =>
+            `<button type="button" data-e="${c.id}" aria-pressed="${c.id === activeExtend}">${c.id}</button>`
+        ).join('');
+        pExt.querySelectorAll('button').forEach((btn) =>
+          btn.addEventListener('click', () => {
+            activeExtend = btn.dataset.e;
+            renderPickers();
+            renderPlayground();
+          })
+        );
+
+        const pLoop = document.getElementById('pick-loop');
+        pLoop.innerHTML = LOOP_CANDIDATES.map(
+          (c) =>
+            `<button type="button" data-l="${c.id}" aria-pressed="${c.id === activeLoop}">${c.id}</button>`
+        ).join('');
+        pLoop.querySelectorAll('button').forEach((btn) =>
+          btn.addEventListener('click', () => {
+            activeLoop = btn.dataset.l;
+            renderPickers();
+            renderPlayground();
+          })
+        );
+      }
+
+      // Scheme toggle
+      const btnDark = document.getElementById('btn-dark');
+      const btnLight = document.getElementById('btn-light');
+      btnDark.addEventListener('click', () => {
+        document.documentElement.dataset.scheme = 'dark';
+        btnDark.setAttribute('aria-pressed', 'true');
+        btnLight.setAttribute('aria-pressed', 'false');
+      });
+      btnLight.addEventListener('click', () => {
+        document.documentElement.dataset.scheme = 'light';
+        btnDark.setAttribute('aria-pressed', 'false');
+        btnLight.setAttribute('aria-pressed', 'true');
+      });
+
+      renderReference();
+      renderCandidateGrid('extend-grid', EXTEND_CANDIDATES, '--track-orange', '--track-orange-ink', 'Extend');
+      renderCandidateGrid('loop-grid', LOOP_CANDIDATES, '--track-violet', '--track-violet-ink', 'Loop');
+      renderPickers();
+      renderPlayground();
+    </script>
+  </body>
+</html>

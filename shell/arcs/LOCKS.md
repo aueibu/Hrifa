@@ -13,3 +13,4 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
+| package.json | workbench | 2026-12-08 | Add src/lib/notation and empty-folder flags to check:workbench |
