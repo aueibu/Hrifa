@@ -48,14 +48,7 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 
 ### M1: Corpus note table
 
-- Scope: `research/expressive-midi/corpus_table.py`, `research/expressive-midi/tests/test_corpus_table.py`, `research/expressive-midi/FEATURES.md`, manifest, `.gitignore`; `DECISIONS.md` row `EXPRESSIVEMIDI-1` (registers prefix; the table contract).
-- One row per note of every Bach chorale in the music21 corpus: piece id, source path, license note, part (S/A/T/B), staff (treble: S+A, bass: T+B), measure number, onset and duration (exact fractions), MIDI pitch and spelled name, pitch class, beat, beat strength, key signature and analyzed key, interval to previous and next note in the same part (null at edges), tie start/stop, fermata, written dynamic and articulation (null when absent), pickup-bar flag.
-- `FEATURES.md`: each column's meaning, unit and an example value from the test chorale.
-- Acceptance:
-  - [ ] `pytest research/expressive-midi/tests/test_corpus_table.py` passes in the virtual environment: one chorale chosen at C0 checked against hand-counted values (row count per part, first and last onsets, fermata count, one pickup bar)
-  - [ ] Schema test: every column present, types as `FEATURES.md` states, no rows without a source and license note
-  - [ ] `EXPRESSIVEMIDI-1` in `DECISIONS.md` and the prefix registry
-- Human checkpoint after: yes (skim sample rows and `FEATURES.md`; decide committed sample size)
+- DONE 2026-12-09 (no box ticked: the gate receipt comes at arc end), `EXPRESSIVEMIDI-1`, `ae9753c6`: 333 four-part chorales, 77,395 rows, pytest 5 passed, reviewer PASS. Checkpoint decisions: four-part only, 18 skipped ("yes thats fine"); committed sample stays 5 chorales ("5 is fine, start M2").
 
 ### M2: Voice splitter corpus score
 

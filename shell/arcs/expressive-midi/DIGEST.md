@@ -12,6 +12,9 @@ Builder summary (cost rule 6). Read this plus your milestone section in `ARC.md`
   - `NotationNoteInput { id; sourceObjectId?; pitch: Pitch; onset: NotationRational; duration: NotationRational; velocity: number; isDrum? }` (`src/lib/notation/types.ts:171`).
   - `NotationRational { num; den }` (`types.ts:8`). `MeasureSpan { measureIndex; startQuarter; endQuarter; timeSignature }` (`src/lib/notation/rhythmSpelling.ts:159`).
   - Pitch: midicents (W-1), `pitchFromMidicents(midi * 100)` (`src/lib/pitch-output/pitch.ts:53`).
+  - `TimeSignature { numerator; denominator }` (`types.ts:161`). `EngraveOptions.divisi` defaults to `false` (`types.ts:184-202`).
+  - Output: `ScoreMeasure { measureIndex; startQuarter; timeSignature; keySignature; voices: ScoreVoice[] }`, `ScoreVoice { voiceIndex; stemDirection; items }`, `ScoreItem = ScoreNoteItem (note: ScoreNote) | ScoreChordItem (notes: ScoreNote[]) | ScoreRestItem` (`types.ts:221-294`). Every `ScoreNote` has `sourceNoteId` (the input note id); a note split at a barline gives several `ScoreNote`s with the same `sourceNoteId`; a chord item can hold notes from two different parts.
+- M1 table facts: 333 four-part chorales built (18 with 5 to 12 parts skipped, human OK); fermatas are written only in the soprano part; no written dynamics or articulations anywhere.
 
 ## Boundaries
 
