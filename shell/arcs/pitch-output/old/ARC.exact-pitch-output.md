@@ -32,8 +32,8 @@ A note can carry its exact monzo to the audio boundary, and playback computes fr
 
 ## Milestones
 
-### Finished milestones (one line each; detail in git history and `PROGRESS.md`)
-- C0 context scan: done, result in `PROGRESS.md`.
+### Finished milestones (one line each; detail in git history and `old/PROGRESS.exact-pitch-output.md`)
+- C0 context scan: done, result in `old/PROGRESS.exact-pitch-output.md`.
 - M1 exact Hz math: `src/lib/pitch-output/monzo.ts`, commit af040e4.
 - M2 adapter types and steal-oldest `DynamicVoiceSlotAllocator` (human decision 2026-11-26: steal oldest, `exclusiveChannels` mode for MPE, returns `stolenVoiceId`): commit 30a239f.
 - M3a optional `monzo` on `PerformanceEventBase` and `ChannelEvent`, Mixer pass-through, register fold keeps the monzo in step (`monzoAddOctaves`), PITCHOUTPUT-1 (convention: relative to C4; absent key, never `monzo: undefined`; no source note has a monzo until W-44): commit a9b6dff.

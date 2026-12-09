@@ -1,21 +1,21 @@
-# Audit of `arcs/pitch-output/ARC.md`
+# Audit of `arcs/pitch-output/old/ARC.exact-pitch-output.md`
 
-> Status 2026-11-26: every finding below was spot-checked (Send.tsx composites, W-44, event builders, :389) and folded into `ARC.md`.
+> Status 2026-11-26: every finding below was spot-checked (Send.tsx composites, W-44, event builders, :389) and folded into `old/ARC.exact-pitch-output.md`.
 
 Audited against the `shell/` codebase and the "Exact Monzo Pitch Pipeline & Pluggable Output Adapters" handoff (2026-11-26).
 
 ## 1. Critical mismatches with the codebase
 
 1. **M4 targets the wrong files (`Send.tsx` / `sendMode.ts` do not send to the workbench)**
-   - `ARC.md` (Shared paths, M4) targets `src/pages/harmonic-field-lab/components/Send.tsx` and `state/sendMode.ts` so "an exact lab pitch arrives in the workbench with its monzo."
+   - `old/ARC.exact-pitch-output.md` (Shared paths, M4) targets `src/pages/harmonic-field-lab/components/Send.tsx` and `state/sendMode.ts` so "an exact lab pitch arrives in the workbench with its monzo."
    - **Codebase reality**: `Send.tsx` sends items to **composites inside Harmonic Field Lab** (`composite/addItem` in `state/composites.ts`), not to the Composition Workbench. There is currently no lab-to-workbench handoff code anywhere in `src/pages/composition-workbench/` (only a future design note in `src/pages/harmonic-field-lab/ARCHITECTURE.md:193-194` and unbuilt decision `W-44` in `shell/DECISIONS.md`).
    - Also, the lab's audio engine (`src/pages/harmonic-field-lab/audio/engine.ts`) already operates purely in Float64 Hz (`hzOf(baseHz, cents)`), with no midicents bottleneck.
    - **Fix**: Remove `Send.tsx` and `sendMode.ts` from Shared paths and either drop M4 or rescope it to whichever workbench note/packet source will actually carry `monzo` (aligning with `W-44`).
 
 2. **Preconditions vs. `package.json` and setup order (`shell/WORKFLOW.md` rule 16)**
-   - `ARC.md` Preconditions say `check:pitch-output` exists and is green before M1.
-   - **Codebase reality**: `shell/package.json` does not have `check:pitch-output` yet (and `src/lib/pitch-output/` and `arcs/pitch-output/PROGRESS.md` do not exist yet).
-   - Per `shell/WORKFLOW.md` ("Several arcs at once", rule 16), adding `check:pitch-output` under a `package.json` lock happens right after `ARC.md` approval and **before C0**, not before M1.
+   - `old/ARC.exact-pitch-output.md` Preconditions say `check:pitch-output` exists and is green before M1.
+   - **Codebase reality**: `shell/package.json` does not have `check:pitch-output` yet (and `src/lib/pitch-output/` and `arcs/pitch-output/old/PROGRESS.exact-pitch-output.md` do not exist yet).
+   - Per `shell/WORKFLOW.md` ("Several arcs at once", rule 16), adding `check:pitch-output` under a `package.json` lock happens right after `old/ARC.exact-pitch-output.md` approval and **before C0**, not before M1.
    - **Fix**: Update Preconditions to state that `check:pitch-output` is created at setup (after approval, before C0).
 
 3. **Missing `PerformanceEvent` builders and cross-arc consumers in M3a**
@@ -27,7 +27,7 @@ Audited against the `shell/` codebase and the "Exact Monzo Pitch Pipeline & Plug
 
 1. **Adapter name and triggering model (`ToneFrequencyAdapter` vs. `ToneJsFrequencyAdapter`)**
    - The handoff specifies `ToneJsFrequencyAdapter` implementing `PitchOutputAdapter` (`noteOn`, `noteOff`, `updatePitch?`, `dispose`) using `triggerAttack` / `triggerRelease` and tracking `voiceId -> synth/frequencyParam` so sustaining notes can be retuned.
-   - `ARC.md` M3b names it `ToneFrequencyAdapter.ts` and says it implements `PitchOutputAdapter` for the synth paths in `ToneAudioEngine.ts`, yet its acceptance criterion tests `triggerAttackRelease`.
+   - `old/ARC.exact-pitch-output.md` M3b names it `ToneFrequencyAdapter.ts` and says it implements `PitchOutputAdapter` for the synth paths in `ToneAudioEngine.ts`, yet its acceptance criterion tests `triggerAttackRelease`.
    - **Codebase reality**: `ToneAudioEngine.ts` uses `tone.PolySynth` and a `Voice` interface with `triggerAttackRelease(frequency, durationSeconds, time, velocity)` and `releaseAll()`—it has no `voiceId` tracking or `updatePitch`.
    - **Fix**: Reconcile M3b: either have `ToneAudioEngine` schedule `noteOn` + `noteOff` through the adapter (using `triggerAttack`/`triggerRelease` with `voiceId` tracking, which enables `updatePitch`), or explicitly document how `ToneFrequencyAdapter` adapts `triggerAttackRelease` onto `PitchOutputAdapter`.
 
