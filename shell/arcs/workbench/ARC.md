@@ -30,10 +30,9 @@ Add a read-only baseline **Score** dock panel to the Composition Workbench that 
 ## Milestones
 Milestone-end rule (`WORKFLOW.md` rule 4, `GOVERNANCE-13`, `GOVERNANCE-14`): collapse each finished intermediate milestone to 1 line under `### Finished milestones` (no `[x]` ticks, since `.githooks/pre-commit` / `gate-receipt.mjs --check-staged` requires a matching `RECEIPTS.md` gate receipt for any added `[x]`). Tick `[x]` only at arc close with `node scripts/gate-receipt.mjs check:workbench --arc workbench` and staged `RECEIPTS.md`. Every code milestone gets an independent `reviewer` pass (`reviewed by: <tool>` in `PROGRESS.md`; never self-certify `FAIL` per `GOVERNANCE-22`).
 
-### C0: Context scan
-- Delegate to `scout` (Retriever, `WORKFLOWV2-2`): read `shell/ARCHITECTURE.md` ("Recipes", "Shared contracts", "Who consumes what"), grep `DECISIONS.md` for newest `W-*` and `PITCHOUTPUT-*` rows, check `BACKLOG.md`, `node scripts/arc.mjs status`, `arcs/LOCKS.md`, and cross-page importers (`ScaleExplorer`). Refresh `arcs/workbench/DIGEST.md`.
-- Acceptance: `PROGRESS.md` records C0 scan results (active arcs, locks, relevant decisions/backlog, cross-page importers).
-- Human checkpoint after: no
+### Finished milestones
+- **Setup:** archived `pitch-output` (`fc99d9b`), cleared finished `theme-dark-ramp` lock, initialized arc + `check:workbench` (`97a250c`).
+- **C0 context scan:** done via `scout` — 3 active arcs (`interval-placement`, `ratio-rhythm`, `workbench`), 0 locks, newest `W-174` (next `W-175`), `src/lib/pitch-output/` cross-consumed by `PianoRoll` & `scale-explorer` (`pitch.ts`/`forteCatalog.ts` only); `DIGEST.md` refreshed.
 
 ### M1a: Structured Sagittal spelling (`src/lib/pitch-output/`)
 - Scope: Under `src/lib/pitch-output/` lock, export structured `spellSpartanPitch`, `spellSagittal13Pitch`, `spellNotationPitch` from `sagittal.ts`/`notation.ts` without changing existing string output.
