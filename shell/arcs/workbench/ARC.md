@@ -34,12 +34,8 @@ Milestone-end rule (`WORKFLOW.md` rule 4, `GOVERNANCE-13`, `GOVERNANCE-14`): col
 - **Setup:** archived `pitch-output` (`fc99d9b`), cleared finished `theme-dark-ramp` lock, initialized arc + `check:workbench` (`97a250c`).
 - **C0 context scan:** done via `scout` — 3 active arcs (`interval-placement`, `ratio-rhythm`, `workbench`), 0 locks, newest `W-174` (next `W-175`), `src/lib/pitch-output/` cross-consumed by `PianoRoll` & `scale-explorer` (`pitch.ts`/`forteCatalog.ts` only); `DIGEST.md` refreshed (`bac3d54`).
 - **M1a structured Sagittal spelling:** exported `SpelledPitch`, `spellSpartanPitch`, `spellSagittal13Pitch`, `NotationSystem.spellPitch`, `spellNotationPitch` in `src/lib/pitch-output/{sagittal,notation}.ts`, `W-175`, commit `60a6804`, Carbon reviewer `PASS`.
-- **M1b pure notation core:** built pure React/DOM/VexFlow-free `src/lib/notation/` (`types`, `keySignature`, `rhythmSpelling`, `clefInference`, `voiceSeparation`, `expressionInference`, `index`, `README`), 23/23 tests covering S1–S8, `W-176`, Carbon reviewer `PASS`.
-
-### M2: Pixel-accurate static HTML mock (Score Panel & Track Clef row)
-- Scope: Before scene/settings schema work (`WORKFLOW.md` cost rule 2), build `arcs/workbench/MOCK.score-panel.html` strictly obeying `UI-RULES.md` §6 (exact shell theme tokens, `src/ui/` controls, `22px` row/button heights, recessed `wcol_menu` dropdowns, raised `wcol_radio` scope control, `16×16`/`12×12` icons) showing Score header, custom track/object popover, continuous-scroll score viewport, footer pitch inspector, and Track Properties `Clef` row.
-- Acceptance: Human approves layout, control placement, and visual hierarchy in browser; checkpoint decision recorded in `ARC.md`.
-- Human checkpoint after: yes
+- **M1b pure notation core:** built pure React/DOM/VexFlow-free `src/lib/notation/` (`types`, `keySignature`, `rhythmSpelling`, `clefInference`, `voiceSeparation`, `expressionInference`, `index`, `README`), 23/23 tests covering S1–S8, `W-176`, commit `1185764`, Carbon reviewer `PASS`.
+- **M2 static HTML mock:** built `MOCK.score-panel.html`; human checkpoint decisions (2026-12-08): hide `Subset` button unless scope is `Custom`, keep all dropdown triggers uniform `wcol_menu` (`--input-bg`, no opacity dimming or open-state color swap), judge real Bravura + VexFlow 5 engraving live at M4b, apply MuseScore SMuFL `bravura_metadata.json` bounding-box/column rules in M4a.
 
 ### M3a: Track clef & Key Signature schema, validation & settings (Split rule part a)
 - Scope: `scene/sceneTypes.ts` (`TrackData.clef`, `validateTrackData`), `scene/SceneEvaluationContext.tsx` (`stripMixFields`), `scene/sceneViews.ts` (`ARRANGER_CUT`, `STRUCTURE_CUT`, mixer cut), `compositionSettings.tsx` (`keySignature`, `sanitizeCompositionSettings`). Orchestrator updates `redrawGuard.page.test.tsx` (`SETTINGS_ROWS` for `keySignature` from confirmed Consumer Check 2; builders never edit `redrawGuard` tables).

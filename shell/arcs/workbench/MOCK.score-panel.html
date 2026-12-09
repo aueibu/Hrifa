@@ -1,0 +1,2342 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-density="daw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hrifa Workbench — Score Panel &amp; Track Notation Mock (M2)</title>
+  <style>
+    /* ========================================================================
+     * 1. Fonts (copied verbatim from shell/src/theme/fonts.css + local fallback)
+     * ======================================================================== */
+    @font-face {
+      font-family: 'IBM Plex Sans';
+      src: url('/fonts/IBMPlexSans-Regular.woff2') format('woff2'), url('../../public/fonts/IBMPlexSans-Regular.woff2') format('woff2');
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'IBM Plex Sans';
+      src: url('/fonts/IBMPlexSans-Medium.woff2') format('woff2'), url('../../public/fonts/IBMPlexSans-Medium.woff2') format('woff2');
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'DM Mono';
+      src: url('/fonts/DMMono-Regular.ttf') format('truetype'), url('../../public/fonts/DMMono-Regular.ttf') format('truetype');
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'DM Mono';
+      src: url('/fonts/DMMono-Medium.ttf') format('truetype'), url('../../public/fonts/DMMono-Medium.ttf') format('truetype');
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: BravuraText;
+      src: url('/fonts/BravuraText.woff') format('woff'), url('../../public/fonts/BravuraText.woff') format('woff');
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      unicode-range: U+E260-E26F, U+E300-E4FF;
+      size-adjust: 175%;
+      line-gap-override: 0%;
+    }
+    @font-face {
+      font-family: BravuraScore;
+      src: url('/fonts/BravuraText.woff') format('woff'), url('../../public/fonts/BravuraText.woff') format('woff');
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+    }
+
+    /* ========================================================================
+     * 2. Theme Tokens & Semantic Roles (copied verbatim from tokens.ts,
+     *    semantic.ts, foundation.ts, density.css, ui/tokens.ts)
+     * ======================================================================== */
+    :root {
+      font-synthesis-weight: none;
+
+      --mantine-color-white: #faf9f7;
+      --mantine-color-black: #181716;
+
+      --mantine-color-gray-0: #ecebe8;
+      --mantine-color-gray-1: #e2e1dd;
+      --mantine-color-gray-2: #d4d2cd;
+      --mantine-color-gray-3: #b6b4ae;
+      --mantine-color-gray-4: #8a8882;
+      --mantine-color-gray-5: #686661;
+      --mantine-color-gray-6: #504e4a;
+      --mantine-color-gray-7: #3c3b38;
+      --mantine-color-gray-8: #292826;
+      --mantine-color-gray-9: #181716;
+
+      --mantine-color-dark-0: #ecebea;
+      --mantine-color-dark-1: #dedddc;
+      --mantine-color-dark-2: #bfbebd;
+      --mantine-color-dark-3: #abaaa9;
+      --mantine-color-dark-4: #959493;
+      --mantine-color-dark-5: #4c4b4a;
+      --mantine-color-dark-6: #474645;
+      --mantine-color-dark-7: #31302f;
+      --mantine-color-dark-8: #232221;
+      --mantine-color-dark-9: #161514;
+
+      --mantine-color-primary-0: #dff6fa;
+      --mantine-color-primary-1: #b6e6ee;
+      --mantine-color-primary-2: #89d1de;
+      --mantine-color-primary-3: #5db9ca;
+      --mantine-color-primary-4: #3da5b6;
+      --mantine-color-primary-5: #2c96a6;
+      --mantine-color-primary-6: #1f7080;
+      --mantine-color-primary-7: #195a67;
+      --mantine-color-primary-8: #13444e;
+      --mantine-color-primary-9: #0d2e35;
+
+      --mantine-primary-color-filled: var(--mantine-color-primary-6);
+      --mantine-primary-color-contrast: #ffffff;
+
+      /* Typography & Foundation */
+      --mantine-font-family: "IBM Plex Sans", BravuraText, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mantine-font-family-monospace: "DM Mono", BravuraText, ui-monospace, SFMono-Regular, Consolas, monospace;
+      --mantine-font-size-xs: 0.6875rem; /* 11px */
+      --mantine-font-size-sm: 0.75rem;   /* 12px */
+      --mantine-font-size-md: 0.8125rem; /* 13px */
+      --mantine-font-size-lg: 0.9375rem; /* 15px */
+      --mantine-line-height-sm: 1.25;
+      --mantine-line-height-md: 1.3;
+
+      --mantine-spacing-xs: 0.25rem; /* 4px */
+      --mantine-spacing-sm: 0.375rem; /* 6px */
+      --mantine-spacing-md: 0.5rem;   /* 8px */
+
+      --radius-panel: 0.125rem;   /* 2px */
+      --radius-control: 0.1875rem;/* 3px */
+      --radius-hairline: 2px;
+      --radius-clip: 5px;
+
+      --font-weight-heading: 500;
+      --font-weight-active: 500;
+
+      /* Studio sizes (semantic.ts + ui/tokens.ts compact) */
+      --ui-row-height: 1.375rem;    /* 22px */
+      --ui-strip-height: 1.625rem;  /* 26px */
+      --kit-row-height: 1.375rem;
+      --kit-strip-height: 1.625rem;
+      --kit-panel-padding: 0.375rem;
+      --kit-panel-gap: 0.5rem;
+      --kit-section-gap: 0.25rem;
+      --kit-row-gap: 0.375rem;
+      --kit-actions-gap: 0.25rem;
+      --kit-chip-padding-x: 0.375rem;
+      --kit-number-width: 4rem;
+      --kit-select-width: 6.875rem;
+      --kit-line-height: 1.3;
+
+      --accent: var(--mantine-primary-color-filled);
+      --accent-border: var(--mantine-color-primary-5);
+      --focus-ring: var(--mantine-color-primary-5);
+      --input-bg: var(--surface);
+      --input-bd: var(--seam);
+      --input-bd-focus: var(--focus-ring);
+    }
+
+    html[data-theme='dark'] {
+      --surface: var(--mantine-color-dark-8);
+      --panel: var(--mantine-color-dark-7);
+      --panel-raised: var(--mantine-color-dark-6);
+      --panel-inset: var(--mantine-color-dark-9);
+      --panel-well: var(--mantine-color-dark-9);
+      --panel-slot: var(--mantine-color-dark-6);
+      --panel-body: var(--mantine-color-dark-5);
+      --panel-header: color-mix(in srgb, var(--mantine-color-dark-6) 50%, var(--mantine-color-dark-7));
+      --seam: color-mix(in srgb, var(--mantine-color-black) 55%, var(--mantine-color-dark-9));
+      --grid: color-mix(in srgb, var(--mantine-color-dark-4) 52%, var(--mantine-color-dark-5));
+      --chrome: var(--mantine-color-dark-5);
+      --text: var(--mantine-color-dark-0);
+      --text-muted: var(--mantine-color-dark-2);
+      --text-subtle: var(--mantine-color-dark-3);
+      --control-border: var(--mantine-color-dark-4);
+      --accent-line: var(--mantine-color-primary-2);
+      --accent-tint: color-mix(in srgb, #2c96a6 30%, var(--panel-slot));
+      --accent-tint-text: var(--mantine-color-primary-0);
+      --icon-neutral: var(--mantine-color-dark-1);
+      --letter-active-ink: var(--mantine-color-dark-9);
+      --row-alt: color-mix(in srgb, var(--mantine-color-black) 10%, transparent);
+
+      --mark-red: #ff8e8c;
+      --mark-orange: #ff9a4d;
+      --mark-yellow: #edd43b;
+      --mark-green: #42d484;
+      --mark-cyan: #2cd4e0;
+      --mark-blue: #7cb5ff;
+      --mark-violet: #bc9eff;
+      --mark-pink: #ff88c2;
+
+      --track-blue: #5ca0f0;
+      --track-violet: #a67cf0;
+      --track-green: #38c77a;
+      --track-orange: #f07c2e;
+      --track-slate: #94989e;
+
+      --score-canvas: var(--mantine-color-dark-7);
+      --score-staff-line: color-mix(in srgb, var(--mantine-color-dark-3) 42%, transparent);
+      --score-barline: color-mix(in srgb, var(--mantine-color-dark-2) 62%, transparent);
+      --score-ink: var(--mantine-color-dark-0);
+      --score-ink-secondary: var(--mantine-color-dark-2);
+      --score-track-gutter: color-mix(in srgb, var(--mantine-color-dark-8) 68%, var(--mantine-color-dark-7));
+      --score-row-hover: color-mix(in srgb, var(--mantine-color-dark-6) 36%, transparent);
+      --score-row-selected: color-mix(in srgb, var(--mantine-color-primary-6) 14%, transparent);
+    }
+
+    html[data-theme='light'] {
+      --surface: var(--mantine-color-gray-0);
+      --panel: color-mix(in srgb, var(--mantine-color-gray-0) 40%, var(--mantine-color-white));
+      --panel-raised: var(--mantine-color-white);
+      --panel-inset: var(--mantine-color-gray-2);
+      --panel-well: var(--mantine-color-gray-2);
+      --panel-slot: var(--mantine-color-gray-1);
+      --panel-body: var(--mantine-color-white);
+      --panel-header: var(--mantine-color-gray-1);
+      --seam: var(--mantine-color-gray-3);
+      --grid: color-mix(in srgb, var(--mantine-color-gray-4) 60%, var(--mantine-color-gray-3));
+      --chrome: var(--mantine-color-white);
+      --text: var(--mantine-color-gray-9);
+      --text-muted: var(--mantine-color-gray-6);
+      --text-subtle: var(--mantine-color-gray-5);
+      --control-border: var(--mantine-color-gray-4);
+      --accent-line: var(--mantine-color-primary-6);
+      --accent-tint: color-mix(in srgb, var(--mantine-primary-color-filled) 20%, transparent);
+      --accent-tint-text: var(--mantine-color-primary-9);
+      --icon-neutral: var(--mantine-color-gray-7);
+      --letter-active-ink: var(--mantine-color-white);
+      --row-alt: color-mix(in srgb, var(--mantine-color-black) 3.5%, transparent);
+
+      --mark-red: #b03430;
+      --mark-orange: #ad4e18;
+      --mark-yellow: #8a6a12;
+      --mark-green: #21704d;
+      --mark-cyan: #176d7c;
+      --mark-blue: #2f5ea8;
+      --mark-violet: #6448a6;
+      --mark-pink: #9e3e6e;
+
+      --track-blue: #2f5ea8;
+      --track-violet: #6448a6;
+      --track-green: #21704d;
+      --track-orange: #ad4e18;
+      --track-slate: #5c5e61;
+
+      --score-canvas: var(--mantine-color-white);
+      --score-staff-line: color-mix(in srgb, var(--mantine-color-gray-6) 44%, transparent);
+      --score-barline: color-mix(in srgb, var(--mantine-color-gray-7) 58%, transparent);
+      --score-ink: var(--mantine-color-gray-9);
+      --score-ink-secondary: var(--mantine-color-gray-6);
+      --score-track-gutter: color-mix(in srgb, var(--mantine-color-gray-0) 65%, var(--mantine-color-white));
+      --score-row-hover: color-mix(in srgb, var(--mantine-color-gray-1) 50%, transparent);
+      --score-row-selected: color-mix(in srgb, var(--mantine-color-primary-6) 9%, transparent);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      scrollbar-color: var(--control-border) transparent;
+      scrollbar-width: thin;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--mantine-font-family);
+      font-size: var(--mantine-font-size-md);
+      font-weight: 400;
+      line-height: var(--mantine-line-height-md);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: var(--mantine-font-size-md);
+      font-weight: 400;
+      line-height: var(--mantine-line-height-md);
+    }
+
+    /* ========================================================================
+     * 3. Top Mock Preview Strip (outside the app frame)
+     * ======================================================================== */
+    .appShell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    .mockStrip {
+      flex: none;
+      height: 28px;
+      background: var(--panel-well);
+      border-bottom: 1px solid var(--seam);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      gap: 8px;
+      font-size: var(--mantine-font-size-sm);
+      color: var(--text-muted);
+    }
+
+    .mockStripGroup {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mockLabel {
+      font-family: var(--mantine-font-family-monospace);
+      font-size: var(--mantine-font-size-xs);
+      color: var(--text-subtle);
+      letter-spacing: 0.02em;
+    }
+
+    /* ========================================================================
+     * 4. Shared Blender 2-Tier Widget Surfaces (UI-RULES.md §3)
+     * ======================================================================== */
+    /* wcol_radio: raised flush segmented control (--panel-slot, --accent active, 1px --seam dividers) */
+    .wcol-radio {
+      display: inline-flex;
+      align-items: stretch;
+      height: var(--ui-row-height);
+      background: var(--panel-slot);
+      border: 1px solid var(--seam);
+      border-radius: var(--radius-control);
+      overflow: hidden;
+      flex: none;
+    }
+
+    .wcol-radio button {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      color: var(--text-muted);
+      cursor: pointer;
+      height: 100%;
+      padding: 0 0.45rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      font-size: var(--mantine-font-size-md);
+      font-weight: 400;
+    }
+
+    .wcol-radio button + button {
+      border-left: 1px solid var(--seam);
+    }
+
+    .wcol-radio button:hover:not([aria-pressed="true"]) {
+      background: var(--chrome);
+      color: var(--text);
+    }
+
+    .wcol-radio button[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--mantine-primary-color-contrast);
+      font-weight: var(--font-weight-active);
+    }
+
+    /* wcol_regular: raised push/operator button (--panel-slot) */
+    .wcol-regular {
+      appearance: none;
+      background: var(--panel-slot);
+      border: 1px solid var(--seam);
+      border-radius: var(--radius-control);
+      color: var(--text);
+      cursor: pointer;
+      height: var(--ui-row-height);
+      min-height: var(--ui-row-height);
+      padding: 0 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      white-space: nowrap;
+      flex: none;
+    }
+
+    .wcol-regular:hover {
+      background: var(--chrome);
+    }
+
+    .wcol-regular.icon-btn {
+      width: var(--ui-row-height);
+      min-width: var(--ui-row-height);
+      padding: 0;
+    }
+
+    /* wcol_menu: recessed dropdown / popover trigger (--input-bg = --surface) */
+    .wcol-menu {
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--seam);
+      border-radius: var(--radius-control);
+      color: var(--text);
+      cursor: pointer;
+      height: var(--ui-row-height);
+      min-height: var(--ui-row-height);
+      padding: 0 0.45rem 0 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      white-space: nowrap;
+      flex: none;
+    }
+
+    .wcol-menu:hover,
+    .wcol-menu[aria-expanded="true"] {
+      background: var(--panel-slot);
+      border-color: var(--control-border);
+    }
+
+    .wcol-menu[aria-expanded="true"] {
+      border-color: var(--focus-ring);
+    }
+
+    .wcol-menu-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wcol-menu-prefix {
+      color: var(--text-muted);
+    }
+
+    .wcol-menu-fill {
+      width: 100%;
+    }
+
+    /* wcol_text: recessed text field */
+    .wcol-text {
+      background: var(--surface);
+      border: 1px solid var(--seam);
+      border-radius: var(--radius-control);
+      color: var(--text);
+      height: var(--ui-row-height);
+      padding: 0 0.5rem;
+      width: 100%;
+      outline: none;
+    }
+
+    .wcol-text:hover:not(:focus) {
+      border-color: var(--control-border);
+    }
+
+    .wcol-text:focus {
+      border-color: var(--focus-ring);
+    }
+
+    /* Rectangular Switch (global.css lines 288-301) */
+    .switch-btn {
+      appearance: none;
+      background: var(--panel-well);
+      border: 1px solid var(--seam);
+      border-radius: var(--radius-control);
+      width: 1.875rem;
+      height: 1rem;
+      padding: 1px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      flex: none;
+    }
+
+    .switch-btn[aria-checked="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      justify-content: flex-end;
+    }
+
+    .switch-thumb {
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: var(--radius-hairline);
+      background: var(--mantine-color-white);
+      display: block;
+    }
+
+    /* Rectangular Checkbox (15px) */
+    .checkbox-btn {
+      appearance: none;
+      width: 0.9375rem;
+      height: 0.9375rem;
+      border-radius: var(--radius-hairline);
+      border: 1px solid var(--control-border);
+      background: var(--surface);
+      color: var(--mantine-primary-color-contrast);
+      display: inline-grid;
+      place-items: center;
+      padding: 0;
+      cursor: pointer;
+      flex: none;
+    }
+
+    .checkbox-btn[aria-checked="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Mute / Solo letter toggles (letterToggle.module.css) */
+    .letter-toggle {
+      align-items: center;
+      background: var(--panel-slot);
+      border: 1px solid var(--seam);
+      border-radius: var(--radius-hairline);
+      color: var(--text-subtle);
+      cursor: pointer;
+      display: inline-flex;
+      flex: 0 0 1.125rem;
+      font-family: var(--mantine-font-family-monospace);
+      font-size: var(--mantine-font-size-sm);
+      height: 1.125rem;
+      width: 1.125rem;
+      justify-content: center;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .letter-toggle:hover {
+      color: var(--text);
+    }
+
+    .letter-toggle[data-kind="mute"][aria-pressed="true"] {
+      background: var(--mark-orange);
+      border-color: var(--seam);
+      color: var(--letter-active-ink);
+      font-weight: var(--font-weight-active);
+    }
+
+    .letter-toggle[data-kind="solo"][aria-pressed="true"] {
+      background: var(--mark-yellow);
+      border-color: var(--seam);
+      color: var(--letter-active-ink);
+      font-weight: var(--font-weight-active);
+    }
+
+    /* ScrubNumber (kit.module.css lines 293-421) */
+    .scrub {
+      align-items: center;
+      background: var(--panel-slot);
+      border: 1px solid var(--seam);
+      border-radius: var(--radius-control);
+      color: var(--text);
+      cursor: ns-resize;
+      display: flex;
+      font-size: var(--mantine-font-size-md);
+      font-variant-numeric: tabular-nums;
+      height: var(--ui-row-height);
+      overflow: hidden;
+      padding: 0 0.5rem;
+      position: relative;
+      user-select: none;
+      width: 100%;
+    }
+
+    .scrub:hover {
+      background: var(--chrome);
+    }
+
+    .scrub-track {
+      background: color-mix(in srgb, var(--panel-well) 52%, var(--panel-slot));
+      bottom: 0;
+      height: 2px;
+      left: 0;
+      position: absolute;
+      right: 0;
+    }
+
+    html[data-theme='light'] .scrub-track {
+      background: color-mix(in srgb, var(--seam) 38%, var(--panel-slot));
+    }
+
+    .scrub-wash {
+      background: color-mix(in srgb, var(--accent-border) 14%, transparent);
+      bottom: 2px;
+      position: absolute;
+      top: 0;
+    }
+
+    .scrub-fill {
+      background: color-mix(in srgb, var(--accent-border) 80%, var(--accent-line));
+      bottom: 0;
+      height: 2px;
+      position: absolute;
+    }
+
+    html[data-theme='light'] .scrub-fill {
+      background: var(--accent);
+    }
+
+    .scrub-zero {
+      background: color-mix(in srgb, var(--text-subtle) 55%, transparent);
+      bottom: 0;
+      height: 4px;
+      position: absolute;
+      width: 1px;
+    }
+
+    .scrub-tick {
+      background: color-mix(in srgb, var(--accent-line) 55%, var(--text));
+      bottom: 0;
+      height: 4px;
+      position: absolute;
+      width: 2px;
+    }
+
+    .scrub-val {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ========================================================================
+     * 5. Workbench Dock Layout (Score ~72% + Properties ~28%)
+     * ======================================================================== */
+    .dockWorkspace {
+      flex: 1 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 72fr) minmax(17.5rem, 28fr);
+      gap: var(--mantine-spacing-xs);
+      padding: var(--mantine-spacing-xs);
+      background: var(--surface);
+    }
+
+    .dockPanel {
+      background: var(--panel);
+      border: 1px solid var(--seam);
+      border-radius: var(--radius-panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .dockTabBar {
+      flex: none;
+      height: var(--ui-strip-height);
+      background: var(--panel-well);
+      border-bottom: 1px solid var(--seam);
+      display: flex;
+      align-items: flex-end;
+      padding: 0 6px;
+      gap: 2px;
+    }
+
+    .dockTab {
+      height: 22px;
+      padding: 0 10px;
+      border-radius: var(--radius-control) var(--radius-control) 0 0;
+      background: var(--panel);
+      color: var(--text);
+      font-size: var(--mantine-font-size-md);
+      font-weight: var(--font-weight-active);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--seam);
+      border-bottom: 0;
+    }
+
+    .dockTabInactive {
+      height: 21px;
+      padding: 0 10px;
+      color: var(--text-muted);
+      font-size: var(--mantine-font-size-md);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* Score Header (Blender left-to-right flow, 22px controls) */
+    .scoreHeader {
+      flex: none;
+      background: var(--panel-header);
+      border-bottom: 1px solid var(--grid);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 30px;
+      padding: 4px 6px;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 15;
+    }
+
+    .headerLeft,
+    .headerCenter,
+    .headerRight {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .headerCenter {
+      flex: 1 1 auto;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .popoverAnchor {
+      position: relative;
+      display: inline-flex;
+    }
+
+    /* Floating Popovers / Menus (global.css lines 357-389) */
+    .popover {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      z-index: 40;
+      background: var(--panel);
+      border: 1px solid var(--grid);
+      border-radius: var(--radius-control);
+      padding: 4px;
+      min-width: 224px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      display: none;
+    }
+
+    .popover.rightAligned {
+      left: auto;
+      right: 0;
+    }
+
+    .popover[data-open="true"] {
+      display: block;
+    }
+
+    .popoverTitle {
+      font-size: var(--mantine-font-size-sm);
+      color: var(--text-muted);
+      padding: 3px 6px;
+      border-bottom: 1px solid var(--grid);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .popoverTree {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .popoverRow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: var(--ui-row-height);
+      padding: 0 6px;
+      border-radius: var(--radius-hairline);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .popoverRow:hover {
+      background: var(--panel-slot);
+    }
+
+    .popoverRow.indent1 {
+      padding-left: 18px;
+    }
+
+    .popoverRow.indent2 {
+      padding-left: 32px;
+    }
+
+    .popoverRowLabel {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    .popoverRowMeta {
+      font-size: var(--mantine-font-size-xs);
+      color: var(--text-subtle);
+      font-family: var(--mantine-font-family-monospace);
+    }
+
+    .popoverDivider {
+      height: 1px;
+      background: var(--grid);
+      margin: 4px 0;
+    }
+
+    .popoverSwitchRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: var(--ui-row-height);
+      padding: 0 6px;
+      border-radius: var(--radius-hairline);
+      cursor: pointer;
+    }
+
+    .popoverSwitchRow:hover {
+      background: var(--panel-slot);
+    }
+
+    .keyMenu {
+      min-width: 180px;
+      max-height: 270px;
+      overflow-y: auto;
+    }
+
+    .menuOption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: var(--ui-row-height);
+      padding: 0 8px;
+      border-radius: var(--radius-hairline);
+      cursor: pointer;
+      font-size: var(--mantine-font-size-md);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .menuOption:hover {
+      background: var(--panel-slot);
+    }
+
+    .menuOption[aria-selected="true"] {
+      background: var(--accent-tint);
+      color: var(--accent-tint-text);
+      font-weight: var(--font-weight-active);
+    }
+
+    .zoomReadout {
+      min-width: 44px;
+      padding: 0 6px;
+      font-family: var(--mantine-font-family-monospace);
+      font-size: var(--mantine-font-size-sm);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ========================================================================
+     * 6. Continuous Galley-View Score Viewport
+     * ======================================================================== */
+    .scoreViewport {
+      flex: 1 1 0;
+      min-height: 0;
+      background: var(--score-canvas);
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .scoreGutter {
+      flex: none;
+      width: 104px;
+      background: var(--score-track-gutter);
+      border-right: 1px solid var(--grid);
+      position: relative;
+      z-index: 4;
+      user-select: none;
+    }
+
+    .scoreScroll {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: auto;
+      position: relative;
+      cursor: crosshair;
+    }
+
+    .scoreStage {
+      position: relative;
+      min-height: 100%;
+    }
+
+    /* Playhead line (--accent-line) */
+    .playheadLine {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: var(--accent-line);
+      pointer-events: none;
+      z-index: 6;
+      transform: translateX(0px);
+    }
+
+    .playheadHead {
+      position: absolute;
+      top: 0;
+      left: -4.5px;
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 7px solid var(--accent-line);
+    }
+
+    .smufl {
+      font-family: BravuraScore, BravuraText, serif;
+      font-size: 40px;
+      fill: var(--score-ink);
+      user-select: none;
+    }
+
+    .scoreNoteHit {
+      cursor: pointer;
+    }
+
+    .scoreNoteHit circle,
+    .scoreNoteHit text.nh {
+      transition: fill 60ms ease;
+    }
+
+    .scoreNoteHit:hover text.nh,
+    .scoreNoteHit[data-selected="true"] text.nh {
+      fill: var(--accent-line);
+    }
+
+    .scoreNoteHit[data-selected="true"] .noteSelectRing {
+      opacity: 1;
+    }
+
+    .noteSelectRing {
+      opacity: 0;
+      fill: none;
+      stroke: var(--accent-line);
+      stroke-width: 1.4;
+    }
+
+    .sagittalGlyph {
+      font-family: BravuraText, "IBM Plex Sans", sans-serif;
+    }
+
+    /* Score Footer (24px quiet tabular-nums DM Mono) */
+    .scoreFooter {
+      flex: none;
+      height: 24px;
+      background: var(--panel-header);
+      border-top: 1px solid var(--grid);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      gap: 12px;
+      font-family: var(--mantine-font-family-monospace);
+      font-size: var(--mantine-font-size-sm);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .footerPrimary {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    .footerRight {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+    }
+
+    .footerTag {
+      color: var(--accent-line);
+    }
+
+    /* ========================================================================
+     * 7. Properties Panel (copied verbatim from PropertiesTabs.module.css,
+     *    ScenePanels.module.css, and kit.module.css)
+     * ======================================================================== */
+    .propsTabs {
+      background: var(--panel);
+      display: flex;
+      flex: 1 1 0;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .propsRail {
+      background: var(--panel-well);
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      gap: 0.125rem;
+      padding: 0.25rem 0;
+      width: 2rem;
+    }
+
+    .propsTabBtn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      box-sizing: border-box;
+      color: var(--tab);
+      cursor: pointer;
+      display: grid;
+      height: 2rem;
+      padding: 0;
+      place-items: center;
+    }
+
+    .propsTabBtn:hover {
+      background: color-mix(in srgb, var(--tab) 10%, transparent);
+    }
+
+    .propsTabBtn[aria-selected="true"] {
+      background: var(--panel-body);
+      box-shadow: inset 2px 0 0 var(--tab);
+    }
+
+    .propsBody {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      gap: 0.625rem;
+      min-height: 0;
+      min-width: 0;
+      overflow-y: auto;
+      padding: 0.5rem;
+    }
+
+    .pathLine {
+      align-items: center;
+      color: var(--text-muted);
+      display: flex;
+      flex: none;
+      font-size: var(--mantine-font-size-md);
+      gap: 0.3rem;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .pathStep {
+      align-items: center;
+      display: inline-flex;
+      gap: 0.3rem;
+      min-width: 0;
+    }
+
+    .pathChevron {
+      opacity: 0.6;
+    }
+
+    .idRow {
+      display: flex;
+      flex: none;
+      gap: 2px;
+      height: var(--ui-row-height);
+    }
+
+    .idPick {
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--grid);
+      border-radius: var(--radius-control);
+      color: var(--icon-neutral);
+      display: flex;
+      padding: 0 0.45rem;
+      flex: none;
+    }
+
+    .kitSection {
+      border-top: 1px solid var(--grid);
+      display: flex;
+      flex-direction: column;
+      padding: 0.25rem 0 0.375rem;
+    }
+
+    .kitSection:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .kitSectionHead {
+      align-items: center;
+      border-radius: var(--radius-hairline);
+      display: flex;
+      justify-content: space-between;
+      min-height: var(--kit-row-height);
+      padding: 0 0.15rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .kitSectionHead:hover {
+      background: color-mix(in srgb, var(--panel-slot) 65%, transparent);
+    }
+
+    .kitSectionToggle {
+      align-items: center;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      flex: 1 1 0;
+      gap: 0.3rem;
+      min-width: 0;
+      padding: 0;
+      text-align: left;
+    }
+
+    .kitSectionTitle {
+      font-size: var(--mantine-font-size-md);
+      font-weight: var(--font-weight-heading);
+      line-height: var(--mantine-line-height-md);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .kitSectionBody {
+      display: flex;
+      flex-direction: column;
+      gap: var(--kit-section-gap);
+      padding: 0.25rem 0 0.125rem;
+    }
+
+    .kitSection[data-open="false"] .kitSectionBody {
+      display: none;
+    }
+
+    .kitSection[data-open="false"] .sectionChevron {
+      transform: rotate(-90deg);
+    }
+
+    .asideSummary {
+      color: var(--text-muted);
+      font-size: var(--mantine-font-size-sm);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .kitRow {
+      align-items: center;
+      display: flex;
+      gap: var(--kit-row-gap);
+      justify-content: space-between;
+      min-height: var(--kit-row-height);
+    }
+
+    .kitRowName {
+      color: var(--text-muted);
+      line-height: var(--mantine-line-height-md);
+      min-width: 0;
+    }
+
+    .kitRowValue {
+      align-items: center;
+      color: var(--text);
+      display: flex;
+      gap: var(--kit-actions-gap);
+      justify-content: flex-end;
+      min-width: 0;
+      width: 6.875rem;
+    }
+
+    .kitRowValue.wide {
+      width: 8.5rem;
+    }
+
+    .kitToggle {
+      background: var(--panel-slot);
+      border: 1px solid var(--seam);
+      border-radius: var(--radius-control);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: var(--mantine-font-size-md);
+      height: var(--kit-row-height);
+      padding: 0 var(--kit-chip-padding-x);
+    }
+
+    .kitToggle:hover {
+      background: var(--chrome);
+      color: var(--text);
+    }
+
+    .svgIcon {
+      display: block;
+      flex: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="appShell">
+    <!-- Top Mock Preview Strip (quiet outside-app controls for quick visual inspection) -->
+    <div class="mockStrip">
+      <div class="mockStripGroup">
+        <span class="mockLabel">M2 WIREFRAME · WORKBENCH SCORE PANEL</span>
+        <span>|</span>
+        <span>Theme:</span>
+        <div class="wcol-radio" role="group" aria-label="Theme scheme">
+          <button type="button" id="themeDarkBtn" aria-pressed="true">Dark</button>
+          <button type="button" id="themeLightBtn" aria-pressed="false">Light</button>
+        </div>
+      </div>
+      <div class="mockStripGroup">
+        <button type="button" class="wcol-regular" id="quickCustomBtn">Show Custom Popover</button>
+        <button type="button" class="wcol-regular" id="quickDisplayBtn">Show Display Popover</button>
+      </div>
+    </div>
+
+    <!-- Workbench Dock Frame: Score (~72%) + Properties (~28%) -->
+    <div class="dockWorkspace">
+      <!-- LEFT / MAIN (~72%): Score Dock Panel -->
+      <section class="dockPanel" aria-label="Score Dock Panel">
+        <div class="dockTabBar">
+          <div class="dockTabInactive">Arranger</div>
+          <div class="dockTabInactive">Piano Roll</div>
+          <div class="dockTab">
+            <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <rect x="0.8" y="2" width="10.4" height="1" rx="0.4" fill="currentColor" fill-opacity="0.45" />
+              <rect x="0.8" y="5.5" width="10.4" height="1" rx="0.4" fill="currentColor" fill-opacity="0.45" />
+              <rect x="0.8" y="9" width="10.4" height="1" rx="0.4" fill="currentColor" fill-opacity="0.45" />
+              <circle cx="4" cy="6" r="1.7" fill="currentColor" />
+              <rect x="5.1" y="1.4" width="1.1" height="4.8" rx="0.4" fill="currentColor" />
+            </svg>
+            <span>Score</span>
+          </div>
+        </div>
+
+        <!-- Score Header: Blender left-to-right flow, 22px controls, 400 regular weight -->
+        <header class="scoreHeader">
+          <div class="headerLeft">
+            <div class="wcol-radio" role="group" aria-label="Score scope" data-help="Scope: Clip follows selected clip, Custom filters tracks/objects, Full shows entire scene">
+              <button type="button" class="scopeBtn" data-scope="clip" aria-pressed="false">Clip</button>
+              <button type="button" class="scopeBtn" data-scope="custom" aria-pressed="true">Custom</button>
+              <button type="button" class="scopeBtn" data-scope="full" aria-pressed="false">Full</button>
+            </div>
+          </div>
+
+          <div class="headerCenter">
+            <!-- Subset Popover Trigger (wcol_menu) -->
+            <div class="popoverAnchor">
+              <button
+                type="button"
+                class="wcol-menu"
+                id="subsetBtn"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                data-help="Subset: choose collections, tracks, or objects shown in Score and filter playback"
+              >
+                <span class="wcol-menu-label">
+                  <span class="wcol-menu-prefix">Subset:</span>
+                  <span id="subsetSummary">3 tracks</span>
+                </span>
+                <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.5 4.5L6 8l3.5-3.5" />
+                </svg>
+              </button>
+
+              <!-- Non-modal Subset Popover (data-non-modal-overlay="true") -->
+              <div class="popover" id="subsetPopover" role="dialog" data-non-modal-overlay="true" data-open="false" aria-label="Score subset filter">
+                <div class="popoverTitle">
+                  <span>Score Subset</span>
+                  <span class="popoverRowMeta" id="subsetCountBadge">4 / 4</span>
+                </div>
+                <div class="popoverTree">
+                  <label class="popoverRow">
+                    <button type="button" class="checkbox-btn subset-check" data-kind="collection" data-id="col-strings" aria-checked="true">
+                      <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4l2.7 2.6L10 3.2" /></svg>
+                    </button>
+                    <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                      <path d="M1.2 2.6a.8.8 0 0 1 .8-.8h2.5l1.1 1.5h4.4a.8.8 0 0 1 .8.8v5.3a.8.8 0 0 1-.8.8H2a.8.8 0 0 1-.8-.8z" fill="currentColor" fill-opacity="0.2" />
+                      <path d="M1.2 2.6a.8.8 0 0 1 .8-.8h2.5l1.1 1.5H1.2z" fill="currentColor" stroke="none" />
+                    </svg>
+                    <span class="popoverRowLabel">Strings</span>
+                    <span class="popoverRowMeta">bracket</span>
+                  </label>
+
+                  <label class="popoverRow indent1">
+                    <button type="button" class="checkbox-btn subset-check" data-kind="track" data-parent="col-strings" data-id="trk-violin" aria-checked="true">
+                      <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4l2.7 2.6L10 3.2" /></svg>
+                    </button>
+                    <span class="popoverRowLabel">Violin</span>
+                    <span class="popoverRowMeta">Treble</span>
+                  </label>
+
+                  <label class="popoverRow indent2">
+                    <button type="button" class="checkbox-btn subset-check" data-kind="object" data-parent="trk-violin" data-id="obj-vln-a" aria-checked="true">
+                      <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4l2.7 2.6L10 3.2" /></svg>
+                    </button>
+                    <span class="popoverRowLabel">Vln Melody A</span>
+                    <span class="popoverRowMeta">b.1–3</span>
+                  </label>
+
+                  <label class="popoverRow indent2">
+                    <button type="button" class="checkbox-btn subset-check" data-kind="object" data-parent="trk-violin" data-id="obj-vln-b" aria-checked="true">
+                      <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4l2.7 2.6L10 3.2" /></svg>
+                    </button>
+                    <span class="popoverRowLabel">Vln Counter</span>
+                    <span class="popoverRowMeta">b.1</span>
+                  </label>
+
+                  <label class="popoverRow indent1">
+                    <button type="button" class="checkbox-btn subset-check" data-kind="track" data-parent="col-strings" data-id="trk-cello" aria-checked="true">
+                      <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4l2.7 2.6L10 3.2" /></svg>
+                    </button>
+                    <span class="popoverRowLabel">Cello</span>
+                    <span class="popoverRowMeta" id="popoverCelloClefMeta">Tenor</span>
+                  </label>
+
+                  <label class="popoverRow">
+                    <button type="button" class="checkbox-btn subset-check" data-kind="track" data-id="trk-piano" aria-checked="true">
+                      <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4l2.7 2.6L10 3.2" /></svg>
+                    </button>
+                    <span class="popoverRowLabel">Piano</span>
+                    <span class="popoverRowMeta">Grand</span>
+                  </label>
+
+                  <label class="popoverRow">
+                    <button type="button" class="checkbox-btn subset-check" data-kind="track" data-id="trk-drums" aria-checked="false">
+                    </button>
+                    <span class="popoverRowLabel">Drums</span>
+                    <span class="popoverRowMeta">Perc</span>
+                  </label>
+                </div>
+
+                <div class="popoverDivider"></div>
+                <div class="popoverSwitchRow" id="playShownRow" data-help="Play shown only: filter RollingScheduler playback to checked score items without changing Mixer Mute/Solo">
+                  <span>Play shown only</span>
+                  <button type="button" class="switch-btn" id="playShownSwitch" role="switch" aria-checked="true">
+                    <span class="switch-thumb"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Realized | Raw Toggle (wcol_radio) -->
+            <div class="wcol-radio" role="group" aria-label="Clip source" data-help="Source: Realized includes modifiers, loops, and register; Raw shows underlying note data-blocks">
+              <button type="button" class="sourceBtn" data-src="realized" aria-pressed="true">Realized</button>
+              <button type="button" class="sourceBtn" data-src="raw" aria-pressed="false">Raw</button>
+            </div>
+
+            <!-- Key Signature Dropdown (wcol_menu, neutral pitch-set labels per UI-RULES.md §5) -->
+            <div class="popoverAnchor">
+              <button
+                type="button"
+                class="wcol-menu"
+                id="keyBtn"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                data-help="Key signature: accidental count for staff display (neutral pitch-set spelling)"
+              >
+                <span class="wcol-menu-label">
+                  <span class="wcol-menu-prefix">Key:</span>
+                  <span id="keySummary">Auto (1♯ F♯)</span>
+                </span>
+                <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.5 4.5L6 8l3.5-3.5" />
+                </svg>
+              </button>
+
+              <div class="popover keyMenu" id="keyPopover" role="listbox" data-non-modal-overlay="true" data-open="false" aria-label="Key signature options">
+                <div class="menuOption" data-key="auto" aria-selected="true"><span>Auto (from pitch set)</span><span class="popoverRowMeta">1♯ F♯</span></div>
+                <div class="menuOption" data-key="0" aria-selected="false"><span>0 (none)</span></div>
+                <div class="menuOption" data-key="1" aria-selected="false"><span>1♯ (F♯)</span></div>
+                <div class="menuOption" data-key="2" aria-selected="false"><span>2♯ (F♯ C♯)</span></div>
+                <div class="menuOption" data-key="3" aria-selected="false"><span>3♯ (F♯ C♯ G♯)</span></div>
+                <div class="menuOption" data-key="4" aria-selected="false"><span>4♯ (F♯ C♯ G♯ D♯)</span></div>
+                <div class="menuOption" data-key="5" aria-selected="false"><span>5♯ (F♯ C♯ G♯ D♯ A♯)</span></div>
+                <div class="menuOption" data-key="6" aria-selected="false"><span>6♯ (F♯ C♯ G♯ D♯ A♯ E♯)</span></div>
+                <div class="menuOption" data-key="7" aria-selected="false"><span>7♯ (F♯ C♯ G♯ D♯ A♯ E♯ B♯)</span></div>
+                <div class="menuOption" data-key="-1" aria-selected="false"><span>1♭ (B♭)</span></div>
+                <div class="menuOption" data-key="-2" aria-selected="false"><span>2♭ (B♭ E♭)</span></div>
+                <div class="menuOption" data-key="-3" aria-selected="false"><span>3♭ (B♭ E♭ A♭)</span></div>
+                <div class="menuOption" data-key="-4" aria-selected="false"><span>4♭ (B♭ E♭ A♭ D♭)</span></div>
+                <div class="menuOption" data-key="-5" aria-selected="false"><span>5♭ (B♭ E♭ A♭ D♭ G♭)</span></div>
+                <div class="menuOption" data-key="-6" aria-selected="false"><span>6♭ (B♭ E♭ A♭ D♭ G♭ C♭)</span></div>
+                <div class="menuOption" data-key="-7" aria-selected="false"><span>7♭ (B♭ E♭ A♭ D♭ G♭ C♭ F♭)</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="headerRight">
+            <!-- Display Popover Trigger (wcol_menu) -->
+            <div class="popoverAnchor">
+              <button
+                type="button"
+                class="wcol-menu"
+                id="displayBtn"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                data-help="Display: toggle velocity dynamics, overlap legato slurs, staccato shorthand, and divisi staves"
+              >
+                <span class="wcol-menu-label">Display</span>
+                <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.5 4.5L6 8l3.5-3.5" />
+                </svg>
+              </button>
+
+              <div class="popover rightAligned" id="displayPopover" role="dialog" data-non-modal-overlay="true" data-open="false" aria-label="Display options">
+                <div class="popoverTitle">
+                  <span>Notation Display</span>
+                </div>
+                <div class="popoverSwitchRow" data-display-opt="dynamics">
+                  <span>Dynamics &amp; hairpins</span>
+                  <button type="button" class="switch-btn" id="optDynamics" role="switch" aria-checked="true"><span class="switch-thumb"></span></button>
+                </div>
+                <div class="popoverSwitchRow" data-display-opt="slurs">
+                  <span>Overlap slurs</span>
+                  <button type="button" class="switch-btn" id="optSlurs" role="switch" aria-checked="true"><span class="switch-thumb"></span></button>
+                </div>
+                <div class="popoverSwitchRow" data-display-opt="staccato">
+                  <span>Staccato shorthand</span>
+                  <button type="button" class="switch-btn" id="optStaccato" role="switch" aria-checked="false"><span class="switch-thumb"></span></button>
+                </div>
+                <div class="popoverSwitchRow" data-display-opt="divisi">
+                  <span>Divisi staves (3+)</span>
+                  <button type="button" class="switch-btn" id="optDivisi" role="switch" aria-checked="false"><span class="switch-thumb"></span></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zoom Controls (wcol_regular) -->
+            <button type="button" class="wcol-regular icon-btn" id="zoomOutBtn" aria-label="Zoom out" data-help="Zoom out score">
+              <svg class="svgIcon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 8h8" />
+              </svg>
+            </button>
+            <button type="button" class="wcol-regular zoomReadout" id="zoomResetBtn" data-help="Reset zoom to 100%">100%</button>
+            <button type="button" class="wcol-regular icon-btn" id="zoomInBtn" aria-label="Zoom in" data-help="Zoom in score">
+              <svg class="svgIcon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+                <path d="M8 4v8M4 8h8" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Continuous Horizontal Scroll ("Galley View") Score Viewport -->
+        <div class="scoreViewport">
+          <!-- Fixed Left Track Gutter (collection bracket + track names) -->
+          <div class="scoreGutter" id="scoreGutter">
+            <svg width="104" height="510" viewBox="0 0 104 510" style="display:block">
+              <!-- Collection Bracket: Strings (Bravura bracket tips U+E003 / U+E004) -->
+              <line x1="8.5" y1="36" x2="8.5" y2="196" stroke="var(--score-ink)" stroke-width="3.6" />
+              <text class="smufl" x="6.5" y="38">&#xE003;</text>
+              <text class="smufl" x="6.5" y="194">&#xE004;</text>
+              <text x="18" y="16" font-size="11" fill="var(--text-muted)" font-family="var(--mantine-font-family)">Strings</text>
+
+              <!-- Violin Track Strip -->
+              <rect x="20" y="34" width="3" height="52" rx="1" fill="var(--track-blue)" />
+              <text x="29" y="57" font-size="13" fill="var(--score-ink)">Violin</text>
+              <text x="29" y="72" font-size="11" fill="var(--text-muted)" font-family="var(--mantine-font-family-monospace)">Treble</text>
+
+              <!-- Cello Track Strip (Selected Track Highlight) -->
+              <rect x="18" y="122" width="84" height="84" rx="2" fill="var(--score-row-selected)" />
+              <rect x="20" y="138" width="3" height="52" rx="1" fill="var(--track-violet)" />
+              <text x="29" y="161" font-size="13" fill="var(--score-ink)" font-weight="500">Cello</text>
+              <text id="gutterCelloClef" x="29" y="176" font-size="11" fill="var(--accent-line)" font-family="var(--mantine-font-family-monospace)">Tenor</text>
+
+              <!-- Piano Grand Staff Brace (Bravura U+E000) -->
+              <text class="smufl" x="4" y="372" style="font-size:124px;">&#xE000;</text>
+              <rect x="22" y="246" width="3" height="126" rx="1" fill="var(--track-green)" />
+              <text x="31" y="308" font-size="13" fill="var(--score-ink)">Piano</text>
+              <text x="31" y="323" font-size="11" fill="var(--text-muted)" font-family="var(--mantine-font-family-monospace)">Grand</text>
+
+              <!-- Drums Track Strip -->
+              <rect x="22" y="422" width="3" height="44" rx="1" fill="var(--track-orange)" />
+              <text x="31" y="443" font-size="13" fill="var(--score-ink)">Drums</text>
+              <text x="31" y="458" font-size="11" fill="var(--text-muted)" font-family="var(--mantine-font-family-monospace)">Perc</text>
+            </svg>
+          </div>
+
+          <!-- Horizontal Scrollable Galley Canvas -->
+          <div class="scoreScroll" id="scoreScroll" data-help="Score viewport: click anywhere to seek playhead, click any note to inspect pitch &amp; Sagittal spelling">
+            <div class="scoreStage" id="scoreStage" style="width: 980px; height: 510px;">
+              <!-- Rolling Playhead (--accent-line) -->
+              <div class="playheadLine" id="playheadLine" style="left: 196px;">
+                <div class="playheadHead"></div>
+              </div>
+
+              <svg id="scoreSvg" width="980" height="510" viewBox="0 0 980 510" style="display:block; transform-origin: top left;">
+                <!-- Selected Cello Row Subtle Band -->
+                <rect x="0" y="122" width="980" height="84" fill="var(--score-row-selected)" />
+
+                <!-- System Start Barline -->
+                <line x1="18" y1="40" x2="18" y2="192" stroke="var(--score-barline)" stroke-width="1.6" />
+                <line x1="18" y1="248" x2="18" y2="372" stroke="var(--score-barline)" stroke-width="1.6" />
+                <line x1="18" y1="424" x2="18" y2="464" stroke="var(--score-barline)" stroke-width="1.6" />
+
+                <!-- Measure Barlines (Bar 1 -> Bar 2 -> Bar 3 -> Bar 4) -->
+                <!-- Bar 1 end: x=410, Bar 2 end: x=680, Bar 3 end: x=940 -->
+                <g stroke="var(--score-barline)" stroke-width="1.1">
+                  <!-- Strings barlines -->
+                  <line x1="410" y1="40" x2="410" y2="192" />
+                  <line x1="680" y1="40" x2="680" y2="192" />
+                  <line x1="940" y1="40" x2="940" y2="192" stroke-width="1.8" />
+                  <!-- Piano barlines -->
+                  <line x1="410" y1="248" x2="410" y2="372" />
+                  <line x1="680" y1="248" x2="680" y2="372" />
+                  <line x1="940" y1="248" x2="940" y2="372" stroke-width="1.8" />
+                  <!-- Drums barlines -->
+                  <line x1="410" y1="424" x2="410" y2="464" />
+                  <line x1="680" y1="424" x2="680" y2="464" />
+                  <line x1="940" y1="424" x2="940" y2="464" stroke-width="1.8" />
+                </g>
+
+                <!-- Measure Numbers -->
+                <g fill="var(--text-subtle)" font-family="var(--mantine-font-family-monospace)" font-size="11">
+                  <text x="128" y="24">1</text>
+                  <text x="414" y="24">2</text>
+                  <text x="684" y="24">3</text>
+                </g>
+
+                <!-- =========================================================
+                     STAFF 1: VIOLIN (Treble, 5 lines y=40..80, step=5px)
+                     ========================================================= -->
+                <g stroke="var(--score-staff-line)" stroke-width="1">
+                  <line x1="18" y1="40" x2="940" y2="40" />
+                  <line x1="18" y1="50" x2="940" y2="50" />
+                  <line x1="18" y1="60" x2="940" y2="60" />
+                  <line x1="18" y1="70" x2="940" y2="70" />
+                  <line x1="18" y1="80" x2="940" y2="80" />
+                </g>
+
+                <!-- Treble Clef (Bravura U+E050, baseline on G4 y=70) -->
+                <text class="smufl" x="26" y="70">&#xE050;</text>
+
+                <!-- Key Signature: 1# (Bravura U+E262 on F5 top line y=40) -->
+                <g class="keySigGroup">
+                  <text class="smufl" x="58" y="40">&#xE262;</text>
+                </g>
+
+                <!-- Time Signature 4/4 (Bravura U+E084 on lines y=50 and y=70) -->
+                <g text-anchor="middle">
+                  <text class="smufl" x="84" y="50">&#xE084;</text>
+                  <text class="smufl" x="84" y="70">&#xE084;</text>
+                </g>
+
+                <!-- BAR 1 VIOLIN: Voice 1 (stems UP) + Voice 2 (stems DOWN) -->
+                <!-- Voice 1 Note 1: 5/4 E5 (space y=45), Sagittal comma-down (Bravura U+E303) -->
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="1.1" data-pitch="E&#xE303;5" data-ratio="5/4" data-cents="-21.5c Pyth" data-acc="Sagittal 5C&#xE303;" data-vel="64" data-dur="1.0q">
+                  <text class="smufl" x="112" y="45">&#xE303;</text>
+                  <text class="smufl nh" x="132" y="45" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="132" cy="45" r="8.5" />
+                  <line x1="137.4" y1="44" x2="137.4" y2="15" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+
+                <!-- Voice 1 Note 2: 7/4 B4 (line y=60), Sagittal septimal-flat (Bravura U+E321) -->
+                <g class="scoreNoteHit" data-selected="true" data-track="Violin" data-beat="1.2" data-pitch="B&#xE321;4" data-ratio="7/4" data-cents="-140.9c Pyth" data-acc="Sagittal &#xE321;" data-vel="84" data-dur="1.0q">
+                  <text class="smufl" x="172" y="60">&#xE321;</text>
+                  <text class="smufl nh" x="196" y="60" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="196" cy="60" r="8.5" />
+                  <line x1="201.4" y1="59" x2="201.4" y2="28" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+
+                <!-- Voice 1 Note 3: F#5 (line y=40, in key sig) -->
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="1.3" data-pitch="F&#xE262;5" data-ratio="12-EDO" data-cents="0.0c (key)" data-acc="in key sig" data-vel="98" data-dur="1.0q">
+                  <text class="smufl nh" x="264" y="40" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="264" cy="40" r="8.5" />
+                  <line x1="269.4" y1="39" x2="269.4" y2="12" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+
+                <!-- Voice 1 Note 4: A5 (ledger line y=30) tied across barline -->
+                <line x1="321" y1="30" x2="343" y2="30" stroke="var(--score-staff-line)" stroke-width="1.15" />
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="1.4" data-pitch="A&#xE303;5" data-ratio="5/3" data-cents="-21.5c Pyth" data-acc="Sagittal &#xE303; (tied)" data-vel="112" data-dur="1.0q + 1.0q">
+                  <text class="smufl" x="311" y="30">&#xE303;</text>
+                  <text class="smufl nh" x="332" y="30" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="332" cy="30" r="8.5" />
+                  <line x1="337.4" y1="29" x2="337.4" y2="6" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <!-- Tie across barline x=337 to x=434 -->
+                <path d="M 338 24 C 365 13, 412 13, 434 24" fill="none" stroke="var(--score-ink)" stroke-width="1.6" />
+
+                <!-- Voice 2 (stems DOWN on Bar 1): G4 half note (line y=70) + Cautionary F natural 4 half note (space y=75) -->
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="1.1 (V2)" data-pitch="G4" data-ratio="3/2" data-cents="+2.0c" data-acc="none" data-vel="68" data-dur="2.0q">
+                  <text class="smufl nh" x="132" y="70" text-anchor="middle">&#xE0A3;</text>
+                  <circle class="noteSelectRing" cx="132" cy="70" r="8.5" />
+                  <line x1="126.6" y1="71" x2="126.6" y2="100" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="1.3 (V2)" data-pitch="F&#xE261;4" data-ratio="4/3" data-cents="-2.0c" data-acc="cautionary &#xE261;" data-vel="76" data-dur="2.0q">
+                  <text class="smufl" x="247" y="75">&#xE261;</text>
+                  <text class="smufl nh" x="264" y="75" text-anchor="middle">&#xE0A3;</text>
+                  <circle class="noteSelectRing" cx="264" cy="75" r="8.5" />
+                  <line x1="258.6" y1="76" x2="258.6" y2="104" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+
+                <!-- BAR 2 VIOLIN (Single voice collapse): tied A5 quarter (accidental suppressed) -> G5 half -> quarter rest -->
+                <line x1="427" y1="30" x2="449" y2="30" stroke="var(--score-staff-line)" stroke-width="1.15" />
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="2.1" data-pitch="A&#xE303;5" data-ratio="5/3" data-cents="-21.5c Pyth" data-acc="tied continuation" data-vel="112" data-dur="1.0q">
+                  <text class="smufl nh" x="438" y="30" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="438" cy="30" r="8.5" />
+                  <line x1="432.6" y1="31" x2="432.6" y2="62" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="2.2" data-pitch="G5" data-ratio="3/2" data-cents="+2.0c" data-acc="none" data-vel="112" data-dur="2.0q">
+                  <text class="smufl nh" x="508" y="35" text-anchor="middle">&#xE0A3;</text>
+                  <circle class="noteSelectRing" cx="508" cy="35" r="8.5" />
+                  <line x1="502.6" y1="36" x2="502.6" y2="67" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <!-- Quarter rest on beat 4 (Bravura U+E4E5) -->
+                <text class="smufl" x="614" y="60">&#xE4E5;</text>
+
+                <!-- BAR 3 VIOLIN: Phrase continuation (staccato shorthand demo on eighth notes) -->
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="3.1" data-pitch="D5" data-ratio="9/8" data-cents="+3.9c" data-acc="none" data-vel="88" data-dur="0.45q (snapped 8th)">
+                  <text class="smufl nh" x="708" y="50" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="708" cy="50" r="8.5" />
+                  <line x1="702.6" y1="51" x2="702.6" y2="80" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="3.1.5" data-pitch="E&#xE303;5" data-ratio="5/4" data-cents="-21.5c Pyth" data-acc="Sagittal &#xE303;" data-vel="90" data-dur="0.45q (snapped 8th)">
+                  <text class="smufl" x="740" y="45">&#xE303;</text>
+                  <text class="smufl nh" x="758" y="45" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="758" cy="45" r="8.5" />
+                  <line x1="752.6" y1="46" x2="752.6" y2="76" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <!-- Beam joining D5-E5 eighths -->
+                <polygon points="702,80 753.2,76 753.2,71.5 702,75.5" fill="var(--score-ink)" />
+                <!-- Optional Staccato shorthand dots (Bravura U+E4A2, hidden by default) -->
+                <g id="staccatoLayer" style="display:none" text-anchor="middle">
+                  <text class="smufl" x="708" y="38">&#xE4A2;</text>
+                  <text class="smufl" x="758" y="33">&#xE4A2;</text>
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="3.2" data-pitch="F&#xE262;5" data-ratio="12-EDO" data-cents="0.0c" data-acc="in key sig" data-vel="94" data-dur="1.0q">
+                  <text class="smufl nh" x="810" y="40" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="810" cy="40" r="8.5" />
+                  <line x1="804.6" y1="41" x2="804.6" y2="71" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Violin" data-beat="3.3" data-pitch="G5" data-ratio="3/2" data-cents="+2.0c" data-acc="none" data-vel="96" data-dur="2.0q">
+                  <text class="smufl nh" x="872" y="35" text-anchor="middle">&#xE0A3;</text>
+                  <circle class="noteSelectRing" cx="872" cy="35" r="8.5" />
+                  <line x1="866.6" y1="36" x2="866.6" y2="67" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+
+                <!-- Dynamics & Hairpins Layer (Bravura U+E520 p / U+E522 f) -->
+                <g id="dynamicsLayer" stroke="var(--score-ink)">
+                  <text class="smufl" x="124" y="116" style="font-size:34px;">&#xE520;</text>
+                  <path d="M 148 111 L 392 105 M 148 111 L 392 117" fill="none" stroke-width="1.25" stroke-linecap="round" />
+                  <text class="smufl" x="430" y="116" style="font-size:34px;">&#xE522;</text>
+                </g>
+
+                <!-- =========================================================
+                     STAFF 2: CELLO (Tenor Clef default, y=152..192, line 4=162)
+                     ========================================================= -->
+                <g stroke="var(--score-staff-line)" stroke-width="1">
+                  <line x1="18" y1="152" x2="940" y2="152" />
+                  <line x1="18" y1="162" x2="940" y2="162" />
+                  <line x1="18" y1="172" x2="940" y2="172" />
+                  <line x1="18" y1="182" x2="940" y2="182" />
+                  <line x1="18" y1="192" x2="940" y2="192" />
+                </g>
+
+                <!-- Dynamic Clef Group for Cello (Bravura U+E05C on 4th line y=162) -->
+                <g id="celloClefSvg">
+                  <text class="smufl" x="26" y="162">&#xE05C;</text>
+                </g>
+
+                <!-- Key Signature 1# + Time Signature 4/4 (Bravura U+E262 / U+E084) -->
+                <g class="keySigGroup">
+                  <text class="smufl" x="58" y="182">&#xE262;</text>
+                </g>
+                <g text-anchor="middle">
+                  <text class="smufl" x="84" y="162">&#xE084;</text>
+                  <text class="smufl" x="84" y="182">&#xE084;</text>
+                </g>
+
+                <!-- Cello Notes + Overlap Legato Slur -->
+                <g class="scoreNoteHit" data-selected="false" data-track="Cello" data-beat="1.1" data-pitch="G3" data-ratio="3/2" data-cents="+2.0c" data-acc="none" data-vel="74" data-dur="2.2q (overlap slur)">
+                  <text class="smufl nh" x="132" y="182" text-anchor="middle">&#xE0A3;</text>
+                  <circle class="noteSelectRing" cx="132" cy="182" r="8.5" />
+                  <line x1="137.4" y1="181" x2="137.4" y2="149" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Cello" data-beat="1.3" data-pitch="D4" data-ratio="9/8" data-cents="+3.9c" data-acc="none" data-vel="82" data-dur="2.2q (overlap slur)">
+                  <text class="smufl nh" x="264" y="157" text-anchor="middle">&#xE0A3;</text>
+                  <circle class="noteSelectRing" cx="264" cy="157" r="8.5" />
+                  <line x1="258.6" y1="158" x2="258.6" y2="189" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Cello" data-beat="2.1" data-pitch="B3" data-ratio="15/8" data-cents="-11.7c" data-acc="none" data-vel="86" data-dur="4.0q">
+                  <text class="smufl nh" x="438" y="167" text-anchor="middle">&#xE0A2;</text>
+                  <circle class="noteSelectRing" cx="438" cy="167" r="9.5" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Cello" data-beat="3.1" data-pitch="G3" data-ratio="3/2" data-cents="+2.0c" data-acc="none" data-vel="80" data-dur="4.0q">
+                  <text class="smufl nh" x="708" y="182" text-anchor="middle">&#xE0A2;</text>
+                  <circle class="noteSelectRing" cx="708" cy="182" r="9.5" />
+                </g>
+
+                <!-- Overlap Legato Slur Layer -->
+                <g id="slursLayer" fill="none" stroke="var(--score-ink)" stroke-width="1.5" stroke-linecap="round">
+                  <path d="M 134 192 C 180 207, 224 203, 262 168" />
+                  <path d="M 268 147 C 325 132, 385 137, 434 157" />
+                </g>
+
+                <!-- =========================================================
+                     STAFF 3: PIANO GRAND STAFF (Treble y=248..288 + Bass y=332..372)
+                     ========================================================= -->
+                <g stroke="var(--score-staff-line)" stroke-width="1">
+                  <!-- Treble -->
+                  <line x1="18" y1="248" x2="940" y2="248" />
+                  <line x1="18" y1="258" x2="940" y2="258" />
+                  <line x1="18" y1="268" x2="940" y2="268" />
+                  <line x1="18" y1="278" x2="940" y2="278" />
+                  <line x1="18" y1="288" x2="940" y2="288" />
+                  <!-- Bass -->
+                  <line x1="18" y1="332" x2="940" y2="332" />
+                  <line x1="18" y1="342" x2="940" y2="342" />
+                  <line x1="18" y1="352" x2="940" y2="352" />
+                  <line x1="18" y1="362" x2="940" y2="362" />
+                  <line x1="18" y1="372" x2="940" y2="372" />
+                </g>
+
+                <!-- Piano Clefs (Bravura U+E050 Treble on y=278 + U+E062 Bass on y=342) -->
+                <text class="smufl" x="26" y="278">&#xE050;</text>
+                <text class="smufl" x="26" y="342">&#xE062;</text>
+
+                <!-- Piano Key Sig 1# + Time Sig 4/4 (Bravura) -->
+                <g class="keySigGroup">
+                  <text class="smufl" x="58" y="248">&#xE262;</text>
+                  <text class="smufl" x="58" y="342">&#xE262;</text>
+                </g>
+                <g text-anchor="middle">
+                  <text class="smufl" x="84" y="258">&#xE084;</text><text class="smufl" x="84" y="278">&#xE084;</text>
+                  <text class="smufl" x="84" y="342">&#xE084;</text><text class="smufl" x="84" y="362">&#xE084;</text>
+                </g>
+
+                <!-- Piano RH Notes -->
+                <g class="scoreNoteHit" data-selected="false" data-track="Piano (RH)" data-beat="1.1" data-pitch="B4" data-ratio="15/8" data-cents="-11.7c" data-acc="none" data-vel="78" data-dur="1.0q">
+                  <text class="smufl nh" x="132" y="268" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="132" cy="268" r="8.5" />
+                  <line x1="126.6" y1="269" x2="126.6" y2="298" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Piano (RH)" data-beat="1.2" data-pitch="D5" data-ratio="9/8" data-cents="+3.9c" data-acc="none" data-vel="82" data-dur="1.0q">
+                  <text class="smufl nh" x="196" y="258" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="196" cy="258" r="8.5" />
+                  <line x1="190.6" y1="259" x2="190.6" y2="288" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Piano (RH)" data-beat="1.3" data-pitch="G5" data-ratio="3/2" data-cents="+2.0c" data-acc="none" data-vel="88" data-dur="2.0q">
+                  <text class="smufl nh" x="264" y="243" text-anchor="middle">&#xE0A3;</text>
+                  <circle class="noteSelectRing" cx="264" cy="243" r="8.5" />
+                  <line x1="258.6" y1="244" x2="258.6" y2="275" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Piano (RH)" data-beat="2.1" data-pitch="F&#xE262;5" data-ratio="12-EDO" data-cents="0.0c" data-acc="in key sig" data-vel="92" data-dur="4.0q">
+                  <text class="smufl nh" x="438" y="248" text-anchor="middle">&#xE0A2;</text>
+                  <circle class="noteSelectRing" cx="438" cy="248" r="9.5" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Piano (RH)" data-beat="3.1" data-pitch="G5" data-ratio="3/2" data-cents="+2.0c" data-acc="none" data-vel="86" data-dur="4.0q">
+                  <text class="smufl nh" x="708" y="243" text-anchor="middle">&#xE0A2;</text>
+                  <circle class="noteSelectRing" cx="708" cy="243" r="9.5" />
+                </g>
+
+                <!-- Piano LH Notes (G2-D3 chord) -->
+                <g class="scoreNoteHit" data-selected="false" data-track="Piano (LH)" data-beat="1.1" data-pitch="G2 + D3" data-ratio="1/1 + 3/2" data-cents="0.0c" data-acc="none" data-vel="74" data-dur="4.0q">
+                  <text class="smufl nh" x="132" y="367" text-anchor="middle">&#xE0A2;</text>
+                  <text class="smufl nh" x="132" y="347" text-anchor="middle">&#xE0A2;</text>
+                  <circle class="noteSelectRing" cx="132" cy="357" r="15" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Piano (LH)" data-beat="2.1" data-pitch="D3" data-ratio="9/8" data-cents="+3.9c" data-acc="none" data-vel="80" data-dur="4.0q">
+                  <text class="smufl nh" x="438" y="347" text-anchor="middle">&#xE0A2;</text>
+                  <circle class="noteSelectRing" cx="438" cy="347" r="9.5" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Piano (LH)" data-beat="3.1" data-pitch="G2" data-ratio="1/1" data-cents="0.0c" data-acc="none" data-vel="76" data-dur="4.0q">
+                  <text class="smufl nh" x="708" y="367" text-anchor="middle">&#xE0A2;</text>
+                  <circle class="noteSelectRing" cx="708" cy="367" r="9.5" />
+                </g>
+
+                <!-- =========================================================
+                     STAFF 4: DRUMS (Percussion Clef, y=424..464)
+                     ========================================================= -->
+                <g stroke="var(--score-staff-line)" stroke-width="1">
+                  <line x1="18" y1="424" x2="940" y2="424" />
+                  <line x1="18" y1="434" x2="940" y2="434" />
+                  <line x1="18" y1="444" x2="940" y2="444" />
+                  <line x1="18" y1="454" x2="940" y2="454" />
+                  <line x1="18" y1="464" x2="940" y2="464" />
+                </g>
+
+                <!-- Percussion Clef (Bravura U+E069) + Time Sig 4/4 -->
+                <text class="smufl" x="28" y="444">&#xE069;</text>
+                <g text-anchor="middle">
+                  <text class="smufl" x="84" y="434">&#xE084;</text>
+                  <text class="smufl" x="84" y="454">&#xE084;</text>
+                </g>
+
+                <!-- Drum pattern: hi-hat X heads (Bravura U+E0A9) + kick/snare (U+E0A4) -->
+                <g text-anchor="middle">
+                  <text class="smufl" x="132" y="419">&#xE0A9;</text>
+                  <text class="smufl" x="196" y="419">&#xE0A9;</text>
+                  <text class="smufl" x="264" y="419">&#xE0A9;</text>
+                  <text class="smufl" x="332" y="419">&#xE0A9;</text>
+                </g>
+                <g stroke="var(--score-ink)" stroke-width="1.25">
+                  <line x1="137.4" y1="418" x2="137.4" y2="399" />
+                  <line x1="201.4" y1="418" x2="201.4" y2="399" />
+                  <line x1="269.4" y1="418" x2="269.4" y2="399" />
+                  <line x1="337.4" y1="418" x2="337.4" y2="399" />
+                  <line x1="136.8" y1="399" x2="338" y2="399" stroke-width="3.6" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Drums" data-beat="1.1" data-pitch="Kick (GM 36)" data-ratio="percussion" data-cents="unpitched" data-acc="none" data-vel="104" data-dur="0.5q">
+                  <text class="smufl nh" x="132" y="459" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="132" cy="459" r="8.5" />
+                  <line x1="126.6" y1="460" x2="126.6" y2="484" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Drums" data-beat="1.2" data-pitch="Snare (GM 38)" data-ratio="percussion" data-cents="unpitched" data-acc="none" data-vel="92" data-dur="0.5q">
+                  <text class="smufl nh" x="196" y="439" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="196" cy="439" r="8.5" />
+                  <line x1="201.4" y1="438" x2="201.4" y2="399" stroke="var(--score-ink)" stroke-width="1.3" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Drums" data-beat="2.1" data-pitch="Kick (GM 36)" data-ratio="percussion" data-cents="unpitched" data-acc="none" data-vel="100" data-dur="0.5q">
+                  <text class="smufl nh" x="438" y="459" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="438" cy="459" r="8.5" />
+                </g>
+                <g class="scoreNoteHit" data-selected="false" data-track="Drums" data-beat="3.1" data-pitch="Snare (GM 38)" data-ratio="percussion" data-cents="unpitched" data-acc="none" data-vel="95" data-dur="0.5q">
+                  <text class="smufl nh" x="708" y="439" text-anchor="middle">&#xE0A4;</text>
+                  <circle class="noteSelectRing" cx="708" cy="439" r="8.5" />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Score Panel Footer (24px quiet tabular-nums DM Mono + BravuraText) -->
+        <footer class="scoreFooter" aria-live="polite">
+          <div class="footerPrimary" id="footerPrimary">
+            Violin · Bar 1.2 · B&#xE321;4 · 7/4 (-140.9c Pyth) · vel 84 · dur 1.0q
+          </div>
+          <div class="footerRight">
+            <span id="footerPlayhead">Playhead 1.2</span>
+            <span class="footerTag" id="footerFilterTag">Play shown only</span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- RIGHT (~28%): Properties Panel (Track Tab active — matches ChannelStripInspector.tsx + PropertiesTabs.tsx) -->
+      <aside class="dockPanel" aria-label="Properties Panel">
+        <div class="dockTabBar">
+          <div class="dockTab">
+            <span>Properties</span>
+          </div>
+        </div>
+
+        <div class="propsTabs">
+          <!-- Vertical Icon Rail (exact 16×16 SVGs & colors from PropertiesTabs.tsx) -->
+          <div class="propsRail" role="tablist" aria-orientation="vertical" aria-label="Properties tabs">
+            <button type="button" class="propsTabBtn" role="tab" style="--tab: var(--icon-neutral);" aria-selected="false" title="Scene">
+              <svg class="svgIcon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="1" y="2" width="14" height="3.5" rx="1" fill="currentColor" />
+                <rect x="1" y="7" width="4.5" height="7" rx="0.8" fill="currentColor" fill-opacity="0.54" />
+                <rect x="7" y="7" width="8" height="7" rx="0.8" fill="currentColor" fill-opacity="0.84" />
+              </svg>
+            </button>
+
+            <button type="button" class="propsTabBtn" role="tab" style="--tab: var(--icon-neutral);" aria-selected="false" title="Collection">
+              <svg class="svgIcon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1.5 3.5a1 1 0 0 1 1-1h3.4l1.5 2h6.1a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" fill="currentColor" fill-opacity="0.2" />
+                <path d="M1.5 3.5a1 1 0 0 1 1-1h3.4l1.5 2H1.5z" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+
+            <button type="button" class="propsTabBtn" role="tab" style="--tab: var(--icon-neutral);" aria-selected="true" title="Track">
+              <svg class="svgIcon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="1" y="2" width="1.6" height="12" rx="0.6" fill="currentColor" />
+                <rect x="4.5" y="2.2" width="6.5" height="4.8" rx="1" fill="currentColor" />
+                <rect x="4.5" y="9" width="10.5" height="4.8" rx="1" fill="currentColor" fill-opacity="0.7" />
+              </svg>
+            </button>
+
+            <button type="button" class="propsTabBtn" role="tab" style="--tab: var(--mark-orange);" aria-selected="false" title="Object">
+              <svg class="svgIcon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 1L14.2 4.5L8 8L1.8 4.5Z" fill="currentColor" />
+                <path d="M1.8 5.6L7.4 8.8V15L1.8 11.8Z" fill="currentColor" fill-opacity="0.72" />
+                <path d="M14.2 5.6L8.6 8.8V15L14.2 11.8Z" fill="currentColor" fill-opacity="0.48" />
+              </svg>
+            </button>
+
+            <button type="button" class="propsTabBtn" role="tab" style="--tab: var(--mark-blue);" aria-selected="false" title="Modifiers">
+              <svg class="svgIcon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.8 2H2v12h1.8M12.2 2H14v12h-1.8" />
+                <path d="M4.8 8c1-2.4 2.2-2.4 3.2 0s2.2 2.4 3.2 0" />
+              </svg>
+            </button>
+
+            <button type="button" class="propsTabBtn" role="tab" style="--tab: var(--mark-green);" aria-selected="false" title="Data">
+              <svg class="svgIcon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="1" y="2" width="14" height="1.2" rx="0.6" fill="currentColor" fill-opacity="0.44" />
+                <rect x="1" y="12.8" width="14" height="1.2" rx="0.6" fill="currentColor" fill-opacity="0.44" />
+                <circle cx="3.2" cy="10.2" r="2.1" fill="currentColor" />
+                <circle cx="8" cy="5.4" r="2.1" fill="currentColor" />
+                <circle cx="12.8" cy="8" r="2.1" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Properties Body -->
+          <div class="propsBody">
+            <!-- PathLine (12×12 icons) -->
+            <div class="pathLine" aria-label="Path">
+              <span class="pathStep">
+                <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <rect x="1" y="1.5" width="10" height="2.6" rx="0.6" fill="currentColor" />
+                  <rect x="1" y="5.2" width="3.2" height="5.3" rx="0.6" fill="currentColor" fill-opacity="0.54" />
+                  <rect x="5.2" y="5.2" width="5.8" height="5.3" rx="0.6" fill="currentColor" fill-opacity="0.84" />
+                </svg>
+                <span>Scene</span>
+              </span>
+              <span class="pathChevron">›</span>
+              <span class="pathStep">
+                <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                  <path d="M1.2 2.6a.8.8 0 0 1 .8-.8h2.5l1.1 1.5h4.4a.8.8 0 0 1 .8.8v5.3a.8.8 0 0 1-.8.8H2a.8.8 0 0 1-.8-.8z" fill="currentColor" fill-opacity="0.2" />
+                  <path d="M1.2 2.6a.8.8 0 0 1 .8-.8h2.5l1.1 1.5H1.2z" fill="currentColor" stroke="none" />
+                </svg>
+                <span>Strings</span>
+              </span>
+              <span class="pathChevron">›</span>
+              <span class="pathStep" style="color: var(--text);">
+                <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                  <rect x="0.8" y="1.5" width="1.4" height="9" rx="0.5" fill="currentColor" />
+                  <rect x="3.5" y="1.6" width="4.8" height="3.6" rx="0.8" fill="currentColor" />
+                  <rect x="3.5" y="6.8" width="7.7" height="3.6" rx="0.8" fill="currentColor" fill-opacity="0.7" />
+                </svg>
+                <span>Cello</span>
+              </span>
+            </div>
+
+            <!-- IdRow (Track icon + name input) -->
+            <div class="idRow">
+              <span class="idPick">
+                <svg class="svgIcon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="1" y="2" width="1.6" height="12" rx="0.6" fill="currentColor" />
+                  <rect x="4.5" y="2.2" width="6.5" height="4.8" rx="1" fill="currentColor" />
+                  <rect x="4.5" y="9" width="10.5" height="4.8" rx="1" fill="currentColor" fill-opacity="0.7" />
+                </svg>
+              </span>
+              <input class="wcol-text" type="text" value="Cello" aria-label="Track name" />
+            </div>
+
+            <!-- Section 1: Playback (matches ChannelStripInspector.tsx) -->
+            <div class="kitSection" data-open="true">
+              <div class="kitSectionHead">
+                <button type="button" class="kitSectionToggle" aria-expanded="true">
+                  <svg class="svgIcon sectionChevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 4.5L6 8l3.5-3.5" />
+                  </svg>
+                  <span class="kitSectionTitle">Playback</span>
+                </button>
+                <span class="asideSummary">2 objects</span>
+              </div>
+              <div class="kitSectionBody">
+                <div class="kitRow">
+                  <span class="kitRowName">Solo / Mute</span>
+                  <div class="kitRowValue">
+                    <button type="button" class="letter-toggle" data-kind="solo" aria-pressed="false" aria-label="Solo">S</button>
+                    <button type="button" class="letter-toggle" data-kind="mute" aria-pressed="false" aria-label="Mute">M</button>
+                  </div>
+                </div>
+                <div class="kitRow">
+                  <span class="kitRowName">Gain</span>
+                  <div class="kitRowValue">
+                    <div class="scrub" aria-label="Gain dB">
+                      <div class="scrub-track"></div>
+                      <div class="scrub-wash" style="left: 0; width: 81%;"></div>
+                      <div class="scrub-fill" style="left: 0; width: 81%;"></div>
+                      <div class="scrub-tick" style="left: calc(81% - 1px);"></div>
+                      <span class="scrub-val">-3.2 dB</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="kitRow">
+                  <span class="kitRowName">Pan</span>
+                  <div class="kitRowValue">
+                    <div class="scrub" aria-label="Pan">
+                      <div class="scrub-track"></div>
+                      <div class="scrub-zero" style="left: 50%;"></div>
+                      <div class="scrub-tick" style="left: calc(50% - 1px);"></div>
+                      <span class="scrub-val">0.00</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="kitRow">
+                  <span class="kitRowName">Return</span>
+                  <div class="kitRowValue">
+                    <button type="button" class="kitToggle" aria-pressed="false">Off</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 2: Notation (NEW — M2 focus!) -->
+            <div class="kitSection" data-open="true">
+              <div class="kitSectionHead">
+                <button type="button" class="kitSectionToggle" aria-expanded="true">
+                  <svg class="svgIcon sectionChevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 4.5L6 8l3.5-3.5" />
+                  </svg>
+                  <span class="kitSectionTitle">Notation</span>
+                </button>
+              </div>
+              <div class="kitSectionBody">
+                <div class="kitRow">
+                  <span class="kitRowName">Clef</span>
+                  <div class="kitRowValue wide">
+                    <div class="popoverAnchor" style="width: 100%;">
+                      <button
+                        type="button"
+                        class="wcol-menu wcol-menu-fill"
+                        id="clefBtn"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        data-help="Track Clef: Auto infers from pitch range, or lock a specific clef for transposing/orchestral staves"
+                      >
+                        <span class="wcol-menu-label" id="clefSummary">Tenor</span>
+                        <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M2.5 4.5L6 8l3.5-3.5" />
+                        </svg>
+                      </button>
+
+                      <div class="popover rightAligned keyMenu" id="clefPopover" role="listbox" data-non-modal-overlay="true" data-open="false" aria-label="Track clef options">
+                        <div class="menuOption" data-clef="auto" data-label="Auto (Bass)" aria-selected="false"><span>Auto (Bass)</span></div>
+                        <div class="menuOption" data-clef="treble" data-label="Treble" aria-selected="false"><span>Treble</span></div>
+                        <div class="menuOption" data-clef="treble-8va" data-label="Treble 8va" aria-selected="false"><span>Treble 8va</span></div>
+                        <div class="menuOption" data-clef="treble-8vb" data-label="Treble 8vb" aria-selected="false"><span>Treble 8vb</span></div>
+                        <div class="menuOption" data-clef="alto" data-label="Alto" aria-selected="false"><span>Alto</span></div>
+                        <div class="menuOption" data-clef="tenor" data-label="Tenor" aria-selected="true"><span>Tenor</span></div>
+                        <div class="menuOption" data-clef="bass" data-label="Bass" aria-selected="false"><span>Bass</span></div>
+                        <div class="menuOption" data-clef="bass-8vb" data-label="Bass 8vb" aria-selected="false"><span>Bass 8vb</span></div>
+                        <div class="menuOption" data-clef="grand" data-label="Grand Staff" aria-selected="false"><span>Grand Staff</span></div>
+                        <div class="menuOption" data-clef="percussion" data-label="Percussion" aria-selected="false"><span>Percussion</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 3: Synth (collapsed summary matching ChannelStripInspector) -->
+            <div class="kitSection" data-open="false">
+              <div class="kitSectionHead">
+                <button type="button" class="kitSectionToggle" aria-expanded="false">
+                  <svg class="svgIcon sectionChevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 4.5L6 8l3.5-3.5" />
+                  </svg>
+                  <span class="kitSectionTitle">Synth</span>
+                </button>
+                <span class="asideSummary">Saw + LP</span>
+              </div>
+              <div class="kitSectionBody"></div>
+            </div>
+
+            <!-- Section 4: Insert FX -->
+            <div class="kitSection" data-open="true">
+              <div class="kitSectionHead">
+                <button type="button" class="kitSectionToggle" aria-expanded="true">
+                  <svg class="svgIcon sectionChevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 4.5L6 8l3.5-3.5" />
+                  </svg>
+                  <span class="kitSectionTitle">Insert FX</span>
+                </button>
+              </div>
+              <div class="kitSectionBody">
+                <div class="kitRow">
+                  <span class="kitRowName">Add Insert</span>
+                  <div class="kitRowValue wide">
+                    <button type="button" class="wcol-menu wcol-menu-fill" aria-haspopup="listbox" style="color: var(--text-subtle);">
+                      <span class="wcol-menu-label">+ Select FX</span>
+                      <svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2.5 4.5L6 8l3.5-3.5" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 5: Sends -->
+            <div class="kitSection" data-open="true">
+              <div class="kitSectionHead">
+                <button type="button" class="kitSectionToggle" aria-expanded="true">
+                  <svg class="svgIcon sectionChevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 4.5L6 8l3.5-3.5" />
+                  </svg>
+                  <span class="kitSectionTitle">Sends</span>
+                </button>
+                <span class="asideSummary">Reverb 18%</span>
+              </div>
+              <div class="kitSectionBody">
+                <div class="kitRow">
+                  <span class="kitRowName">Reverb</span>
+                  <div class="kitRowValue">
+                    <div class="scrub">
+                      <div class="scrub-track"></div>
+                      <div class="scrub-wash" style="left: 0; width: 18%;"></div>
+                      <div class="scrub-fill" style="left: 0; width: 18%;"></div>
+                      <div class="scrub-tick" style="left: calc(18% - 1px);"></div>
+                      <span class="scrub-val">18%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      const themeDarkBtn = document.getElementById('themeDarkBtn');
+      const themeLightBtn = document.getElementById('themeLightBtn');
+      const footerPrimary = document.getElementById('footerPrimary');
+      const footerPlayhead = document.getElementById('footerPlayhead');
+      const footerFilterTag = document.getElementById('footerFilterTag');
+      let pinnedNoteText = footerPrimary.textContent.trim();
+
+      function setTheme(theme) {
+        html.setAttribute('data-theme', theme);
+        themeDarkBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+        themeLightBtn.setAttribute('aria-pressed', String(theme === 'light'));
+      }
+      themeDarkBtn.addEventListener('click', () => setTheme('dark'));
+      themeLightBtn.addEventListener('click', () => setTheme('light'));
+
+      // Popover management (one open at a time, click outside closes)
+      const popovers = [
+        { btn: document.getElementById('subsetBtn'), pop: document.getElementById('subsetPopover') },
+        { btn: document.getElementById('keyBtn'), pop: document.getElementById('keyPopover') },
+        { btn: document.getElementById('displayBtn'), pop: document.getElementById('displayPopover') },
+        { btn: document.getElementById('clefBtn'), pop: document.getElementById('clefPopover') },
+      ];
+
+      function closeAllPopovers(exceptPop) {
+        popovers.forEach(({ btn, pop }) => {
+          const open = pop === exceptPop && pop.getAttribute('data-open') !== 'true';
+          pop.setAttribute('data-open', String(open));
+          btn.setAttribute('aria-expanded', String(open));
+        });
+      }
+
+      popovers.forEach(({ btn, pop }) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllPopovers(pop);
+        });
+        pop.addEventListener('click', (e) => e.stopPropagation());
+      });
+
+      document.addEventListener('click', () => closeAllPopovers(null));
+
+      // Top mock preview quick toggles
+      document.getElementById('quickCustomBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeAllPopovers(document.getElementById('subsetPopover'));
+      });
+      document.getElementById('quickDisplayBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeAllPopovers(document.getElementById('displayPopover'));
+      });
+
+      // Scope segmented toggle (Clip | Custom | Full)
+      document.querySelectorAll('.scopeBtn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.scopeBtn').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          const s = btn.getAttribute('data-scope');
+          document.getElementById('subsetBtn').style.opacity = s === 'custom' ? '1' : '0.62';
+        });
+      });
+
+      // Source segmented toggle (Realized | Raw)
+      document.querySelectorAll('.sourceBtn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sourceBtn').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        });
+      });
+
+      // Subset checkboxes & Play shown only switch
+      const checkSvg = '<svg class="svgIcon" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.4l2.7 2.6L10 3.2" /></svg>';
+      function updateSubsetSummary() {
+        const trackChecks = Array.from(document.querySelectorAll('.subset-check[data-kind="track"]'));
+        const onCount = trackChecks.filter((el) => el.getAttribute('aria-checked') === 'true').length;
+        document.getElementById('subsetSummary').textContent = onCount === 1 ? '1 track' : `${onCount} tracks`;
+        document.getElementById('subsetCountBadge').textContent = `${onCount} / ${trackChecks.length}`;
+      }
+      document.querySelectorAll('.subset-check').forEach((cb) => {
+        cb.addEventListener('click', (e) => {
+          e.preventDefault();
+          const next = cb.getAttribute('aria-checked') !== 'true';
+          cb.setAttribute('aria-checked', String(next));
+          cb.innerHTML = next ? checkSvg : '';
+          updateSubsetSummary();
+        });
+      });
+
+      const playShownSwitch = document.getElementById('playShownSwitch');
+      document.getElementById('playShownRow').addEventListener('click', () => {
+        const next = playShownSwitch.getAttribute('aria-checked') !== 'true';
+        playShownSwitch.setAttribute('aria-checked', String(next));
+        footerFilterTag.textContent = next ? 'Play shown only' : 'All tracks audible';
+        footerFilterTag.style.opacity = next ? '1' : '0.5';
+      });
+
+      // Key signature dropdown
+      document.querySelectorAll('#keyPopover .menuOption').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          document.querySelectorAll('#keyPopover .menuOption').forEach((o) => o.setAttribute('aria-selected', String(o === opt)));
+          const keyVal = opt.getAttribute('data-key');
+          document.getElementById('keySummary').textContent = keyVal === 'auto' ? 'Auto (1♯ F♯)' : opt.querySelector('span').textContent;
+          closeAllPopovers(null);
+        });
+      });
+
+      // Display toggles
+      function bindDisplaySwitch(rowSelector, btnId, onChange) {
+        const row = document.querySelector(`[data-display-opt="${rowSelector}"]`);
+        const btn = document.getElementById(btnId);
+        row.addEventListener('click', () => {
+          const next = btn.getAttribute('aria-checked') !== 'true';
+          btn.setAttribute('aria-checked', String(next));
+          if (onChange) onChange(next);
+        });
+      }
+      bindDisplaySwitch('dynamics', 'optDynamics', (on) => {
+        document.getElementById('dynamicsLayer').style.display = on ? 'inline' : 'none';
+      });
+      bindDisplaySwitch('slurs', 'optSlurs', (on) => {
+        document.getElementById('slursLayer').style.display = on ? 'inline' : 'none';
+      });
+      bindDisplaySwitch('staccato', 'optStaccato', (on) => {
+        document.getElementById('staccatoLayer').style.display = on ? 'inline' : 'none';
+      });
+      bindDisplaySwitch('divisi', 'optDivisi');
+
+      // Zoom controls
+      let zoom = 100;
+      const scoreSvg = document.getElementById('scoreSvg');
+      const scoreStage = document.getElementById('scoreStage');
+      const zoomResetBtn = document.getElementById('zoomResetBtn');
+      function applyZoom(next) {
+        zoom = Math.max(70, Math.min(150, next));
+        const scale = zoom / 100;
+        scoreSvg.style.transform = `scale(${scale})`;
+        scoreStage.style.width = `${Math.round(980 * scale)}px`;
+        scoreStage.style.height = `${Math.round(510 * scale)}px`;
+        zoomResetBtn.textContent = `${zoom}%`;
+      }
+      document.getElementById('zoomOutBtn').addEventListener('click', () => applyZoom(zoom - 10));
+      document.getElementById('zoomInBtn').addEventListener('click', () => applyZoom(zoom + 10));
+      zoomResetBtn.addEventListener('click', () => applyZoom(100));
+
+      // Interactive Playhead seek on click
+      const scoreScroll = document.getElementById('scoreScroll');
+      const playheadLine = document.getElementById('playheadLine');
+      scoreScroll.addEventListener('click', (e) => {
+        if (e.target.closest('.scoreNoteHit')) return;
+        const rect = scoreStage.getBoundingClientRect();
+        const x = Math.max(110, Math.min(rect.width - 20, e.clientX - rect.left));
+        playheadLine.style.left = `${x}px`;
+        const unscaledX = x / (zoom / 100);
+        let barBeat = '1.1';
+        if (unscaledX < 410) {
+          const beat = Math.min(4, Math.max(1, Math.floor((unscaledX - 110) / 75) + 1));
+          barBeat = `1.${beat}`;
+        } else if (unscaledX < 680) {
+          const beat = Math.min(4, Math.max(1, Math.floor((unscaledX - 410) / 67.5) + 1));
+          barBeat = `2.${beat}`;
+        } else {
+          const beat = Math.min(4, Math.max(1, Math.floor((unscaledX - 680) / 65) + 1));
+          barBeat = `3.${beat}`;
+        }
+        footerPlayhead.textContent = `Playhead ${barBeat}`;
+      });
+
+      // Clickable notes update footer
+      document.querySelectorAll('.scoreNoteHit').forEach((noteEl) => {
+        noteEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.querySelectorAll('.scoreNoteHit').forEach((n) => n.setAttribute('data-selected', 'false'));
+          noteEl.setAttribute('data-selected', 'true');
+          const d = noteEl.dataset;
+          pinnedNoteText = `${d.track} · Bar ${d.beat} · ${d.pitch} · ${d.ratio} (${d.cents}, ${d.acc}) · vel ${d.vel} · dur ${d.dur}`;
+          footerPrimary.textContent = pinnedNoteText;
+        });
+      });
+
+      // Footer hover help (Bitwig style)
+      document.querySelectorAll('[data-help]').forEach((el) => {
+        el.addEventListener('mouseenter', () => {
+          footerPrimary.textContent = el.getAttribute('data-help');
+        });
+        el.addEventListener('mouseleave', () => {
+          footerPrimary.textContent = pinnedNoteText;
+        });
+      });
+
+      // Track Properties Clef dropdown -> updates Cello Bravura SMuFL clef glyph + labels live
+      const clefPaths = {
+        treble: '<text class="smufl" x="26" y="182">&#xE050;</text>',
+        'treble-8va': '<text class="smufl" x="26" y="182">&#xE053;</text>',
+        'treble-8vb': '<text class="smufl" x="26" y="182">&#xE052;</text>',
+        alto: '<text class="smufl" x="26" y="172">&#xE05C;</text>',
+        tenor: '<text class="smufl" x="26" y="162">&#xE05C;</text>',
+        bass: '<text class="smufl" x="26" y="162">&#xE062;</text>',
+        'bass-8vb': '<text class="smufl" x="26" y="162">&#xE064;</text>',
+        percussion: '<text class="smufl" x="28" y="172">&#xE069;</text>'
+      };
+      document.querySelectorAll('#clefPopover .menuOption').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          document.querySelectorAll('#clefPopover .menuOption').forEach((o) => o.setAttribute('aria-selected', String(o === opt)));
+          const clefId = opt.getAttribute('data-clef');
+          const label = opt.getAttribute('data-label');
+          document.getElementById('clefSummary').textContent = label;
+          document.getElementById('gutterCelloClef').textContent = label;
+          document.getElementById('popoverCelloClefMeta').textContent = label;
+          const svgTarget = document.getElementById('celloClefSvg');
+          svgTarget.innerHTML = clefPaths[clefId] || clefPaths.bass;
+          closeAllPopovers(null);
+        });
+      });
+
+      // Collapsible Properties sections
+      document.querySelectorAll('.kitSectionHead').forEach((head) => {
+        head.addEventListener('click', () => {
+          const sec = head.closest('.kitSection');
+          const next = sec.getAttribute('data-open') !== 'true';
+          sec.setAttribute('data-open', String(next));
+          head.querySelector('.kitSectionToggle').setAttribute('aria-expanded', String(next));
+        });
+      });
+
+      // Mute / Solo interactive toggle
+      document.querySelectorAll('.letter-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.setAttribute('aria-pressed', String(btn.getAttribute('aria-pressed') !== 'true'));
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
