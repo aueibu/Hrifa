@@ -43,6 +43,8 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 - Acceptance:
   - [ ] `PROGRESS.md` records C0 scan results (arcs, locks, relevant decisions/backlog, cross-page importers, `Pitch`/`MeasureSpan` shapes, Python and music21 versions, corpus license)
 - Human checkpoint after: no (yes if the corpus license is unclear)
+- Checkpoint decisions:
+  - 2026-12-09, license unclear (no rights or encoder line in any of the 414 Bach files; only `music21/corpus/license.txt`). Human: "choice 1". The repo holds notes-only samples of about 5 chorales (part, measure, onset, duration, MIDI pitch, fermata; re-derived by our code, no encoder files or layout). Full tables stay in gitignored `research/expressive-midi/out/`. Nothing is shipped as a model before the license is checked again.
 
 ### M1: Corpus note table
 

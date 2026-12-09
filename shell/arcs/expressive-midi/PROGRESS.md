@@ -4,7 +4,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Status
 - Arc: expressive-midi (`arcs/expressive-midi`)
-- Current milestone: C0 (results recorded; human checkpoint: corpus license)
+- Current milestone: M1 (C0 closed: license "choice 1")
 - State: active, approved 2026-12-09 ("yes add row and approve arc and begin"; Humdrum row added to M4)
 
 ## Log
@@ -31,7 +31,10 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 - `package.json`: locked 2026-12-09 for the setup script line; released by the setup commit.
 
 ## Open questions for human
-- Chorale license unclear (C0 checkpoint): what may be committed to the public repo? Options in the chat of 2026-12-09.
+None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
+
+## Notes
+- The `check:expressive-midi` precondition is checked before M2, not M1: M1 is Python only and touches no TS, and this worktree needs `node_modules` first.
 
 ## Next action
-Human answers the license question; write it under C0 `Checkpoint decisions` in `ARC.md`, then brief the M1 builder.
+M1 builder running (budget 100k tokens / 50 calls); on its report, verify pytest myself, add `EXPRESSIVEMIDI-1` to `DECISIONS.md`, then M1 human checkpoint.
