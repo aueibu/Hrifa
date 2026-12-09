@@ -4,7 +4,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Status
 - Arc: expressive-midi (`arcs/expressive-midi`)
-- Current milestone: M1 (C0 closed: license "choice 1")
+- Current milestone: M1 (built and reviewed; human checkpoint)
 - State: active, approved 2026-12-09 ("yes add row and approve arc and begin"; Humdrum row added to M4)
 
 ## Log
@@ -16,6 +16,8 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 | Setup | Branch rebased onto `main` `b333eb1`; `check:expressive-midi` added to `package.json` | not run (rule 15 check deferred to the M1 precondition: this worktree has no `node_modules` yet) | Arc works on branch `worktree-expressive-midi-arc-draft` (worktree); the human merges it into `main` |
 
 | C0 | Scan done 2026-12-09 (scout ~41k tokens, 9 calls); stopped at the license checkpoint | probe scripts only | Results below |
+
+| M1 | Table built: 351 pieces listed, 333 four-part built, 18 skipped (5 to 12 parts), 77,395 rows, 0 chords, 10.6 s on 6 workers; sample 5 chorales (`bwv66.6, bwv145.5, bwv269, bwv323, bwv10.7`), 884 rows, 7 columns; `EXPRESSIVEMIDI-1` added | `pytest tests/test_corpus_table.py`: 5 passed (builder, then me twice) | Builder fresh, 89k tokens, 33 calls. Reviewer PASS (52k, 11 calls), 5 Low: fixed #2 (inexact time now raises), #4 (test name), #5 (`FEATURES.md` tie interval 0); #1 to human; #3 (`--only` overwrites `out/`) noted. Iterator has 350 unique pieces; `bwv66.6` added by hand |
 
 ## C0 results
 - Arcs active: expressive-midi, workbench, interval-placement, ratio-rhythm. Locks: none committed on `main`; the main checkout has workbench's uncommitted `ARCHITECTURE.md` row (not ours).
@@ -37,4 +39,4 @@ None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
 - The `check:expressive-midi` precondition is checked before M2, not M1: M1 is Python only and touches no TS, and this worktree needs `node_modules` first.
 
 ## Next action
-M1 builder running (budget 100k tokens / 50 calls); on its report, verify pytest myself, add `EXPRESSIVEMIDI-1` to `DECISIONS.md`, then M1 human checkpoint.
+M1 human checkpoint: the human skims sample rows and `FEATURES.md`, and answers: four-part only (18 skipped) OK? sample of 5 OK? Then tick M1, collapse it in `ARC.md`, and start M2 (first `yarn install` in this worktree, then the `check:expressive-midi` precondition).

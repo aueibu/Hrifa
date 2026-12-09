@@ -8,7 +8,7 @@ Start Hrifa's own expressive-MIDI line (per-note dynamics, CC1, timing and lengt
 
 ## Parameters
 
-- Owned paths: `arcs/expressive-midi/`, `src/lib/expressive-midi/` (this arc: corpus test and fixtures only); outside `shell/`: `research/expressive-midi/` (Python, its tests, `FEATURES.md`, manifest, small committed samples).
+- Owned paths: `arcs/expressive-midi/`, `src/lib/expressive-midi/` (this arc: corpus test and fixtures only); outside `shell/`: `../research/expressive-midi/` (`arc.mjs` reads paths relative to `shell/`; Python, its tests, `FEATURES.md`, manifest, small committed samples).
 - Shared paths it may touch: `package.json` (rule 16 setup: `check:expressive-midi` only), `DECISIONS.md` and `BACKLOG.md` (own rows; findings about the voice splitter go to `BACKLOG.md` tagged `[workbench]`).
 - Import-only (never edited here): the notation library, owned by the active workbench arc (see its ARC.md, Owned paths). Import its voice splitter and types by file, never through its barrel file.
 - Check command: `corepack yarn check:expressive-midi`, added at setup under the `package.json` lock: `npm run typecheck && npm run check:boundaries && oxfmt -c oxfmt.config.mjs --check --no-error-on-unmatched-pattern "src/lib/expressive-midi/**/*.{ts,tsx}" && oxlint -c oxlint.config.mjs --no-error-on-unmatched-pattern src/lib/expressive-midi && stylelint "src/lib/expressive-midi/**/*.css" --cache --allow-empty-input && vitest run --passWithNoTests src/lib/expressive-midi`. The Python side is not in the gate; its named pytest files run in the PC virtual environment (Compute) and their pass/fail counts are logged in `PROGRESS.md`.
