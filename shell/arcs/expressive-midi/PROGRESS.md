@@ -4,7 +4,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Status
 - Arc: expressive-midi (`arcs/expressive-midi`)
-- Current milestone: C0
+- Current milestone: C0 (results recorded; human checkpoint: corpus license)
 - State: active, approved 2026-12-09 ("yes add row and approve arc and begin"; Humdrum row added to M4)
 
 ## Log
@@ -15,11 +15,23 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 | Setup | Branch rebased onto `main` `b333eb1`; `check:expressive-midi` added to `package.json` | not run (rule 15 check deferred to the M1 precondition: this worktree has no `node_modules` yet) | Arc works on branch `worktree-expressive-midi-arc-draft` (worktree); the human merges it into `main` |
 
+| C0 | Scan done 2026-12-09 (scout ~41k tokens, 9 calls); stopped at the license checkpoint | probe scripts only | Results below |
+
+## C0 results
+- Arcs active: expressive-midi, workbench, interval-placement, ratio-rhythm. Locks: none committed on `main`; the main checkout has workbench's uncommitted `ARCHITECTURE.md` row (not ours).
+- Splitter: `separateMeasureVoices(notes, measureGrid: MeasureSpan[], keyFifths = 0, options?: Partial<EngraveOptions>): ScoreMeasure[]` (`voiceSeparation.ts:869`). Per measure, voices sorted by mean pitch, highest = `voiceIndex` 0 (`:942`); empty bar = one voice 0 of rests (`:897`).
+- Shapes: `NotationNoteInput {id, sourceObjectId?, pitch: Pitch, onset, duration: NotationRational, velocity, isDrum?}` (`types.ts:171`); `NotationRational {num, den}` (`types.ts:8`); `MeasureSpan {measureIndex, startQuarter, endQuarter, timeSignature}` (`rhythmSpelling.ts:159`). Pitch: midicents per W-1, `pitchFromMidicents(midi * 100)` (`pitch.ts:53`; MIDI 60 = cents 0); `edoPitch(12, step)` also exists (`:44`).
+- Imports: `src/lib/notation/index.ts` is a barrel (import by file). No importer of `voiceSeparation.ts` outside notation; `types.ts` is imported by ~15 workbench files.
+- Decisions: W-1 (midicents), W-176 (notation IR core), W-177 (clef, key signature). Prefix registry at `DECISIONS.md:16`, row format `| W | workbench | W-1 |`. Backlog: nothing on voice separation; velocity and humanize items are `[workbench]`.
+- PC: Python 3.15.2, music21 10.5.2, numpy 2.5.5, pytest 9.2.0 in `research/expressive-midi/.venv`. Parse of `bach/bwv66.6`: 0.15 s (full build likely ~1 to 2 min).
+- Corpus: 371 chorales (`corpus.chorales.Iterator`); 433 Bach files (408 `.mxl`, 3 `.krn`, 2 `.xml`, 20 `.rntxt` Roman-numeral analyses). Encoded with MuseScore 2.1.0/music21 5.3.0 (334 files, 2018-08-11) or Finale with Dolet (2007 to 2008).
+- License: no rights or encoder line in any of the 414 Bach files. Only `music21/corpus/license.txt` applies: shipped "with the permission of the encoders"; some encodings "may not be used for commercial uses... see the licenses embedded". Bach has none embedded, so it is unclear (checkpoint).
+
 ## Shared touches (locks taken)
 - `package.json`: locked 2026-12-09 for the setup script line; released by the setup commit.
 
 ## Open questions for human
-None.
+- Chorale license unclear (C0 checkpoint): what may be committed to the public repo? Options in the chat of 2026-12-09.
 
 ## Next action
-C0: `scout` scan (ARCHITECTURE headings, DECISIONS greps, BACKLOG, arc status, LOCKS, `Pitch`/`MeasureSpan` shapes, importers); create `research/expressive-midi/.venv`, install music21, list chorales, record license.
+Human answers the license question; write it under C0 `Checkpoint decisions` in `ARC.md`, then brief the M1 builder.

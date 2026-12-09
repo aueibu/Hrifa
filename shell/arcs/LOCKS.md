@@ -13,4 +13,3 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
-| package.json | expressive-midi | 2026-12-09 | rule 16 setup: add check:expressive-midi |
