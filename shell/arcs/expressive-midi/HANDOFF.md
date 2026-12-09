@@ -10,8 +10,8 @@ For the next conversation, which starts this arc. This file replaces the chat th
 
 ## Where the draft is
 
-- Drafted in a worktree on branch `worktree-expressive-midi-arc-draft`, one commit on top of local `main` (`334fdbc`). Not pushed, because that branch also carries local `main`'s unpushed commits.
-- Only new files: `shell/arcs/expressive-midi/{ARC,PROGRESS,HANDOFF}.md`. To bring them into the main checkout without touching anything else: `git checkout worktree-expressive-midi-arc-draft -- shell/arcs/expressive-midi` (from the repo root), then commit them with the rule 16 setup commit.
+- The arc works in the worktree `.claude/worktrees/expressive-midi-arc-draft`, branch `worktree-expressive-midi-arc-draft`, rebased onto local `main` (`b333eb1`) on 2026-12-09. It's non-visual work, so a worktree fits; the human merges the branch into `main` (it fast-forwards if `main` hasn't moved). Not pushed, because the branch also carries local `main`'s unpushed commits.
+- Lock rows taken here are not visible to sessions in the main checkout until the merge. Keep shared-path edits to single lines and release them in the same commit.
 
 ## What the human has said
 
