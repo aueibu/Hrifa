@@ -33,12 +33,8 @@ Milestone-end rule (`WORKFLOW.md` rule 4, `GOVERNANCE-13`, `GOVERNANCE-14`): col
 ### Finished milestones
 - **Setup:** archived `pitch-output` (`fc99d9b`), cleared finished `theme-dark-ramp` lock, initialized arc + `check:workbench` (`97a250c`).
 - **C0 context scan:** done via `scout` — 3 active arcs (`interval-placement`, `ratio-rhythm`, `workbench`), 0 locks, newest `W-174` (next `W-175`), `src/lib/pitch-output/` cross-consumed by `PianoRoll` & `scale-explorer` (`pitch.ts`/`forteCatalog.ts` only); `DIGEST.md` refreshed (`bac3d54`).
-- **M1a structured Sagittal spelling:** exported `SpelledPitch`, `spellSpartanPitch`, `spellSagittal13Pitch`, `NotationSystem.spellPitch`, `spellNotationPitch` in `src/lib/pitch-output/{sagittal,notation}.ts`, `W-175`, Carbon reviewer `PASS`.
-
-### M1b: Pure notation core (`src/lib/notation/`)
-- Scope: Build pure, React/DOM/VexFlow-free `src/lib/notation/` (`types.ts`, `keySignature.ts`, `rhythmSpelling.ts`, `clefInference.ts`, `voiceSeparation.ts`, `expressionInference.ts`, `index.ts`, `README.md`, compatible with `tsconfig.lib.json`) covering Scenarios S1–S8 in `SCENARIOS.score-notation.md`.
-- Acceptance: `corepack yarn vitest` on each literal test file (`keySignature.test.ts`, `rhythmSpelling.test.ts`, `clefInference.test.ts`, `voiceSeparation.test.ts`, `expressionInference.test.ts`), `corepack yarn typecheck`, `corepack yarn check:boundaries`, `DECISIONS.md` pure-IR contract (`W-*`), independent `reviewer` `PASS`.
-- Human checkpoint after: no
+- **M1a structured Sagittal spelling:** exported `SpelledPitch`, `spellSpartanPitch`, `spellSagittal13Pitch`, `NotationSystem.spellPitch`, `spellNotationPitch` in `src/lib/pitch-output/{sagittal,notation}.ts`, `W-175`, commit `60a6804`, Carbon reviewer `PASS`.
+- **M1b pure notation core:** built pure React/DOM/VexFlow-free `src/lib/notation/` (`types`, `keySignature`, `rhythmSpelling`, `clefInference`, `voiceSeparation`, `expressionInference`, `index`, `README`), 23/23 tests covering S1–S8, `W-176`, Carbon reviewer `PASS`.
 
 ### M2: Pixel-accurate static HTML mock (Score Panel & Track Clef row)
 - Scope: Before scene/settings schema work (`WORKFLOW.md` cost rule 2), build `arcs/workbench/MOCK.score-panel.html` strictly obeying `UI-RULES.md` §6 (exact shell theme tokens, `src/ui/` controls, `22px` row/button heights, recessed `wcol_menu` dropdowns, raised `wcol_radio` scope control, `16×16`/`12×12` icons) showing Score header, custom track/object popover, continuous-scroll score viewport, footer pitch inspector, and Track Properties `Clef` row.
