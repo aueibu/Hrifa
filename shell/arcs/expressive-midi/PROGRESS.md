@@ -35,6 +35,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Shared touches (locks taken)
 - `package.json`: locked 2026-12-09 for the setup script line; released by the setup commit.
+- `src/lib/notation/voiceSeparation.ts` and its test: locked 2026-12-09 for M2c (branch rebased onto `main` `50ffbe29`, workbench score-notation arc closed).
 
 ## Open questions for human
 None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
@@ -43,4 +44,4 @@ None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
 - The `check:expressive-midi` precondition is checked before M2, not M1: M1 is Python only and touches no TS, and this worktree needs `node_modules` first.
 
 ## Next action
-M2b running: builder dumps real bars and wrong-voice causes to `research/expressive-midi/out/splitter-scenarios.txt`; then I write `SCENARIOS.splitter.md` for the human. Open: how the workbench hands `voiceSeparation.ts` + test over before M2c (lock refused); M2 ratchet and 124 KB fixture questions still open.
+M2b checkpoint: the human picks A, B, C or D in `SCENARIOS.splitter.md`; record it there and in `ARC.md`, add `EXPRESSIVEMIDI-2`, then brief the M2c builder. The M2 ratchet is set after M2c at the new figure; the 124 KB fixture stays unless the human objects.

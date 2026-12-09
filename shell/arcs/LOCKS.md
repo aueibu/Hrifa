@@ -13,3 +13,5 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
+| src/lib/notation/voiceSeparation.ts | expressive-midi | 2026-12-09 | M2b/M2c splitter fix (human OK 2026-12-09) |
+| src/lib/notation/voiceSeparation.test.ts | expressive-midi | 2026-12-09 | M2c scenario tests (human OK 2026-12-09) |
