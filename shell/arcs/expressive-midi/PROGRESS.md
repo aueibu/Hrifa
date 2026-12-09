@@ -4,7 +4,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Status
 - Arc: expressive-midi (`arcs/expressive-midi`)
-- Current milestone: M2 (built, reviewed PASS; human checkpoint)
+- Current milestone: M2b (human 2026-12-09: improve the splitter in this arc and retest; M2b/M2c added)
 - State: active, approved 2026-12-09 ("yes add row and approve arc and begin"; Humdrum row added to M4)
 
 ## Log
@@ -43,4 +43,4 @@ None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
 - The `check:expressive-midi` precondition is checked before M2, not M1: M1 is Python only and touches no TS, and this worktree needs `node_modules` first.
 
 ## Next action
-M2 human checkpoint: report only, or a ratchet on the committed sample (no drop below 321 of 868 correct); accept the 124 KB sample JSON. Then collapse M2 and write `SCENARIOS.rules.md` (M3a).
+M2b running: builder dumps real bars and wrong-voice causes to `research/expressive-midi/out/splitter-scenarios.txt`; then I write `SCENARIOS.splitter.md` for the human. Open: how the workbench hands `voiceSeparation.ts` + test over before M2c (lock refused); M2 ratchet and 124 KB fixture questions still open.

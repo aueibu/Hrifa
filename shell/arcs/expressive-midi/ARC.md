@@ -10,7 +10,7 @@ Start Hrifa's own expressive-MIDI line (per-note dynamics, CC1, timing and lengt
 
 - Owned paths: `arcs/expressive-midi/`, `src/lib/expressive-midi/` (this arc: corpus test and fixtures only); outside `shell/`: `../research/expressive-midi/` (`arc.mjs` reads paths relative to `shell/`; Python, its tests, `FEATURES.md`, manifest, small committed samples).
 - Shared paths it may touch: `package.json` (rule 16 setup: `check:expressive-midi` only), `DECISIONS.md` and `BACKLOG.md` (own rows; findings about the voice splitter go to `BACKLOG.md` tagged `[workbench]`).
-- Import-only (never edited here): the notation library, owned by the active workbench arc (see its ARC.md, Owned paths). Import its voice splitter and types by file, never through its barrel file.
+- Splitter edits (human 2026-12-09: "why would we not improve the splitter while we are here so we can retest and confirm?"): `src/lib/notation/voiceSeparation.ts`, `src/lib/notation/voiceSeparation.test.ts` and at most one new helper file in `src/lib/notation/` for M2c, each under a lock. Blocked until the workbench arc hands these files over (`arc.mjs lock` refuses another open arc's owned path; human decides how, before M2c). The rest of the notation library stays import-only (workbench arc). Import by file, never through its barrel file.
 - Check command: `corepack yarn check:expressive-midi`, added at setup under the `package.json` lock: `npm run typecheck && npm run check:boundaries && oxfmt -c oxfmt.config.mjs --check --no-error-on-unmatched-pattern "src/lib/expressive-midi/**/*.{ts,tsx}" && oxlint -c oxlint.config.mjs --no-error-on-unmatched-pattern src/lib/expressive-midi && stylelint "src/lib/expressive-midi/**/*.css" --cache --allow-empty-input && vitest run --passWithNoTests src/lib/expressive-midi`. The Python side is not in the gate; its named pytest files run in the PC virtual environment (Compute) and their pass/fail counts are logged in `PROGRESS.md`.
 - Concurrency: same checkout/branch; milestone commits via `node scripts/arc.mjs commit expressive-midi -m "..." --agent <tool>`; `DECISIONS.md` prefix `EXPRESSIVEMIDI`, registered by `EXPRESSIVEMIDI-1` (M1) and in the prefix registry.
 - **Compute:** this arc's Python (installs, table builds, pytest) runs on the human's PC (human 2026-12-09: "we can run on my pc for now") in a gitignored virtual environment, `research/expressive-midi/.venv`, with at most 6 worker processes so the PC stays usable. Why: the whole arc is about 10 to 15 minutes of compute (full table build about 2 to 4 minutes), too small to pay for VM start, copying and per-run connection time. If music21 or numpy will not install on the PC's Python 3.15, stop and ask (VM fallback, `_Ideas/Cloud VM handoff.md`). Later stages (performance data, training) go back to the VM.
@@ -27,7 +27,7 @@ Start Hrifa's own expressive-MIDI line (per-note dynamics, CC1, timing and lengt
 
 ## Non-goals
 
-- No UI, page, route or Workbench change; no edit to `src/lib/notation/` or any other arc's paths.
+- No UI, page, route or Workbench panel change; no edit to other arcs' paths except the splitter files named in Parameters (M2c).
 - No new npm dependency (ONNX runtime in the browser is a later arc's decision).
 - No model training, no performance (audio) datasets, no audio extraction: Stages 2 to 5 in `HANDOFF.md` are later arcs.
 
@@ -61,6 +61,23 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
   - [ ] Human decision recorded: report only, or a ratchet assert (agreement must not drop below the M2 figure)
 - Human checkpoint after: yes
 
+### M2b: Splitter fix scenarios (behavior first, rule 7)
+
+- Scope: `arcs/expressive-midi/SCENARIOS.splitter.md` (orchestrator), from a dump of real chorale bars (today's output per bar) and a count of wrong-voice causes across the full corpus.
+- Two problems, each with real bars where the choices differ: (1) same-rhythm notes from one clip become one chord (53.9% of notes): two stems, one chord, or two stems only when the lines move separately in the bar; (2) wrong-voice notes (6.7%), e.g. from sorting voices by mean pitch bar by bar instead of following each line from note to note.
+- Acceptance:
+  - [ ] Human confirms the target output for each scenario bar; quoted under `Checkpoint decisions`; `EXPRESSIVEMIDI-2` row (splitter behavior; affects workbench Score panel)
+- Human checkpoint after: yes
+
+### M2c: Splitter fix and retest
+
+- Scope: `src/lib/notation/voiceSeparation.ts` (+ one helper file if the 40 KiB cap requires), `src/lib/notation/voiceSeparation.test.ts` (a test per M2b scenario bar); ratchet in `voiceSeparationCorpus.test.ts`.
+- Acceptance:
+  - [ ] `corepack yarn vitest src/lib/notation/voiceSeparation.test.ts` and `src/lib/expressive-midi/voiceSeparationCorpus.test.ts` pass; every M2b scenario bar gives the confirmed output
+  - [ ] Full-corpus figures before/after logged in `PROGRESS.md`: correct outside chords never below 85.1%, wrong-voice share lower than 6.7%
+  - [ ] The human looks at the M2b bars in the Score panel (thin slice, `UI-RULES.md`) before review and commit
+- Human checkpoint after: yes
+
 ### M3a: Rule baseline scenarios (behavior first, rule 7)
 
 - Scope: `arcs/expressive-midi/SCENARIOS.rules.md` (orchestrator).
@@ -87,7 +104,7 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 ## Stop-and-ask conditions
 
 - A criterion fails after 2 builder attempts.
-- A change is needed outside scope, owned/locked paths, or `ARCHITECTURE.md` contracts (including any fix to `src/lib/notation/`: file it as `[workbench]` instead).
+- A change is needed outside scope, owned/locked paths, or `ARCHITECTURE.md` contracts (in `src/lib/notation/`, only the M2c splitter files may change).
 - A needed shared path is locked by another arc in `arcs/LOCKS.md`.
 - Any unspecified look, sound, or musical taste decision.
 - A corpus file's license is unclear, or a source is non-commercial.
