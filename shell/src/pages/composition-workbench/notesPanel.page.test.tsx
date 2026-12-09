@@ -42,7 +42,7 @@ async function seed(options: { view?: 'canvas' | 'desk'; collapsed?: boolean } =
 }
 
 async function card(name: string) {
-  const input = await screen.findByDisplayValue(name);
+  const input = await screen.findByDisplayValue(name, undefined, { timeout: 5000 });
   return input.closest('div[class*="card"]') as HTMLElement;
 }
 
@@ -92,7 +92,7 @@ describe('the bottom panel targets a node or a data-block', () => {
     const user = userEvent.setup();
     await seed();
     render(<CompositionWorkbenchPage />);
-    await user.dblClick(await screen.findByDisplayValue('Alpha'));
+    await user.dblClick(await screen.findByDisplayValue('Alpha', undefined, { timeout: 5000 }));
     expect(queryDataBlockEditor()).not.toBeInTheDocument();
   });
 

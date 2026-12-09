@@ -44,9 +44,9 @@ Milestone-end rule (`WORKFLOW.md` rule 4, `GOVERNANCE-13`, `GOVERNANCE-14`): col
 ### M5: Docs, digest & arc close
 - Scope: Update `shell/ARCHITECTURE.md`, `arcs/workbench/DIGEST.md`, `shell/DECISIONS.md`, and affected `shell/docs/` reference page. Verify every milestone has `reviewed by: <tool>` and zero unresolved High/Medium findings (`GOVERNANCE-22`). Ask human permission for end-of-arc gates (`GOVERNANCE-14`), run `node scripts/gate-receipt.mjs check:workbench --arc workbench` (and `corepack yarn check:pitch-output`), tick close checkboxes, commit via `arc.mjs commit`.
 - Acceptance:
-  - [ ] All code milestones reviewed with `PASS` and logged in `PROGRESS.md`
-  - [ ] End-of-arc gate `corepack yarn check:workbench` passes with receipt in `arcs/workbench/RECEIPTS.md` (with human permission)
-  - [ ] `corepack yarn check:pitch-output` passes (with human permission)
+  - [x] All code milestones reviewed with `PASS` and logged in `PROGRESS.md`
+  - [x] End-of-arc gate `corepack yarn check:workbench` passes with receipt in `arcs/workbench/RECEIPTS.md` (with human permission)
+  - [x] `corepack yarn check:pitch-output` passes (with human permission)
 - Human checkpoint after: yes
 
 ## Stop-and-ask conditions

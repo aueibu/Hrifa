@@ -12,3 +12,7 @@ Written by `scripts/gate-receipt.mjs` (GOVERNANCE-13). The pre-commit hook check
 | 2026-12-06 22:59:36 | e3b0c44298fc1c14 | corepack yarn check:workbench | 1 | - |
 | 2026-12-06 23:03:42 | e3b0c44298fc1c14 | corepack yarn check:workbench | 1 | files 2 failed, 268 passed; tests 4 failed, 3256 passed, 1 skipped |
 | 2026-12-06 23:10:28 | e3b0c44298fc1c14 | corepack yarn check:workbench | 0 | files 270 passed; tests 3260 passed, 1 skipped |
+| 2026-12-09 15:22:27 | e3b0c44298fc1c14 | corepack yarn check:workbench | 1 | - |
+| 2026-12-09 15:26:06 | e3b0c44298fc1c14 | corepack yarn check:workbench | 1 | files 1 failed, 283 passed; tests 1 failed, 3329 passed, 1 skipped |
+| 2026-12-09 15:31:24 | e3b0c44298fc1c14 | corepack yarn check:workbench | 1 | files 1 failed, 283 passed; tests 4 failed, 3326 passed, 1 skipped |
+| 2026-12-09 15:37:25 | e04d10fc57554bb1 | corepack yarn check:workbench | 0 | files 284 passed; tests 3330 passed, 1 skipped |
