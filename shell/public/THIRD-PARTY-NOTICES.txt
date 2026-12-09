@@ -61,4 +61,9 @@ Full license texts and copyright lines are in /fonts/:
   Fraunces        /fonts/Fraunces-OFL.txt
   Golos UI        /fonts/Golos-UI-OFL.txt
   PT Root UI      /fonts/PT-Root-UI-OFL.txt
+  Bravura         /fonts/Bravura-OFL.txt
   Bravura Text    /fonts/Bravura-OFL.txt
+
+4. Music Notation Engraving
+---------------------------
+VexFlow 5 (MIT License, Copyright VexFlow Authors, https://github.com/vexflow/vexflow).

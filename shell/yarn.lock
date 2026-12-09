@@ -5584,6 +5584,7 @@ __metadata:
     three: "npm:^0.185.1"
     tone: "npm:^15.1.22"
     typescript: "npm:7.0.2"
+    vexflow: "npm:^5.11.0"
     vite: "npm:^8.0.0"
     vitest: "npm:^4.1.0"
   languageName: unknown
@@ -7355,6 +7356,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"structured-clone-es@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "structured-clone-es@npm:1.0.0"
+  checksum: 10c0/404b75c88499ab31183296bfcbcfdf703f862c19fc84e4244d831240287237439f3f7fd4c413e92cf132efbb73765b0f198d6ad1e6ecd044538800af6cfdb701
+  languageName: node
+  linkType: hard
+
 "stylelint-config-recommended-scss@npm:^17.0.0":
   version: 17.0.0
   resolution: "stylelint-config-recommended-scss@npm:17.0.0"
@@ -8070,6 +8078,15 @@ __metadata:
   version: 1.0.2
   resolution: "util-deprecate@npm:1.0.2"
   checksum: 10c0/41a5bdd214df2f6c3ecf8622745e4a366c4adced864bc3c833739791aeeeb1838119af7daed4ba36428114b5c67dcda034a79c882e97e43c03e66a4dd7389942
+  languageName: node
+  linkType: hard
+
+"vexflow@npm:^5.11.0":
+  version: 5.11.0
+  resolution: "vexflow@npm:5.11.0"
+  dependencies:
+    structured-clone-es: "npm:^1.0.0"
+  checksum: 10c0/265baaa54774a4fe92e285e6c25848a7132ee2b45a942630f8f14f4d73d3800b74f6e54381015eb7b0e8469a8dde6e08c3d75f963766f4641a73c71d7d867e5e
   languageName: node
   linkType: hard
 

@@ -13,3 +13,7 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
+| package.json | workbench | 2026-12-09 | M4a: add vexflow v5 |
+| yarn.lock | workbench | 2026-12-09 | M4a: add vexflow v5 |
+| src/theme/fonts.css | workbench | 2026-12-09 | M4a: register global Bravura @font-face alongside BravuraText |
+| public/THIRD-PARTY-NOTICES.txt | workbench | 2026-12-09 | M4a: add vexflow and Bravura.woff2 notices |
