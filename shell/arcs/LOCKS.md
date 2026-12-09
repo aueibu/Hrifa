@@ -13,4 +13,3 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
-| ARCHITECTURE.md | workbench | 2026-12-09 | M5: document src/lib/notation, hrifa.score-session.v1, and ScorePanel |

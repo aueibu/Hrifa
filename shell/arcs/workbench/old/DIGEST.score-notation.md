@@ -1,4 +1,4 @@
-# DIGEST: workbench (active arc: Score & Microtonal Notation Panel; builders read this plus their milestone section in `ARC.md`)
+# DIGEST: workbench (active arc: Score & Microtonal Notation Panel; builders read this plus their milestone section in `old/ARC.score-notation.md`)
 
 Overwritten by the orchestrator at each milestone end. Cap 100 lines. Locks: see `arcs/LOCKS.md` (currently empty). Next `DECISIONS.md` ID: `W-179`.
 

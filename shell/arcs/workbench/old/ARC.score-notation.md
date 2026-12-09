@@ -7,7 +7,7 @@ Add a read-only baseline **Score** dock panel to the Composition Workbench that 
 - **Owned paths:** `src/lib/notation/`, `src/pages/composition-workbench/`, `public/fonts/Bravura.woff2`, `arcs/workbench/`.
 - **Shared paths it may touch:** `package.json`, `yarn.lock`, `src/lib/pitch-output/`, `src/theme/fonts.css`, `public/THIRD-PARTY-NOTICES.txt`, `shell/ARCHITECTURE.md`, `shell/docs/`.
 - **Check command:** `corepack yarn check:workbench` (plus `corepack yarn check:pitch-output` at arc close when `src/lib/pitch-output/` changed). Runs ONLY at the END of the arc with explicit human permission (`GOVERNANCE-14`).
-- **Concurrency:** Same checkout and branch. Orchestrator manages shared locks via `node scripts/arc.mjs lock workbench <path> --reason "..."`, commits path-scoped at every milestone end via `node scripts/arc.mjs commit workbench -m "..." --agent <tool>` (adds `Agent:` trailer per `GOVERNANCE-12` and auto-releases clean locks after exit 0), and refreshes `DIGEST.md` when contracts/locks change (`WORKFLOWV2-1`). Uses `W-` `DECISIONS.md` IDs.
+- **Concurrency:** Same checkout and branch. Orchestrator manages shared locks via `node scripts/arc.mjs lock workbench <path> --reason "..."`, commits path-scoped at every milestone end via `node scripts/arc.mjs commit workbench -m "..." --agent <tool>` (adds `Agent:` trailer per `GOVERNANCE-12` and auto-releases clean locks after exit 0), and refreshes `old/DIGEST.score-notation.md` when contracts/locks change (`WORKFLOWV2-1`). Uses `W-` `DECISIONS.md` IDs.
 - **Confirmed baseline choices (human, 2026-12-08):**
   - Layout: continuous horizontal scroll ("galley view") first; wrapped printed pages deferred.
   - Clip source: Realized output (post-modifiers/loop/stretch/register) by default, with a quick toggle to Raw data-block.
@@ -28,24 +28,24 @@ Add a read-only baseline **Score** dock panel to the Composition Workbench that 
 - Re-theming colors/tokens in `src/theme/` (only registering `Bravura` `@font-face` in `src/theme/fonts.css`), node canvas components, or PianoRoll defaults.
 
 ## Milestones
-Milestone-end rule (`WORKFLOW.md` rule 4, `GOVERNANCE-13`, `GOVERNANCE-14`): collapse each finished intermediate milestone to 1 line under `### Finished milestones` (no `[x]` ticks, since `.githooks/pre-commit` / `gate-receipt.mjs --check-staged` requires a matching `RECEIPTS.md` gate receipt for any added `[x]`). Tick `[x]` only at arc close with `node scripts/gate-receipt.mjs check:workbench --arc workbench` and staged `RECEIPTS.md`. Every code milestone gets an independent `reviewer` pass (`reviewed by: <tool>` in `PROGRESS.md`; never self-certify `FAIL` per `GOVERNANCE-22`).
+Milestone-end rule (`WORKFLOW.md` rule 4, `GOVERNANCE-13`, `GOVERNANCE-14`): collapse each finished intermediate milestone to 1 line under `### Finished milestones` (no `[x]` ticks, since `.githooks/pre-commit` / `gate-receipt.mjs --check-staged` requires a matching `old/RECEIPTS.score-notation.md` gate receipt for any added `[x]`). Tick `[x]` only at arc close with `node scripts/gate-receipt.mjs check:workbench --arc workbench` and staged `old/RECEIPTS.score-notation.md`. Every code milestone gets an independent `reviewer` pass (`reviewed by: <tool>` in `old/PROGRESS.score-notation.md`; never self-certify `FAIL` per `GOVERNANCE-22`).
 
 ### Finished milestones
 - **Setup:** archived `pitch-output` (`fc99d9b`), cleared finished `theme-dark-ramp` lock, initialized arc + `check:workbench` (`97a250c`).
-- **C0 context scan:** done via `scout` — 3 active arcs (`interval-placement`, `ratio-rhythm`, `workbench`), 0 locks, newest `W-174` (next `W-175`), `src/lib/pitch-output/` cross-consumed by `PianoRoll` & `scale-explorer` (`pitch.ts`/`forteCatalog.ts` only); `DIGEST.md` refreshed (`bac3d54`).
+- **C0 context scan:** done via `scout` — 3 active arcs (`interval-placement`, `ratio-rhythm`, `workbench`), 0 locks, newest `W-174` (next `W-175`), `src/lib/pitch-output/` cross-consumed by `PianoRoll` & `scale-explorer` (`pitch.ts`/`forteCatalog.ts` only); `old/DIGEST.score-notation.md` refreshed (`bac3d54`).
 - **M1a structured Sagittal spelling:** exported `SpelledPitch`, `spellSpartanPitch`, `spellSagittal13Pitch`, `NotationSystem.spellPitch`, `spellNotationPitch` in `src/lib/pitch-output/{sagittal,notation}.ts`, `W-175`, commit `60a6804`, Carbon reviewer `PASS`.
 - **M1b pure notation core:** built pure React/DOM/VexFlow-free `src/lib/notation/` (`types`, `keySignature`, `rhythmSpelling`, `clefInference`, `voiceSeparation`, `expressionInference`, `index`, `README`), 23/23 tests covering S1–S8, `W-176`, commit `1185764`, Carbon reviewer `PASS`.
-- **M2 static HTML mock:** built `MOCK.score-panel.html`, commit `9dc75dc`; human checkpoint decisions (2026-12-08): hide `Subset` button unless scope is `Custom`, keep all dropdown triggers uniform `wcol_menu` (`--input-bg`), judge real Bravura + VexFlow 5 engraving live at M4b, apply MuseScore SMuFL `bravura_metadata.json` bounding-box/column rules in M4a.
+- **M2 static HTML mock:** built `old/MOCK.score-panel.html`, commit `9dc75dc`; human checkpoint decisions (2026-12-08): hide `Subset` button unless scope is `Custom`, keep all dropdown triggers uniform `wcol_menu` (`--input-bg`), judge real Bravura + VexFlow 5 engraving live at M4b, apply MuseScore SMuFL `bravura_metadata.json` bounding-box/column rules in M4a.
 - **M3a schema & settings:** added `TrackData.clef` + `isTrackClefSetting` (stripped from `stripMixFields` & non-score cuts) and `CompositionSettings.keySignature` + `setKeySignature`, updated `redrawGuard.page.test.tsx` (`SETTINGS_ROWS`), 65/65 tests across 5 suites, `W-177`, commit `a49e3b9`, Carbon reviewer `PASS`.
 - **M3b ops, playback filter & score adapter:** added `setTrackClef` + `duplicateTrack` preservation (`trackOps.ts`), union-filtered `scorePlaybackFilterStore`/`applyScorePlaybackFilter` wired into `useScenePlayback.ts` (S9), pure `buildScoreDocument` (`scoreAdapter.ts`, Realized/Raw, Library Objects, Collections, Grand Staff, S3/S4/S5/S8), and `setTrackClef` zero-redraw assertions in `redrawGuard.page.test.tsx`, commit `dcc125b`, Carbon reviewer `PASS`.
 - **M4a VexFlow 5 + Bravura renderer:** installed `vexflow@5.11.0`, bundled `public/fonts/Bravura.woff2` globally in `src/theme/fonts.css` + notices, built `ScorePanel/{bravuraMetrics.ts,vexflowModifiers.ts,vexflowRenderer.ts,vexflowRenderer.test.tsx}` (12/12 PASS, MuseScore SMuFL column packing, all clefs, Grand Staff, Collection brackets, beams, ties, slurs, dynamics, hairpins, `ScoreTimeMap`), commit `334fdbc`, Carbon reviewer `PASS`.
 - **M4b+M4c Score panel, playhead, clef/key UI & live polish:** registered `SCORE_PANEL` in Detail dock (`workbenchWorkspaces`/`workbenchPanels`/`redrawGuard`), added `scoreSessionStore` (`hrifa.score-session.v1`), exact-rational tuplets (`N <= 15`, bar-crossing ties), per-lane expression/slur & pitch-continuous grand-staff splitting, 4-measure chunk virtualization + seamless canvas zoom (`40–240%`), ghost clef/key overlay, Light paper toggle, compact stacked object boundary rails with two-tier hover/click dimming, Arranger-style `previewEvaluation` Mute/Solo dimming, 60 fps `subscribeFrame` playhead + click-to-seek + Follow button, middle-mouse 2D pan + `Ctrl+wheel` zoom in Score & Arranger, and `Track clef` / `Key signature` controls (`W-178`), human live browser approval 2026-12-09, Carbon reviewer `PASS` (0 High/Medium, 2 Low).
 
 ### M5: Docs, digest & arc close
-- Scope: Update `shell/ARCHITECTURE.md`, `arcs/workbench/DIGEST.md`, `shell/DECISIONS.md`, and affected `shell/docs/` reference page. Verify every milestone has `reviewed by: <tool>` and zero unresolved High/Medium findings (`GOVERNANCE-22`). Ask human permission for end-of-arc gates (`GOVERNANCE-14`), run `node scripts/gate-receipt.mjs check:workbench --arc workbench` (and `corepack yarn check:pitch-output`), tick close checkboxes, commit via `arc.mjs commit`.
+- Scope: Update `shell/ARCHITECTURE.md`, `arcs/workbench/old/DIGEST.score-notation.md`, `shell/DECISIONS.md`, and affected `shell/docs/` reference page. Verify every milestone has `reviewed by: <tool>` and zero unresolved High/Medium findings (`GOVERNANCE-22`). Ask human permission for end-of-arc gates (`GOVERNANCE-14`), run `node scripts/gate-receipt.mjs check:workbench --arc workbench` (and `corepack yarn check:pitch-output`), tick close checkboxes, commit via `arc.mjs commit`.
 - Acceptance:
-  - [x] All code milestones reviewed with `PASS` and logged in `PROGRESS.md`
-  - [x] End-of-arc gate `corepack yarn check:workbench` passes with receipt in `arcs/workbench/RECEIPTS.md` (with human permission)
+  - [x] All code milestones reviewed with `PASS` and logged in `old/PROGRESS.score-notation.md`
+  - [x] End-of-arc gate `corepack yarn check:workbench` passes with receipt in `arcs/workbench/old/RECEIPTS.score-notation.md` (with human permission)
   - [x] `corepack yarn check:pitch-output` passes (with human permission)
 - Human checkpoint after: yes
 
@@ -53,7 +53,7 @@ Milestone-end rule (`WORKFLOW.md` rule 4, `GOVERNANCE-13`, `GOVERNANCE-14`): col
 - A criterion cannot be met after 2 builder attempts.
 - A change is needed outside Owned/Shared paths.
 - VexFlow 5 + `Bravura.woff2` hits a rendering/metrics limitation on Sagittal glyphs that requires switching strategy.
-- Any musical engraving rule or UI look decision not specified in `SCENARIOS.score-notation.md`.
+- Any musical engraving rule or UI look decision not specified in `old/SCENARIOS.score-notation.md`.
 
 ## Budget
 - Max 2 builder attempts per milestone; then stop and report.
