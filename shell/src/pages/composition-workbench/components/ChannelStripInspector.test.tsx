@@ -114,4 +114,55 @@ describe('ChannelStripInspector', () => {
     );
     expect(inserts().map((slot) => slot.type)).toEqual(['delay']);
   });
+
+  it('shows Track Clef selector on non-return tracks, updates clef via setTrackClef, and hides it on returns', async () => {
+    const baseReturn = trackBlock('ret1', false, 'Reverb');
+    const returnTrack: StoredDataBlock = {
+      ...baseReturn,
+      payload: {
+        kind: 'record',
+        data: { ...trackDataOf(baseReturn)!, isReturn: true },
+      },
+    };
+    let blocks: readonly StoredDataBlock[] = [trackBlock('t1', false, 'Guitar'), returnTrack];
+    const apply = vi.fn(
+      (
+        fn: (list: readonly StoredDataBlock[]) => {
+          ok: boolean;
+          blocks?: readonly StoredDataBlock[];
+        }
+      ) => {
+        const res = fn(blocks);
+        if (res.ok && res.blocks) {
+          blocks = res.blocks;
+        }
+      }
+    );
+
+    const { rerender } = render(
+      <ChannelStripInspector
+        busId="t1"
+        sceneId="s1"
+        track={trackDataOf(blocks[0])!}
+        disabled={false}
+        apply={apply}
+      />
+    );
+
+    const clefInput = screen.getByDisplayValue('Auto (by range)');
+    fireEvent.click(clefInput);
+    fireEvent.click(await screen.findByText('Treble 8vb'));
+    expect(trackDataOf(blocks[0])?.clef).toBe('treble-8vb');
+
+    rerender(
+      <ChannelStripInspector
+        busId="ret1"
+        sceneId="s1"
+        track={trackDataOf(blocks[1])!}
+        disabled={false}
+        apply={apply}
+      />
+    );
+    expect(screen.queryByLabelText('Track clef')).toBeNull();
+  });
 });

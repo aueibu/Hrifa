@@ -23,6 +23,7 @@ import { projectPitchSetFromPreset, useCompositionSettings } from '../compositio
 import { pitchClassName } from '../pitch';
 import { useSceneSessionSelector, writeSceneSession } from '../scene/sceneSession';
 import { AudioOutputControl } from './AudioOutputControl';
+import { KEY_SIGNATURE_OPTIONS, parseKeySignatureOption } from './ScorePanel/ScoreHeaderPopovers';
 import { SoundSetEditor } from './SoundControls';
 import classes from './CompositionSettingsPanel.module.css';
 
@@ -141,7 +142,7 @@ function ArrangerSettingsSection() {
 
 /** The settings sections alone (no panel chrome): the right pull-up panel and Properties' Scene tab render these. */
 export function CompositionSettingsSections() {
-  const { settings, updateSettings } = useCompositionSettings();
+  const { settings, updateSettings, setKeySignature } = useCompositionSettings();
   return (
     <>
       <Section heading="Pitch">
@@ -185,6 +186,30 @@ export function CompositionSettingsSections() {
             disabled={settings.notation === 'default'}
             allowDeselect={false}
             onChange={(value) => value && updateSettings({ notationRoot: value as NotationRoot })}
+          />
+        </Row>
+        <Row
+          name={
+            <Tip
+              term="Key signature"
+              text="Staff key signature for the Score panel. Auto matches standard 7-note 12-EDO pitch sets and defaults to 0 (none) for non-diatonic or microtonal sets; per-note Sagittal accidentals still apply."
+            >
+              Key signature
+            </Tip>
+          }
+          fill
+        >
+          <Select
+            aria-label="Key signature"
+            data={KEY_SIGNATURE_OPTIONS}
+            value={String(settings.keySignature)}
+            allowDeselect={false}
+            onChange={(value) => {
+              const parsed = parseKeySignatureOption(value);
+              if (parsed !== null) {
+                setKeySignature(parsed);
+              }
+            }}
           />
         </Row>
       </Section>

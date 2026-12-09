@@ -98,3 +98,69 @@ describe('M2a: Follow mode picker', () => {
     expect(screen.getByRole('button', { name: 'Follow mode' })).toHaveTextContent('Continuous');
   });
 });
+
+describe('Arranger middle-mouse pan and Ctrl+wheel zoom', () => {
+  it('pans freely in X and Y on middle-mouse drag and suppresses autoscroll', async () => {
+    await renderArranger();
+    const scroller = screen.getByRole('grid', { name: 'Scene timeline' });
+    Object.defineProperty(scroller, 'clientWidth', { value: 600, configurable: true });
+    Object.defineProperty(scroller, 'clientHeight', { value: 240, configurable: true });
+    Object.defineProperty(scroller, 'scrollHeight', { value: 900, configurable: true });
+    scroller.scrollLeft = 200;
+    scroller.scrollTop = 120;
+    fireEvent.scroll(scroller);
+
+    const mouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 1 });
+    scroller.dispatchEvent(mouseDown);
+    expect(mouseDown.defaultPrevented).toBe(true);
+
+    const auxClick = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+    scroller.dispatchEvent(auxClick);
+    expect(auxClick.defaultPrevented).toBe(true);
+
+    fireEvent.pointerDown(scroller, { pointerId: 1, button: 1, clientX: 300, clientY: 160 });
+    expect(scroller.dataset.panning).toBe('true');
+
+    fireEvent.pointerMove(scroller, { pointerId: 1, clientX: 240, clientY: 110 });
+    expect(scroller.scrollLeft).toBeGreaterThan(200);
+    expect(scroller.scrollTop).toBe(170);
+
+    fireEvent.pointerUp(scroller, { pointerId: 1, button: 1, clientX: 240, clientY: 110 });
+    expect(scroller.dataset.panning).toBeUndefined();
+  });
+
+  it('prevents browser zoom and zooms Arranger horizontally on Ctrl+wheel', async () => {
+    await renderArranger();
+    const scroller = screen.getByRole('grid', { name: 'Scene timeline' });
+    const zoomReadout = screen.getByRole('button', { name: /Zoom/i });
+    expect(zoomReadout).toHaveTextContent('100%');
+
+    const zoomInEvent = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+      deltaY: -120,
+      clientX: 400,
+    });
+    act(() => {
+      scroller.dispatchEvent(zoomInEvent);
+    });
+    expect(zoomInEvent.defaultPrevented).toBe(true);
+    const afterZoomIn = Number.parseInt(zoomReadout.textContent ?? '0', 10);
+    expect(afterZoomIn).toBeGreaterThan(100);
+
+    const zoomOutEvent = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+      deltaY: 240,
+      clientX: 400,
+    });
+    act(() => {
+      scroller.dispatchEvent(zoomOutEvent);
+    });
+    expect(zoomOutEvent.defaultPrevented).toBe(true);
+    const afterZoomOut = Number.parseInt(zoomReadout.textContent ?? '0', 10);
+    expect(afterZoomOut).toBeLessThan(afterZoomIn);
+  });
+});

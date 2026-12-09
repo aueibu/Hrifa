@@ -125,6 +125,12 @@
   cursor: grabbing;
 }
 
+.scroller[data-panning='true'],
+.scroller[data-panning='true'] * {
+  cursor: grabbing;
+  user-select: none;
+}
+
 /* Return tracks and Master: pinned to the bottom edge of the scroller (Bitwig); only the tracks above scroll. */
 .bottomSection {
   background: var(--roll-bg);

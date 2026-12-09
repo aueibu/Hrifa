@@ -32,6 +32,7 @@ import { DeviceChainPanel } from '../components/DeviceChainPanel';
 import { MixerPanel } from '../components/MixerPanel';
 import { ObjectsPanel } from '../components/ObjectsPanel';
 import { OutlinerPanel, PropertiesPanel } from '../components/ScenePanels';
+import { ScorePanel } from '../components/ScorePanel/ScorePanel';
 import { ParkGate } from '../PanelParkGate';
 import {
   CanvasBody,
@@ -55,6 +56,7 @@ import {
   ARRANGER_PANEL,
   OUTLINER_PANEL,
   PROPERTIES_PANEL,
+  SCORE_PANEL,
 } from './workbenchWorkspaces';
 import classes from '../CompositionWorkbench.module.css';
 
@@ -175,6 +177,11 @@ const DeviceChainSlot = workbenchPanel(DEVICE_CHAIN_PANEL, () => (
     <DeviceChainPanel />
   </ParkGate>
 ));
+const ScoreSlot = workbenchPanel(SCORE_PANEL, () => (
+  <ParkGate>
+    <ScorePanel />
+  </ParkGate>
+));
 
 const SIZES: readonly SlotSize[] = WIDTH_CLASSES.flatMap((width) =>
   HEIGHT_CLASSES.map((height) => ({ width, height }))
@@ -283,5 +290,13 @@ export const WORKBENCH_KINDS: readonly RegisteredPanelKind[] = [
     minSize: MIN_SIZE,
     home: 'Bottom',
     panel: DeviceChainSlot,
+  }),
+  registerPanel({
+    id: SCORE_PANEL,
+    title: 'Score',
+    sizes: SIZES,
+    minSize: MIN_SIZE,
+    home: 'Detail',
+    panel: ScoreSlot,
   }),
 ];

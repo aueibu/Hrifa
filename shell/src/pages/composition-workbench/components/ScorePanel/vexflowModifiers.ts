@@ -12,14 +12,18 @@ import {
   type RenderContext,
   type StaveConnectorType,
 } from 'vexflow/core';
-import type {
-  DynamicMark,
-  KeySignatureFifths,
-  NoteDurationKind,
-  NoteDurationSpec,
-  ScoreDocument,
-  ScoreNote,
-  StaffClef,
+import {
+  ratAdd,
+  ratCmp,
+  type DynamicMark,
+  type KeySignatureFifths,
+  type NoteDurationKind,
+  type NoteDurationSpec,
+  type NotationRational,
+  type ScoreDocument,
+  type ScoreMeasure,
+  type ScoreNote,
+  type StaffClef,
 } from '../../../../lib/notation';
 import { SMUFL_DYNAMIC_GLYPHS, getAccidentalBBox, packAccidentalColumns } from './bravuraMetrics';
 
@@ -48,9 +52,36 @@ export interface VexClefSpec {
 }
 
 export interface DynamicDrawHandle {
+  readonly staffId: string;
   readonly staveNote: StaveNote;
   readonly stave: Stave;
   readonly mark: DynamicMark;
+}
+
+export interface SkylineObstacle {
+  readonly x0: number;
+  readonly x1: number;
+  readonly bottomY: number;
+}
+
+/** Queries the lowest occupied Y coordinate in `[x0, x1]` from a per-staff bottom skyline. */
+export function querySkylineBottomY(
+  obstacles: readonly SkylineObstacle[] | undefined,
+  x0: number,
+  x1: number
+): number {
+  if (!obstacles || obstacles.length === 0) {
+    return Number.NEGATIVE_INFINITY;
+  }
+  const lo = Math.min(x0, x1);
+  const hi = Math.max(x0, x1);
+  let maxBottom = Number.NEGATIVE_INFINITY;
+  for (const obs of obstacles) {
+    if (obs.x1 >= lo && obs.x0 <= hi && obs.bottomY > maxBottom) {
+      maxBottom = obs.bottomY;
+    }
+  }
+  return maxBottom;
 }
 
 export interface TieEndpoint {
@@ -114,8 +145,45 @@ export function toVexClefSpec(clef: StaffClef): VexClefSpec {
   }
 }
 
-/** Returns the middle-line VexFlow rest pitch key for the given clef. */
-export function restKeyForClef(clef: StaffClef): string {
+/**
+ * Returns the VexFlow rest pitch key for `clef`, optionally shifted above (`Stem.UP`) or below
+ * (`Stem.DOWN`) the middle staff line for multi-voice measures.
+ */
+export function restKeyForClef(clef: StaffClef, voiceStemDirection?: number): string {
+  if (voiceStemDirection === Stem.UP) {
+    switch (clef) {
+      case 'alto':
+        return 'g/4';
+      case 'tenor':
+        return 'e/4';
+      case 'bass':
+      case 'bass-8vb':
+        return 'a/3';
+      case 'percussion':
+      case 'treble':
+      case 'treble-8va':
+      case 'treble-8vb':
+      default:
+        return 'f/5';
+    }
+  }
+  if (voiceStemDirection === Stem.DOWN) {
+    switch (clef) {
+      case 'alto':
+        return 'f/3';
+      case 'tenor':
+        return 'd/3';
+      case 'bass':
+      case 'bass-8vb':
+        return 'g/2';
+      case 'percussion':
+      case 'treble':
+      case 'treble-8va':
+      case 'treble-8vb':
+      default:
+        return 'e/4';
+    }
+  }
   switch (clef) {
     case 'alto':
       return 'c/4';
@@ -131,6 +199,118 @@ export function restKeyForClef(clef: StaffClef): string {
     default:
       return 'b/4';
   }
+}
+
+export interface MultiVoiceRestPlan {
+  readonly hide: boolean;
+  readonly offsetVoiceRest: boolean;
+}
+
+interface SoundingInterval {
+  readonly start: NotationRational;
+  readonly end: NotationRational;
+}
+
+function intervalsCoverRange(
+  intervals: readonly SoundingInterval[],
+  start: NotationRational,
+  end: NotationRational
+): boolean {
+  let covered = start;
+  for (const iv of intervals) {
+    if (ratCmp(iv.end, covered) <= 0) {
+      continue;
+    }
+    if (ratCmp(iv.start, covered) > 0) {
+      return false;
+    }
+    if (ratCmp(iv.end, covered) > 0) {
+      covered = iv.end;
+      if (ratCmp(covered, end) >= 0) {
+        return true;
+      }
+    }
+  }
+  return ratCmp(covered, end) >= 0;
+}
+
+function intervalsOverlapRange(
+  intervals: readonly SoundingInterval[],
+  start: NotationRational,
+  end: NotationRational
+): boolean {
+  for (const iv of intervals) {
+    if (ratCmp(iv.start, end) < 0 && ratCmp(start, iv.end) < 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Plans multi-voice rest visibility and vertical voice offsets within a measure:
+ * - Leading/trailing non-tuplet padding rests covered by another sounding voice (or duplicated
+ *   in secondary voices during shared silence) are hidden while keeping exact VexFlow ticks.
+ * - Visible rests that overlap another sounding voice offset vertically by voice stem direction.
+ */
+export function planMultiVoiceRests(
+  measure: ScoreMeasure
+): ReadonlyMap<string, MultiVoiceRestPlan> {
+  const plan = new Map<string, MultiVoiceRestPlan>();
+  if (measure.voices.length <= 1) {
+    return plan;
+  }
+
+  const voiceIntervals: SoundingInterval[][] = measure.voices.map((voice) => {
+    const spans: SoundingInterval[] = [];
+    for (const item of voice.items) {
+      if (item.kind !== 'rest') {
+        spans.push({ start: item.onset, end: ratAdd(item.onset, item.duration) });
+      }
+    }
+    spans.sort((a, b) => ratCmp(a.start, b.start));
+    return spans;
+  });
+
+  for (let vIdx = 0; vIdx < measure.voices.length; vIdx += 1) {
+    const voice = measure.voices[vIdx];
+    const own = voiceIntervals[vIdx];
+    const firstSound = own.length > 0 ? own[0].start : null;
+    const lastSound = own.length > 0 ? own[own.length - 1].end : null;
+
+    const otherSounding: SoundingInterval[] = [];
+    for (let o = 0; o < voiceIntervals.length; o += 1) {
+      if (o !== vIdx) {
+        otherSounding.push(...voiceIntervals[o]);
+      }
+    }
+    otherSounding.sort((a, b) => ratCmp(a.start, b.start));
+
+    for (let iIdx = 0; iIdx < voice.items.length; iIdx += 1) {
+      const item = voice.items[iIdx];
+      if (item.kind !== 'rest') {
+        continue;
+      }
+      const rStart = item.onset;
+      const rEnd = ratAdd(item.onset, item.duration);
+      const otherOverlaps = intervalsOverlapRange(otherSounding, rStart, rEnd);
+      const otherCovers = intervalsCoverRange(otherSounding, rStart, rEnd);
+      const isPadding =
+        !item.tuplet &&
+        (firstSound === null ||
+          lastSound === null ||
+          ratCmp(rEnd, firstSound) <= 0 ||
+          ratCmp(rStart, lastSound) >= 0);
+
+      const hide = !item.tuplet && ((isPadding && otherCovers) || (!otherOverlaps && vIdx > 0));
+      plan.set(`${vIdx}:${iIdx}`, {
+        hide,
+        offsetVoiceRest: !hide && otherOverlaps,
+      });
+    }
+  }
+
+  return plan;
 }
 
 /** Formats a `NoteDurationSpec` as a VexFlow duration string. */
@@ -362,29 +542,69 @@ function drawConnector(
   drawVexElement(connector, ctx);
 }
 
-/** Draws all generated `Beam` instances using `inkColor`. */
-export function drawBeamList(beams: readonly Beam[], ctx: RenderContext, inkColor: string): void {
-  for (const beam of beams) {
-    beam.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
-    drawVexElement(beam, ctx);
+/** Tags every top-level SVG node emitted by `draw` with `data-score-track` (zero wrapper `<g>`). */
+export function withTrackGroup(ctx: RenderContext, trackId: string, draw: () => void): void {
+  if (!trackId) {
+    draw();
+    return;
+  }
+  const svg = (ctx as unknown as { readonly svg?: Element }).svg;
+  const beforeCount = svg ? svg.childElementCount : 0;
+  draw();
+  if (svg) {
+    for (let i = beforeCount; i < svg.childElementCount; i += 1) {
+      svg.children[i].setAttribute('data-score-track', trackId);
+    }
   }
 }
 
-/** Renders a Bravura dynamic glyph below the attached note. */
+/** Draws all generated `Beam` instances using `inkColor`, tagged per track when `trackIdForBeam` is provided. */
+export function drawBeamList(
+  beams: readonly Beam[],
+  ctx: RenderContext,
+  inkColor: string,
+  trackIdForBeam?: (beam: Beam) => string
+): void {
+  for (const beam of beams) {
+    beam.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
+    const trackId = trackIdForBeam?.(beam) ?? '';
+    withTrackGroup(ctx, trackId, () => drawVexElement(beam, ctx));
+  }
+}
+
+/** Renders a Bravura dynamic glyph below the attached note, clearing any bottom-skyline obstacles. */
 export function drawDynamicGlyph(
   ctx: RenderContext,
   handle: DynamicDrawHandle,
-  inkColor: string
+  inkColor: string,
+  baselineY?: number
 ): void {
   const glyph = SMUFL_DYNAMIC_GLYPHS[handle.mark];
   const x = handle.staveNote.getAbsoluteX() + handle.staveNote.getXShift() - 2;
-  const y = handle.stave.getBottomLineY() + 26;
+  const y = baselineY ?? handle.stave.getBottomLineY() + 26;
   ctx.save();
   ctx.setFillStyle(inkColor);
   ctx.setStrokeStyle('none');
   ctx.setFont('Bravura', DYNAMIC_FONT_SIZE_PT);
   ctx.fillText(glyph, x, y);
   ctx.restore();
+}
+
+/** Draws a single outgoing (`lastNote: null`) or incoming (`firstNote: null`) half-tie at a chunk edge. */
+export function addHalfTie(
+  endpoint: TieEndpoint,
+  direction: 'outgoing' | 'incoming',
+  inkColor: string,
+  ctx: RenderContext
+): void {
+  const tie = new StaveTie({
+    firstNote: direction === 'outgoing' ? endpoint.staveNote : null,
+    lastNote: direction === 'incoming' ? endpoint.staveNote : null,
+    firstIndexes: [endpoint.headIndex],
+    lastIndexes: [endpoint.headIndex],
+  });
+  tie.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
+  drawVexElement(tie, ctx);
 }
 
 /** Draws either an intra-measure tie or a split outgoing/incoming cross-barline tie. */
@@ -406,23 +626,23 @@ export function addCrossOrSingleTie(
     return;
   }
 
-  const outTie = new StaveTie({
-    firstNote: start.staveNote,
-    lastNote: null,
-    firstIndexes: [start.headIndex],
-    lastIndexes: [start.headIndex],
-  });
-  outTie.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
-  drawVexElement(outTie, ctx);
+  addHalfTie(start, 'outgoing', inkColor, ctx);
+  addHalfTie(stop, 'incoming', inkColor, ctx);
+}
 
-  const inTie = new StaveTie({
-    firstNote: null,
-    lastNote: stop.staveNote,
-    firstIndexes: [stop.headIndex],
-    lastIndexes: [stop.headIndex],
-  });
-  inTie.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
-  drawVexElement(inTie, ctx);
+/** Draws a single outgoing or incoming half-slur curve at a chunk boundary. */
+export function addHalfSlur(
+  endpoint: SlurEndpoint,
+  direction: 'outgoing' | 'incoming',
+  inkColor: string,
+  ctx: RenderContext
+): void {
+  const slur =
+    direction === 'outgoing'
+      ? new Curve(endpoint.staveNote, undefined, { thickness: 2, yShift: 10 })
+      : new Curve(undefined, endpoint.staveNote, { thickness: 2, yShift: 10 });
+  slur.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
+  drawVexElement(slur, ctx);
 }
 
 /** Draws either an intra-measure slur or split outgoing/incoming cross-barline curves. */
@@ -439,13 +659,8 @@ export function addCrossOrSingleSlur(
     return;
   }
 
-  const outSlur = new Curve(start.staveNote, undefined, { thickness: 2, yShift: 10 });
-  outSlur.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
-  drawVexElement(outSlur, ctx);
-
-  const inSlur = new Curve(undefined, stop.staveNote, { thickness: 2, yShift: 10 });
-  inSlur.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
-  drawVexElement(inSlur, ctx);
+  addHalfSlur(start, 'outgoing', inkColor, ctx);
+  addHalfSlur(stop, 'incoming', inkColor, ctx);
 }
 
 /** Draws system-opening connectors, braces/brackets, and system-closing right barline connectors. */

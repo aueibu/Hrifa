@@ -86,9 +86,20 @@ export {
   type ScoreNoteItem,
   type ScoreRestItem,
   type ScoreStaff,
+  type ScoreTupletSpec,
   type ScoreVoice,
   type StaffClef,
   type TimeSignature,
   type TrackClefSetting,
 } from './types';
+export {
+  MAX_TUPLET_ACTUAL,
+  TUPLET_GATE_MAX_RATIO,
+  TUPLET_GATE_MIN_RATIO,
+  detectTupletsInMeasure,
+  type DetectedTupletGroup,
+  type TupletCandidateEvent,
+  type TupletDetectionResult,
+  type TupletSlice,
+} from './tupletDetection';
 export { separateMeasureVoices } from './voiceSeparation';

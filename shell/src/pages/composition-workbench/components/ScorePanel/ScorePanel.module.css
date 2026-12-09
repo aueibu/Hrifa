@@ -1,0 +1,564 @@
+.panel {
+  --score-ink: var(--text);
+  --score-staff-line: color-mix(in srgb, var(--text-muted) 45%, transparent);
+
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.header {
+  align-items: center;
+  background: var(--panel-header);
+  border-bottom: 1px solid var(--grid);
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  justify-content: space-between;
+  min-height: var(--ui-strip-height);
+  padding: 0.25rem 0.375rem;
+}
+
+.headerLeft,
+.headerCenter,
+.headerRight {
+  align-items: center;
+  display: flex;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.headerCenter {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.keySelect {
+  min-width: 8.5rem;
+  width: 9.5rem;
+}
+
+.zoomGroup {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.125rem;
+}
+
+.zoomReadout {
+  font-family: var(--mantine-font-family-monospace);
+  font-variant-numeric: tabular-nums;
+  min-width: 3rem;
+}
+
+.viewport {
+  background: var(--panel-body);
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Panel-local Warm Alabaster "light paper" mode using the app's own light theme tokens. */
+.viewport[data-light-paper='true'] {
+  --panel-body: color-mix(in srgb, var(--mantine-color-white) 72%, var(--mantine-color-gray-0));
+  --panel-header: var(--mantine-color-gray-0);
+  --grid: var(--mantine-color-gray-3);
+  --text: var(--mantine-color-black);
+  --text-muted: var(--mantine-color-gray-6);
+  --accent-line: var(--mantine-color-primary-6);
+  --score-ink: var(--mantine-color-black);
+  --score-staff-line: color-mix(in srgb, var(--mantine-color-gray-6) 55%, transparent);
+}
+
+.gutter {
+  background: var(--panel-header);
+  border-right: 1px solid var(--grid);
+  flex: 0 0 auto;
+  overflow: hidden;
+  position: relative;
+  user-select: none;
+  width: 6.75rem;
+}
+
+.gutterInner {
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.gutterStaff {
+  align-items: flex-start;
+  border-bottom: 1px solid color-mix(in srgb, var(--grid) 45%, transparent);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  left: 0;
+  padding: 0 0.5rem 0 0.625rem;
+  position: absolute;
+  right: 0;
+  transition: opacity 120ms ease;
+}
+
+.gutterStaff[data-muted='true'] {
+  opacity: 0.42;
+}
+
+.gutterColorBar {
+  background: var(--score-track-color, transparent);
+  border-radius: var(--radius-hairline);
+  bottom: 0.25rem;
+  left: 0.125rem;
+  position: absolute;
+  top: 0.25rem;
+  width: 0.1875rem;
+}
+
+.ghostOverlay {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--panel-body) 92%, transparent) 0%,
+    color-mix(in srgb, var(--panel-body) 84%, transparent) 72%,
+    transparent 100%
+  );
+  bottom: 0;
+  left: 6.75rem;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  transition: opacity 140ms ease;
+  z-index: 6;
+}
+
+.ghostOverlay[data-visible='true'] {
+  opacity: 0.9;
+}
+
+.ghostInner {
+  left: 0;
+  position: absolute;
+  top: 0;
+  will-change: transform;
+}
+
+.gutterLabel {
+  color: var(--text);
+  font-size: var(--mantine-font-size-md);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.gutterClef {
+  color: var(--text-muted);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.scoreScroll {
+  background: var(--panel-body);
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  position: relative;
+}
+
+.scoreScroll[data-panning='true'],
+.scoreScroll[data-panning='true'] * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.scoreStage {
+  min-height: 100%;
+  min-width: 100%;
+  position: relative;
+}
+
+.scoreHost {
+  display: block;
+  height: 100%;
+  position: relative;
+  width: 100%;
+  z-index: 2;
+}
+
+.objectBandLayer {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+}
+
+.objectBand {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-hairline);
+  box-sizing: border-box;
+  position: absolute;
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.objectBand[data-state='hovered'] {
+  background: color-mix(in srgb, var(--band-color) 11%, transparent);
+  border-color: color-mix(in srgb, var(--band-color) 40%, transparent);
+}
+
+.objectBand[data-state='locked'] {
+  background: color-mix(in srgb, var(--band-color) 15%, transparent);
+  border-color: color-mix(in srgb, var(--band-color) 72%, transparent);
+}
+
+.objectBand[data-state='dim-hover'],
+.objectBand[data-state='dim-locked'] {
+  background: transparent;
+  border-color: transparent;
+}
+
+.objectBand[data-state='peek-locked'] {
+  background: color-mix(in srgb, var(--band-color) 7%, transparent);
+  border-color: color-mix(in srgb, var(--band-color) 28%, transparent);
+}
+
+.objectPillLayer {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 5;
+}
+
+.objectRail {
+  box-sizing: border-box;
+  cursor: pointer;
+  display: block;
+  height: 6px;
+  padding: 2px 0;
+  pointer-events: auto;
+  position: absolute;
+  transition: opacity 120ms ease;
+}
+
+.objectRail::before {
+  background: color-mix(in srgb, var(--band-color) 78%, transparent);
+  border-radius: var(--radius-hairline);
+  content: '';
+  display: block;
+  height: 2px;
+  transition:
+    background-color 120ms ease,
+    height 120ms ease;
+  width: 100%;
+}
+
+.objectRail[data-muted='true'] {
+  opacity: 0.3;
+}
+
+.objectRail[data-state='hovered']::before,
+.objectRail[data-state='locked']::before {
+  background: var(--band-color);
+}
+
+.objectRail[data-state='dim-hover'] {
+  opacity: 0.42;
+}
+
+.objectRail[data-state='dim-locked'] {
+  opacity: 0.2;
+}
+
+.objectRail[data-state='peek-locked'] {
+  opacity: 0.72;
+}
+
+.objectPill {
+  background: color-mix(in srgb, var(--panel-body) 82%, var(--band-color) 18%);
+  border: 1px solid transparent;
+  border-radius: var(--radius-hairline);
+  color: var(--text);
+  font-family: var(--mantine-font-family);
+  font-size: var(--mantine-font-size-sm);
+  height: 1rem;
+  line-height: 1;
+  min-height: 0;
+  opacity: 0;
+  padding: 0 0.25rem;
+  pointer-events: auto;
+  position: absolute;
+  transition:
+    opacity 120ms ease,
+    border-color 120ms ease,
+    background-color 120ms ease;
+  white-space: nowrap;
+}
+
+.objectPill :global(.mantine-Button-label) {
+  align-items: center;
+  display: inline-flex;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.objectPill:hover,
+.objectPill:focus-visible,
+.objectPill[data-state='hovered'] {
+  background: color-mix(in srgb, var(--panel-body) 78%, var(--band-color) 22%);
+  border-color: color-mix(in srgb, var(--band-color) 48%, transparent);
+  opacity: 0.94;
+}
+
+.objectPill[data-state='locked'] {
+  background: color-mix(in srgb, var(--panel-body) 72%, var(--band-color) 28%);
+  border-color: color-mix(in srgb, var(--band-color) 75%, transparent);
+  opacity: 1;
+}
+
+.objectPill[data-state='dim-hover'],
+.objectPill[data-state='dim-locked'] {
+  opacity: 0;
+}
+
+.objectPill[data-state='peek-locked'] {
+  opacity: 0.82;
+}
+
+.objectPillText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scoreChunk {
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+.playStart {
+  background: color-mix(in srgb, var(--accent-line) 45%, transparent);
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  visibility: hidden;
+  width: 1px;
+  will-change: transform;
+  z-index: 3;
+}
+
+.playStartCap {
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 6px solid var(--accent-line);
+  display: block;
+  height: 0;
+  left: -3.5px;
+  position: absolute;
+  top: 0;
+  width: 0;
+}
+
+.playhead {
+  background: var(--accent-line);
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  visibility: hidden;
+  width: 1.5px;
+  will-change: transform;
+  z-index: 4;
+}
+
+.scoreHost :global([data-note-id]) {
+  cursor: pointer;
+}
+
+.scoreHost :global([data-score-selected='true']),
+.scoreHost :global([data-score-selected='true'] *) {
+  color: var(--accent-line);
+  fill: var(--accent-line);
+  stroke: var(--accent-line);
+}
+
+.scoreHost :global([data-score-muted='true']),
+.ghostInner :global([data-score-muted='true']) {
+  opacity: 0.36;
+  transition: opacity 120ms ease;
+}
+
+.scoreHost :global([data-score-muted='true'] [data-score-muted='true']),
+.ghostInner :global([data-score-muted='true'] [data-score-muted='true']) {
+  opacity: 1;
+}
+
+.scoreHost[data-object-focus='hover'] :global(g.vf-stavenote) {
+  opacity: 0.58;
+  transition: opacity 110ms ease;
+}
+
+.scoreHost[data-object-focus='locked'] :global(g.vf-stavenote) {
+  opacity: 0.24;
+  transition: opacity 140ms ease;
+}
+
+.scoreHost[data-object-focus] :global(g.vf-stavenote[data-object-active='true']) {
+  opacity: 1;
+}
+
+.scoreHost[data-object-focus]
+  :global(g.vf-stavenote[data-score-muted='true'][data-object-active='true']) {
+  opacity: 0.72;
+}
+
+.emptyState {
+  align-items: center;
+  color: var(--text-muted);
+  display: flex;
+  font-size: var(--mantine-font-size-md);
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  pointer-events: none;
+  position: absolute;
+  text-align: center;
+}
+
+.footer {
+  align-items: center;
+  background: var(--panel-header);
+  border-top: 1px solid var(--grid);
+  color: var(--text-muted);
+  display: flex;
+  flex: 0 0 auto;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  gap: 0.75rem;
+  height: 1.5rem;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}
+
+.footerPrimary {
+  color: var(--text);
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.footerMeta {
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+
+.popoverDropdown {
+  background: var(--panel);
+  border-color: var(--grid);
+  padding: 0.25rem;
+}
+
+.popoverBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 14rem;
+}
+
+.popoverHeader {
+  align-items: center;
+  border-bottom: 1px solid var(--grid);
+  color: var(--text-muted);
+  display: flex;
+  font-size: var(--mantine-font-size-sm);
+  justify-content: space-between;
+  padding: 0.125rem 0.375rem 0.25rem;
+}
+
+.popoverActions {
+  display: inline-flex;
+  gap: 0.125rem;
+}
+
+.popoverTree {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.popoverRow {
+  align-items: center;
+  border-radius: var(--radius-hairline);
+  display: flex;
+  min-height: var(--ui-row-height);
+  padding: 0 0.375rem;
+}
+
+.popoverRow:hover {
+  background: var(--panel-slot);
+}
+
+.popoverIndent1 {
+  padding-left: 1.125rem;
+}
+
+.popoverIndent2 {
+  padding-left: 1.875rem;
+}
+
+.popoverEmpty {
+  color: var(--text-muted);
+  font-size: var(--mantine-font-size-sm);
+  padding: 0.375rem;
+}
+
+.popoverDivider {
+  background: var(--grid);
+  height: 1px;
+  margin: 0.125rem 0;
+}
+
+.popoverSwitchRow {
+  align-items: center;
+  border-radius: var(--radius-hairline);
+  color: var(--text);
+  display: flex;
+  font-size: var(--mantine-font-size-md);
+  gap: 0.5rem;
+  justify-content: space-between;
+  min-height: var(--ui-row-height);
+  padding: 0 0.375rem;
+}
+
+.popoverSwitchRow:hover {
+  background: var(--panel-slot);
+}

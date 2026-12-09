@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { TrackClefSetting } from '../../../lib/notation';
 import {
   Button,
   ChevronDownGlyph,
@@ -56,7 +57,13 @@ import {
   toggleSceneSolo,
   type SceneOpResult,
 } from '../scene/sceneOps';
-import type { CollectionData, SceneData, TrackData } from '../scene/sceneTypes';
+import {
+  isTrackClefSetting,
+  type CollectionData,
+  type SceneData,
+  type TrackData,
+} from '../scene/sceneTypes';
+import { setTrackClef } from '../scene/trackOps';
 import {
   updateBusInsertsInList,
   updateBusSendsInList,
@@ -83,6 +90,20 @@ const INSERT_ADD_OPTIONS = Object.values(INSERT_FX_REGISTRY).map((desc) => ({
 
 const NO_INSERTS: InsertFxSlot[] = [];
 const NO_SENDS: SendConfig[] = [];
+
+const TRACK_CLEF_OPTIONS: readonly { readonly value: TrackClefSetting; readonly label: string }[] =
+  [
+    { value: 'auto', label: 'Auto (by range)' },
+    { value: 'treble', label: 'Treble' },
+    { value: 'treble-8va', label: 'Treble 8va' },
+    { value: 'treble-8vb', label: 'Treble 8vb' },
+    { value: 'alto', label: 'Alto' },
+    { value: 'tenor', label: 'Tenor' },
+    { value: 'bass', label: 'Bass' },
+    { value: 'bass-8vb', label: 'Bass 8vb' },
+    { value: 'grand', label: 'Grand staff' },
+    { value: 'percussion', label: 'Percussion' },
+  ];
 
 /**
  * Counts the commits of one Properties section (`panelProbe.ts`, the redraw guard). The section is memoized
@@ -607,6 +628,41 @@ const ChannelStripSection = memo(function ChannelStripSection({
   );
 });
 
+/** Track clef override for the Score panel (non-return tracks). Memoized on `clef`. */
+const NotationSection = memo(function NotationSection({
+  busId,
+  clef,
+  disabled,
+  apply,
+}: {
+  busId: string;
+  clef: TrackClefSetting;
+  disabled: boolean;
+  apply: ChannelApplyOp;
+}) {
+  return (
+    <Counted id="notation">
+      <Section heading="Notation" collapsible defaultOpen>
+        <Row name="Clef" fill>
+          <Select
+            aria-label="Track clef"
+            size="xs"
+            allowDeselect={false}
+            disabled={disabled}
+            data={TRACK_CLEF_OPTIONS}
+            value={clef}
+            onChange={(value) => {
+              if (value && isTrackClefSetting(value)) {
+                apply((list) => setTrackClef(list, busId, value));
+              }
+            }}
+          />
+        </Row>
+      </Section>
+    </Counted>
+  );
+});
+
 /** The track synthesizer patch editor. Memoized on the patch object (replaced, never mutated). */
 const SynthSection = memo(function SynthSection({
   busId,
@@ -836,6 +892,15 @@ export function ChannelStripInspector({
         engine={engine}
         apply={apply}
       />
+
+      {track && !track.isReturn && (
+        <NotationSection
+          busId={busId}
+          clef={track.clef ?? 'auto'}
+          disabled={disabled}
+          apply={apply}
+        />
+      )}
 
       {track && (
         <Counted id="synth">

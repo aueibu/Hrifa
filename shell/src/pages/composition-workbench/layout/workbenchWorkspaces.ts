@@ -33,6 +33,8 @@ export const MIXER_PANEL = 'mixer';
 export const DEVICE_CHAIN_PANEL = 'device-chain';
 /** The Inspector (canvas and cables, the active node's setup controls): a dock panel since U3, open in `Tools` by default. */
 export const INSPECTOR_PANEL = 'inspector';
+/** The Score panel (galley-view microtonal notation): parked in `Detail` by default. */
+export const SCORE_PANEL = 'score';
 
 /** The panels the workbench page registers. */
 export const WORKBENCH_PANEL_IDS = [
@@ -48,6 +50,7 @@ export const WORKBENCH_PANEL_IDS = [
   ARRANGER_PANEL,
   MIXER_PANEL,
   DEVICE_CHAIN_PANEL,
+  SCORE_PANEL,
 ] as const;
 
 /** Ids a stored workspace may name (a place or a tab for an id outside this set is dropped on every parse). */
@@ -82,6 +85,7 @@ function baseWorkspace(top: Top): Workspace {
         : {}),
       [NODE_DETAIL_PANEL]: { docker: DOCKER_DETAIL, name: DETAIL_NAME, index: 0 },
       [DATA_BLOCK_EDITOR_PANEL]: { docker: DOCKER_DETAIL, name: DETAIL_NAME, index: 1 },
+      [SCORE_PANEL]: { docker: DOCKER_DETAIL, name: DETAIL_NAME, index: 2 },
       [CHORDS_PANEL]: { docker: DOCKER_TOOLS, name: TOOLS_NAME, index: 1 },
       [INSPECTOR_PANEL]: { docker: DOCKER_TOOLS, name: TOOLS_NAME, index: 0 },
     },
@@ -104,7 +108,7 @@ function baseWorkspace(top: Top): Workspace {
                 node: makeDocker(
                   DOCKER_DETAIL,
                   DETAIL_NAME,
-                  [NODE_DETAIL_PANEL, DATA_BLOCK_EDITOR_PANEL],
+                  [NODE_DETAIL_PANEL, DATA_BLOCK_EDITOR_PANEL, SCORE_PANEL],
                   NODE_DETAIL_PANEL
                 ),
               },

@@ -8,7 +8,6 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
-  type WheelEvent,
 } from 'react';
 import { Text } from '@mantine/core';
 import { gridWindow } from '../../../components/PianoRoll/grid';
@@ -137,6 +136,7 @@ import {
 import { anySoloPressed, handleSceneSoloClick } from './busCommitHelpers';
 import { useOpenDataBlock, useOpenDeviceChain } from './OpenDataBlockContext';
 import { useSceneActions, useSceneView, useSceneWritable } from './ScenePanels';
+import { panElementScroll, useMiddleMousePan, useNonPassiveWheel } from './useMiddleMousePan';
 import classes from './ArrangerPanel.module.css';
 
 /**
@@ -924,10 +924,39 @@ function ArrangerBody() {
     setLiveZoom(null);
   }
 
-  function onScrollerWheel(event: WheelEvent<HTMLDivElement>) {
-    const { dx, dy } = normalizeWheelDelta(event.nativeEvent);
+  const { cancelPan } = useMiddleMousePan(scrollerRef, {
+    onPanStart: () => follow.onUserScroll(),
+    onPanBy: (deltaX, deltaY) => {
+      const scroller = scrollerRef.current;
+      if (!scroller) {
+        return;
+      }
+      if (deltaX !== 0) {
+        const nextLeft = clampScrollLeft(
+          liveScrollLeftRef.current + deltaX,
+          lanePx,
+          visibleLaneWidth
+        );
+        if (layout.windowed) {
+          commitProgrammaticScroll(nextLeft);
+        } else {
+          liveScrollLeftRef.current = nextLeft;
+          scroller.scrollLeft = nextLeft;
+        }
+      }
+      if (deltaY !== 0) {
+        panElementScroll(scroller, 0, deltaY);
+      }
+    },
+  });
+
+  useNonPassiveWheel(scrollerRef, (event) => {
+    const { dx, dy } = normalizeWheelDelta(event);
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault();
+      if (dy === 0) {
+        return;
+      }
       const scroller = scrollerRef.current;
       const box = scroller?.getBoundingClientRect();
       const inset = NAME_REM * rem;
@@ -953,6 +982,7 @@ function ArrangerBody() {
       latestZoomRef.current = next;
       setLiveZoom(next);
       commitProgrammaticScroll(nextScroll);
+      follow.onUserScroll();
       if (wheelZoomCommitRef.current !== null) {
         globalThis.clearTimeout(wheelZoomCommitRef.current);
       }
@@ -964,12 +994,14 @@ function ArrangerBody() {
       return;
     }
     if (layout.windowed && (dx !== 0 || event.shiftKey)) {
+      event.preventDefault();
       const delta = dx !== 0 ? dx : dy;
       commitProgrammaticScroll(
         clampScrollLeft(liveScrollLeftRef.current + delta, lanePx, visibleLaneWidth)
       );
+      follow.onUserScroll();
     }
-  }
+  });
 
   function beginRow(event: PointerEvent<HTMLElement>, laneId: string, count: number) {
     if (event.button !== 0) {
@@ -1068,6 +1100,9 @@ function ArrangerBody() {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === 'Escape') {
+      cancelPan();
+    }
     tools.onKey(event);
   }
 
@@ -1571,7 +1606,6 @@ function ArrangerBody() {
           {...tools.scrollerProps}
           tabIndex={0}
           onKeyDown={onKeyDown}
-          onWheel={onScrollerWheel}
           onScroll={(event) => {
             const nextTop = event.currentTarget.scrollTop;
             const vH = viewportHeight > 0 ? viewportHeight : 360;

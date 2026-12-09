@@ -274,16 +274,50 @@ export function packAccidentalColumns(
   };
 }
 
+let fontsConfigured = false;
+let bravuraLoaded = false;
 let bravuraLoadPromise: Promise<void> | null = null;
+
+/** Configures VexFlow's music/text font stack once without clearing `Metrics` on every render. */
+export function configureVexFlowFonts(): void {
+  if (!fontsConfigured) {
+    VexFlow.setFonts('Bravura', 'IBM Plex Sans');
+    fontsConfigured = true;
+  }
+}
+
+/**
+ * Returns `true` synchronously when Bravura is already loaded (or in jsdom/Node where browser
+ * `FontFace` loading does not apply), avoiding redundant double-engraves on mount.
+ */
+export function isBravuraLoaded(): boolean {
+  if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
+    return true;
+  }
+  if (bravuraLoaded) {
+    return true;
+  }
+  for (const face of document.fonts) {
+    if (face.family.replace(/['"]/g, '') === 'Bravura' && face.status === 'loaded') {
+      bravuraLoaded = true;
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * Configures VexFlow's music/text font stack (`Bravura`, `IBM Plex Sans`) and ensures
  * `/fonts/Bravura.woff2` is loaded in browser environments. Safe no-op in jsdom/Node.
  */
 export function ensureBravuraLoaded(): Promise<void> {
-  VexFlow.setFonts('Bravura', 'IBM Plex Sans');
+  configureVexFlowFonts();
 
   if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
+    return Promise.resolve();
+  }
+
+  if (bravuraLoaded) {
     return Promise.resolve();
   }
 
@@ -295,6 +329,7 @@ export function ensureBravuraLoaded(): Promise<void> {
     try {
       for (const face of document.fonts) {
         if (face.family.replace(/['"]/g, '') === 'Bravura' && face.status === 'loaded') {
+          bravuraLoaded = true;
           VexElement.clearTextMeasurementCache();
           return;
         }
@@ -308,9 +343,11 @@ export function ensureBravuraLoaded(): Promise<void> {
       const loaded = await face.load();
       document.fonts.add(loaded);
       await document.fonts.ready;
+      bravuraLoaded = true;
       VexElement.clearTextMeasurementCache();
     } catch {
       // Fallback to CSS @font-face registration in src/theme/fonts.css if eager load fails.
+      bravuraLoaded = true;
     }
   })();
 

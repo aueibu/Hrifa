@@ -4,8 +4,8 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Status
 - Arc: workbench (`arcs/workbench`) — Score & Microtonal Notation Panel
-- Current milestone: M4b (Thin-slice Score Panel & dock registration)
-- State: building
+- Current milestone: M5 (Docs, digest & arc close)
+- State: in progress
 
 ## Log
 | Milestone | Result | Test status | Notes / decisions made |
@@ -17,15 +17,16 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 | M2 | done (`9dc75dc`) | n/a (static mock) | Human checkpoint 2026-12-08: hide Subset unless Custom, uniform `wcol_menu` triggers, judge real Bravura+VexFlow engraving live at M4b |
 | M3a | done (`a49e3b9`) | 5 suites 65/65 (incl. `redrawGuard`), `typecheck`, `check:boundaries`, `oxfmt`, `oxlint` PASS | `TrackData.clef` + `CompositionSettings.keySignature` (`W-177`); reviewed by: antigravity-carbon (`PASS`) |
 | M3b | done (`dcc125b`) | 5 suites 47/47 (incl. `redrawGuard`), `typecheck`, `check:boundaries`, `oxfmt`, `oxlint` PASS | `setTrackClef`, union `scorePlaybackFilter`, `buildScoreDocument` (`scoreAdapter.ts`); reviewed by: antigravity-carbon (`PASS`) |
-| M4a | done (pending commit) | `vexflowRenderer.test.tsx` 12/12, `typecheck`, `check:boundaries`, `oxfmt`, `oxlint`, `stylelint` PASS | `vexflow@5.11.0`, global `Bravura.woff2`, `ScorePanel/{bravuraMetrics,vexflowModifiers,vexflowRenderer}.ts`; reviewed by: antigravity-carbon (`PASS`) |
+| M4a | done (`334fdbc`) | `vexflowRenderer.test.tsx` 12/12, `typecheck`, `check:boundaries`, `oxfmt`, `oxlint`, `stylelint` PASS | `vexflow@5.11.0`, global `Bravura.woff2`, `ScorePanel/{bravuraMetrics,vexflowModifiers,vexflowRenderer}.ts`; reviewed by: antigravity-carbon (`PASS`) |
+| M4b+M4c | done (pending commit) | 12 suites 100/100 (+1 pre-existing skip in `ArrangerPanel.test.tsx`), `typecheck`, `check:boundaries`, `oxfmt`, `oxlint`, `stylelint` PASS | Score panel + dock + virtualization + tuplets + playhead + clef/key UI + pan/zoom + polish (`W-178`); human approved 2026-12-09; reviewed by: antigravity-carbon (`PASS`; 0 High/Medium, 2 Low) |
 
 ## Shared touches (locks taken)
-- `package.json`: setup (`97a250c`); M4a (`vexflow@5.11.0`, auto-released on M4a commit).
-- `yarn.lock`, `src/theme/fonts.css`, `public/THIRD-PARTY-NOTICES.txt`: M4a (auto-released on M4a commit).
+- `package.json`: setup (`97a250c`); M4a (`334fdbc`, auto-released).
+- `yarn.lock`, `src/theme/fonts.css`, `public/THIRD-PARTY-NOTICES.txt`: M4a (`334fdbc`, auto-released).
 - `src/lib/pitch-output/`: M1a (`60a6804`, `W-175`).
 
 ## Open questions for human
 - (none)
 
 ## Next action
-Commit M4a, then build M4b thin-slice `ScorePanel` + dock registration and STOP for live human browser trial (`UI-RULES.md` §7) before review or commit.
+Commit M4b+M4c via `arc.mjs commit`, then complete M5 docs/architecture/backlog updates and request permission for end-of-arc gates (`check:workbench`, `check:pitch-output`).

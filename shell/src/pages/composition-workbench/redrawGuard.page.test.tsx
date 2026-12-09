@@ -40,6 +40,7 @@ import {
   OBJECTS_PANEL,
   OUTLINER_PANEL,
   PROPERTIES_PANEL,
+  SCORE_PANEL,
   WORKBENCH_PANEL_IDS,
 } from './layout/workbenchWorkspaces';
 import { rational } from './musicalTime';
@@ -94,13 +95,22 @@ const ALL_PANELS: readonly string[] = [
   ARRANGER_PANEL,
   MIXER_PANEL,
   DEVICE_CHAIN_PANEL,
+  SCORE_PANEL,
 ];
 
 /** One workspace that shows every panel at once, except the Device chain, which is a parked tab behind the Mixer. */
 function everyPanelWorkspace() {
-  const dockers = [
+  const arrAndScore = {
+    kind: 'split' as const,
+    dir: 'column' as const,
+    children: [
+      { weight: 1, node: makeDocker('d-arr', 'Arr', [ARRANGER_PANEL]) },
+      { weight: 1, node: makeDocker('d-score', 'Score', [SCORE_PANEL]) },
+    ],
+  };
+  const columns = [
     makeDocker('d-mix', 'Mix', [MIXER_PANEL, DEVICE_CHAIN_PANEL], MIXER_PANEL),
-    makeDocker('d-arr', 'Arr', [ARRANGER_PANEL]),
+    arrAndScore,
     makeDocker('d-out', 'Out', [OUTLINER_PANEL]),
     makeDocker('d-obj', 'Obj', [OBJECTS_PANEL]),
     makeDocker('d-prop', 'Prop', [PROPERTIES_PANEL]),
@@ -119,7 +129,7 @@ function everyPanelWorkspace() {
         tree: {
           kind: 'split',
           dir: 'row',
-          children: dockers.map((node) => ({ weight: 1, node })),
+          children: columns.map((node) => ({ weight: 1, node })),
         },
       }),
     ],
@@ -249,25 +259,25 @@ describe('redraw guard: every panel, every action (M4d)', () => {
         allowed: [MIXER_PANEL],
       },
       {
-        // Track clef override (W-177, Consumer Check 1): Properties reads the selected track block; Arranger,
-        // Outliner, and Mixer strip `clef` so none of them redraw (ScorePanel will join this row in M4b).
+        // Track clef override (W-177, Consumer Check 1): Properties reads the selected track block and Score
+        // engraves the track's clef; Arranger, Outliner, and Mixer strip `clef` so none of them redraw.
         action: 'set track clef on the selected track',
         run: () =>
           editDesk((list) => {
             const result = setTrackClef(list, 't1', 'tenor');
             return result.ok ? result.blocks : list;
           }),
-        allowed: [PROPERTIES_PANEL],
+        allowed: [PROPERTIES_PANEL, SCORE_PANEL],
       },
       {
-        // Track clef override on an unselected track: stripped from all non-score cuts, so zero panels redraw.
+        // Track clef override on an unselected track: stripped from all non-score cuts, so only Score redraws.
         action: 'set track clef on another track',
         run: () =>
           editDesk((list) => {
             const result = setTrackClef(list, 't2', 'bass');
             return result.ok ? result.blocks : list;
           }),
-        allowed: [],
+        allowed: [SCORE_PANEL],
       },
       {
         action: 'Desk drop (a new clip)',
@@ -280,10 +290,10 @@ describe('redraw guard: every panel, every action (M4d)', () => {
               'Dropped'
             ),
           ]),
-        // Arranger and Outliner show the new clip; Desk shows the user count of `clave`, which the clip uses (1 to 2);
+        // Arranger, Outliner and Score show the new clip; Desk shows the user count of `clave`, which the clip uses (1 to 2);
         // Objects shows "All (N)" (ObjectsPanel.tsx:167), which counts placed objects. Not Properties (the selection
         // did not change).
-        allowed: [ARRANGER_PANEL, OUTLINER_PANEL, DESK_PANEL, OBJECTS_PANEL],
+        allowed: [ARRANGER_PANEL, OUTLINER_PANEL, DESK_PANEL, OBJECTS_PANEL, SCORE_PANEL],
       },
       {
         action: 'rename a block no object uses',
@@ -626,12 +636,12 @@ export const SETTINGS_ROWS: readonly {
     editorsRedraw: { notes: false, rhythm: false, sequence: false },
   },
   {
-    // Project key signature (W-177, Consumer Check 2): no existing node, panel, or data-block editor reads
-    // `keySignature` yet (ScorePanel will join this row in M4b).
+    // Project key signature (W-177, Consumer Check 2): ScorePanel displays the key signature selector and staff
+    // accidentals; no other node, panel, or data-block editor reads `keySignature`.
     action: 'key signature',
     change: { keySignature: 1 },
     nodeKinds: [],
-    panels: [],
+    panels: [SCORE_PANEL],
     editorsRedraw: { notes: false, rhythm: false, sequence: false },
   },
   {

@@ -1,0 +1,739 @@
+import { fireEvent, render, screen, waitFor, within } from '@test-utils';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AudioEngineProvider } from '../../audio/AudioEngineProvider';
+import { silentAudioEngine } from '../../audio/audioTestUtils';
+import { transportStore } from '../../audio/transportStore';
+import {
+  CompositionSettingsProvider,
+  useCompositionSettingsSelector,
+} from '../../compositionSettings';
+import type { StoredDataBlock } from '../../dataBlocks/registry';
+import { DeskProvider } from '../../desk';
+import { seedDesk } from '../../deskTestUtils';
+import { resetHistory } from '../../history';
+import { SceneEvaluationProvider } from '../../scene/SceneEvaluationContext';
+import { writeSceneSession } from '../../scene/sceneSession';
+import {
+  collectionBlock,
+  notesBlock,
+  objectBlock,
+  sceneBlock,
+  trackBlock,
+} from '../../scene/sceneTestHelpers';
+import {
+  clearScorePlaybackFilter,
+  scorePlaybackFilterStore,
+} from '../../scene/scorePlaybackFilter';
+import { scoreSessionStore } from '../../scene/scoreSession';
+import { ScorePanel } from './ScorePanel';
+
+function KeySignatureProbe() {
+  const keySignature = useCompositionSettingsSelector((s) => s.keySignature);
+  return <span data-testid="key-sig-probe">{String(keySignature)}</span>;
+}
+
+function renderScorePanel() {
+  return render(
+    <AudioEngineProvider engine={silentAudioEngine()}>
+      <CompositionSettingsProvider>
+        <DeskProvider>
+          <SceneEvaluationProvider>
+            <KeySignatureProbe />
+            <ScorePanel />
+          </SceneEvaluationProvider>
+        </DeskProvider>
+      </CompositionSettingsProvider>
+    </AudioEngineProvider>
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  resetHistory();
+  scoreSessionStore.reset();
+  clearScorePlaybackFilter();
+  transportStore.reset();
+});
+
+afterEach(() => {
+  clearScorePlaybackFilter();
+  transportStore.reset();
+});
+
+describe('ScorePanel', () => {
+  it('mounts inside workbench providers, renders VexFlow SVG staves, and inspects notes', async () => {
+    await seedDesk([
+      notesBlock('vn-notes', [
+        { at: 0, pitches: [7200], length: 1 },
+        { at: 1, pitches: [7400], length: 1 },
+      ]),
+      notesBlock('vc-notes', [{ at: 0, pitches: [4800], length: 2 }]),
+      trackBlock('violin', false, 'Violin'),
+      trackBlock('cello', false, 'Cello'),
+      objectBlock('vn-clip', { primaryDataRef: { id: 'vn-notes' }, trackRef: { id: 'violin' } }),
+      objectBlock('vc-clip', { primaryDataRef: { id: 'vc-notes' }, trackRef: { id: 'cello' } }),
+      collectionBlock('root', ['violin', 'cello']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-clip' });
+
+    const { container } = renderScorePanel();
+
+    expect(await screen.findByLabelText('Score')).toBeInTheDocument();
+    const gutter = screen.getByLabelText('Score tracks');
+    await waitFor(() => {
+      expect(within(gutter).getByText('Violin')).toBeInTheDocument();
+      expect(within(gutter).getByText('Cello')).toBeInTheDocument();
+    });
+
+    const svg = container.querySelector('svg');
+    expect(svg).not.toBeNull();
+    const noteEls = container.querySelectorAll('[data-note-id]');
+    expect(noteEls.length).toBeGreaterThan(0);
+
+    fireEvent.click(noteEls[0]);
+    const status = screen.getByLabelText('Score status');
+    expect(status.textContent).toContain('Bar 1');
+  });
+
+  it('hides Subset button in Full and Clip modes and shows it in Custom mode', async () => {
+    await seedDesk([
+      notesBlock('melody', [{ at: 0, pitches: [6000], length: 1 }]),
+      trackBlock('lead', false, 'Lead'),
+      objectBlock('clip-1', { primaryDataRef: { id: 'melody' }, trackRef: { id: 'lead' } }),
+      collectionBlock('root', ['lead']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'clip-1' });
+
+    renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    expect(screen.queryByRole('button', { name: /Subset/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Clip' }));
+    expect(screen.queryByRole('button', { name: /Subset/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+    expect(screen.getByRole('button', { name: /Subset/i })).toBeInTheDocument();
+  });
+
+  it('toggles Play shown only in Custom mode and syncs scorePlaybackFilterStore', async () => {
+    await seedDesk([
+      notesBlock('vn-notes', [{ at: 0, pitches: [7200], length: 1 }]),
+      notesBlock('vc-notes', [{ at: 0, pitches: [4800], length: 1 }]),
+      trackBlock('violin', false, 'Violin'),
+      trackBlock('cello', false, 'Cello'),
+      objectBlock('vn-clip', { primaryDataRef: { id: 'vn-notes' }, trackRef: { id: 'violin' } }),
+      objectBlock('vc-clip', { primaryDataRef: { id: 'vc-notes' }, trackRef: { id: 'cello' } }),
+      collectionBlock('root', ['violin', 'cello']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-clip' });
+
+    renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+    fireEvent.click(screen.getByRole('button', { name: /Subset/i }));
+
+    const violinBox = await screen.findByRole('checkbox', { name: 'Violin' });
+    fireEvent.click(violinBox);
+
+    const playShownSwitch = screen.getByRole('switch', { name: 'Play shown only' });
+    fireEvent.click(playShownSwitch);
+
+    await waitFor(() => {
+      expect(scorePlaybackFilterStore.get()).toEqual({
+        active: true,
+        allowedTrackIds: ['violin'],
+        allowedObjectIds: [],
+      });
+    });
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Full' }));
+    await waitFor(() => {
+      expect(scorePlaybackFilterStore.get().active).toBe(false);
+    });
+  });
+
+  it('updates project keySignature from the Key signature selector', async () => {
+    await seedDesk([
+      notesBlock('melody', [{ at: 0, pitches: [6000], length: 1 }]),
+      trackBlock('lead', false, 'Lead'),
+      objectBlock('clip-1', { primaryDataRef: { id: 'melody' }, trackRef: { id: 'lead' } }),
+      collectionBlock('root', ['lead']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'clip-1' });
+
+    renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    const keyInput = screen.getByDisplayValue('Auto (from pitch set)');
+    fireEvent.click(keyInput);
+    const option = await screen.findByText('2♯ (F♯, C♯)');
+    fireEvent.click(option);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('key-sig-probe').textContent).toBe('2');
+    });
+  });
+
+  it('virtualizes long multi-track scenes into bounded SVG chunks and zooms without re-engraving', async () => {
+    const blocks: StoredDataBlock[] = [
+      trackBlock('tr-1', false, 'Track 1'),
+      trackBlock('tr-2', false, 'Track 2'),
+      trackBlock('tr-3', false, 'Track 3'),
+      collectionBlock('root', ['tr-1', 'tr-2', 'tr-3']),
+      sceneBlock('scene-long', 'root'),
+    ];
+    for (let tr = 1; tr <= 3; tr += 1) {
+      for (let seg = 0; seg < 4; seg += 1) {
+        const noteId = `notes-${tr}-${seg}`;
+        const objId = `obj-${tr}-${seg}`;
+        blocks.push(
+          notesBlock(noteId, [
+            { at: 0, pitches: [6000 + tr * 200], length: 4 },
+            { at: 4, pitches: [6400 + tr * 200], length: 4 },
+            { at: 8, pitches: [6700 + tr * 200], length: 4 },
+            { at: 12, pitches: [7200 + tr * 200], length: 4 },
+            { at: 16, pitches: [6000 + tr * 200], length: 4 },
+            { at: 20, pitches: [6400 + tr * 200], length: 4 },
+            { at: 24, pitches: [6700 + tr * 200], length: 4 },
+            { at: 28, pitches: [7200 + tr * 200], length: 4 },
+          ]),
+          objectBlock(objId, {
+            primaryDataRef: { id: noteId },
+            trackRef: { id: `tr-${tr}` },
+            start: seg * 32,
+            duration: 32,
+          })
+        );
+      }
+    }
+    await seedDesk(blocks);
+    writeSceneSession({ activeSceneId: 'scene-long', selectedId: 'obj-1-0' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Score status').textContent).toContain('3 staves · 32 bars');
+    });
+
+    // Only the opening chunks within viewport + overscan are mounted (not all 8 chunks of 32 bars).
+    const mountedChunks = container.querySelectorAll('[data-score-chunk]');
+    expect(mountedChunks.length).toBeGreaterThan(0);
+    expect(mountedChunks.length).toBeLessThan(8);
+
+    // Zooming updates SVG inline styles & attributes in place without replacing the SVG node,
+    // and adjacent chunk boundaries stay seam-locked (zero gap / zero overlap).
+    const firstSvgBefore = container.querySelector(
+      '[data-score-chunk="0"] svg'
+    ) as SVGSVGElement | null;
+    expect(firstSvgBefore).not.toBeNull();
+    const widthBefore = Number(firstSvgBefore?.getAttribute('width') ?? 0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in score' }));
+
+    await waitFor(() => {
+      const firstSvgAfter = container.querySelector(
+        '[data-score-chunk="0"] svg'
+      ) as SVGSVGElement | null;
+      expect(firstSvgAfter).toBe(firstSvgBefore);
+      const scaledW = Number(firstSvgAfter?.getAttribute('width') ?? 0);
+      expect(scaledW).toBeGreaterThan(widthBefore);
+      expect(firstSvgAfter?.style.width).toBe(`${scaledW}px`);
+
+      const chunk0 = container.querySelector('[data-score-chunk="0"]') as HTMLDivElement | null;
+      const chunk1 = container.querySelector('[data-score-chunk="1"]') as HTMLDivElement | null;
+      expect(chunk0).not.toBeNull();
+      expect(chunk1).not.toBeNull();
+      const chunk0Right =
+        Number.parseFloat(chunk0?.style.left ?? '0') +
+        Number.parseFloat(chunk0?.style.width ?? '0');
+      const chunk1Left = Number.parseFloat(chunk1?.style.left ?? '0');
+      expect(chunk0Right).toBe(chunk1Left);
+    });
+  });
+
+  it('seeks transport playhead on note click and drives the play-start marker imperatively', async () => {
+    await seedDesk([
+      notesBlock('vn-notes', [
+        { at: 0, pitches: [7200], length: 1 },
+        { at: 2, pitches: [7600], length: 1 },
+      ]),
+      trackBlock('violin', false, 'Violin'),
+      objectBlock('vn-clip', { primaryDataRef: { id: 'vn-notes' }, trackRef: { id: 'violin' } }),
+      collectionBlock('root', ['violin']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-clip' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('[data-note-id]').length).toBeGreaterThanOrEqual(2);
+    });
+
+    const playStart = screen.getByTestId('score-play-start');
+    const initialX = Number(playStart.dataset.x ?? 'NaN');
+    expect(Number.isFinite(initialX)).toBe(true);
+
+    // Click the second note (at beat 3 / quarter 2) to inspect and seek there.
+    const secondNote = container.querySelector('[data-note-id*="vn-notes-1"]');
+    expect(secondNote).not.toBeNull();
+    fireEvent.click(secondNote!);
+
+    expect(transportStore.getSnapshot().playStartQuarters).toBe(2);
+    expect(screen.getByLabelText('Score status').textContent).toContain('Bar 1, Beat 3');
+    await waitFor(() => {
+      expect(Number(playStart.dataset.x ?? 0)).toBeGreaterThan(initialX);
+    });
+  });
+
+  it('renders track color bars, toggles Follow playback, and reveals ghost clef/key overlay on scroll', async () => {
+    await seedDesk([
+      notesBlock('vn-notes', [
+        { at: 0, pitches: [7200], length: 4 },
+        { at: 4, pitches: [7400], length: 4 },
+      ]),
+      notesBlock('vc-notes', [{ at: 0, pitches: [4800], length: 4 }]),
+      trackBlock('violin', false, 'Violin'),
+      trackBlock('cello', false, 'Cello'),
+      objectBlock('vn-clip', { primaryDataRef: { id: 'vn-notes' }, trackRef: { id: 'violin' } }),
+      objectBlock('vc-clip', { primaryDataRef: { id: 'vc-notes' }, trackRef: { id: 'cello' } }),
+      collectionBlock('root', ['violin', 'cello']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-clip' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('score-track-color')).toHaveLength(2);
+    });
+
+    // Follow button defaults on and toggles pressed state cleanly.
+    const followBtn = screen.getByTestId('score-follow');
+    expect(followBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(followBtn);
+    expect(followBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(followBtn);
+    expect(followBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Ghost clef/key overlay stays hidden at scrollLeft=0 and appears once scrolled past Bar 1 header.
+    const ghostOverlay = screen.getByTestId('score-ghost-header');
+    expect(ghostOverlay.dataset.visible).toBe('false');
+    expect(ghostOverlay.querySelector('svg')).not.toBeNull();
+
+    const scroller = container.querySelector('[class*="scoreScroll"]') as HTMLDivElement | null;
+    expect(scroller).not.toBeNull();
+    if (scroller) {
+      scroller.scrollLeft = 240;
+      fireEvent.scroll(scroller);
+    }
+    expect(ghostOverlay.dataset.visible).toBe('true');
+  });
+
+  it('pans freely in X and Y on middle-mouse drag and zooms whole canvas on Ctrl+wheel', async () => {
+    await seedDesk([
+      notesBlock('vn-notes', [
+        { at: 0, pitches: [7200], length: 4 },
+        { at: 4, pitches: [7400], length: 4 },
+        { at: 8, pitches: [7600], length: 4 },
+        { at: 12, pitches: [7900], length: 4 },
+      ]),
+      notesBlock('vc-notes', [
+        { at: 0, pitches: [4800], length: 4 },
+        { at: 4, pitches: [5000], length: 4 },
+      ]),
+      notesBlock('cb-notes', [{ at: 0, pitches: [4000], length: 4 }]),
+      trackBlock('violin', false, 'Violin'),
+      trackBlock('cello', false, 'Cello'),
+      trackBlock('bass', false, 'Bass'),
+      objectBlock('vn-clip', {
+        primaryDataRef: { id: 'vn-notes' },
+        trackRef: { id: 'violin' },
+        duration: 16,
+      }),
+      objectBlock('vc-clip', {
+        primaryDataRef: { id: 'vc-notes' },
+        trackRef: { id: 'cello' },
+        duration: 16,
+      }),
+      objectBlock('cb-clip', {
+        primaryDataRef: { id: 'cb-notes' },
+        trackRef: { id: 'bass' },
+        duration: 16,
+      }),
+      collectionBlock('root', ['violin', 'cello', 'bass']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-clip' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-score-chunk="0"] svg')).not.toBeNull();
+    });
+
+    const scroller = container.querySelector('[class*="scoreScroll"]') as HTMLDivElement;
+    expect(scroller).not.toBeNull();
+    scroller.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 300, bottom: 200, width: 300, height: 200 }) as DOMRect;
+    Object.defineProperty(scroller, 'clientWidth', { value: 300, configurable: true });
+    Object.defineProperty(scroller, 'clientHeight', { value: 200, configurable: true });
+    Object.defineProperty(scroller, 'scrollWidth', { value: 1800, configurable: true });
+    Object.defineProperty(scroller, 'scrollHeight', { value: 900, configurable: true });
+
+    // Suppresses native middle-click autoscroll.
+    const mouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 1 });
+    scroller.dispatchEvent(mouseDown);
+    expect(mouseDown.defaultPrevented).toBe(true);
+
+    const auxClick = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+    scroller.dispatchEvent(auxClick);
+    expect(auxClick.defaultPrevented).toBe(true);
+
+    // Middle-mouse drag pans both horizontally and vertically and reveals ghost overlay.
+    fireEvent.pointerDown(scroller, { pointerId: 1, button: 1, clientX: 300, clientY: 180 });
+    expect(scroller.dataset.panning).toBe('true');
+
+    fireEvent.pointerMove(scroller, { pointerId: 1, clientX: 120, clientY: 110 });
+    expect(scroller.scrollLeft).toBe(180);
+    expect(scroller.scrollTop).toBe(70);
+    expect(screen.getByTestId('score-ghost-header').dataset.visible).toBe('true');
+
+    fireEvent.pointerUp(scroller, { pointerId: 1, button: 1, clientX: 120, clientY: 110 });
+    expect(scroller.dataset.panning).toBeUndefined();
+
+    // Ctrl+wheel prevents browser zoom, scales canvas SVG in place without re-engraving, and anchors scroll.
+    const svgBefore = container.querySelector('[data-score-chunk="0"] svg');
+    const widthBefore = Number(svgBefore?.getAttribute('width') ?? 0);
+    const heightBefore = Number(svgBefore?.getAttribute('height') ?? 0);
+    const leftBefore = scroller.scrollLeft;
+    const topBefore = scroller.scrollTop;
+
+    const zoomInEvent = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+      deltaY: -120,
+      clientX: 200,
+      clientY: 100,
+    });
+    scroller.dispatchEvent(zoomInEvent);
+    expect(zoomInEvent.defaultPrevented).toBe(true);
+
+    await waitFor(() => {
+      const svgAfter = container.querySelector('[data-score-chunk="0"] svg');
+      expect(svgAfter).toBe(svgBefore);
+      expect(Number(svgAfter?.getAttribute('width') ?? 0)).toBeGreaterThan(widthBefore);
+      expect(Number(svgAfter?.getAttribute('height') ?? 0)).toBeGreaterThan(heightBefore);
+      expect(scoreSessionStore.get().zoom).toBeGreaterThan(100);
+      expect(scroller.scrollLeft).toBeGreaterThan(leftBefore);
+      expect(scroller.scrollTop).toBeGreaterThan(topBefore);
+    });
+
+    const zoomOutEvent = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+      deltaY: 240,
+      clientX: 200,
+      clientY: 100,
+    });
+    scroller.dispatchEvent(zoomOutEvent);
+    expect(zoomOutEvent.defaultPrevented).toBe(true);
+
+    await waitFor(() => {
+      expect(scoreSessionStore.get().zoom).toBeLessThan(100);
+    });
+  });
+
+  it('renders translucent object boundary bands with slight hover dim and focused click dim', async () => {
+    await seedDesk([
+      notesBlock('lead-notes', [{ at: 0, pitches: [7200], length: 4 }]),
+      notesBlock('harmony-notes', [{ at: 0, pitches: [6700], length: 4 }]),
+      notesBlock('bass-notes', [{ at: 0, pitches: [4800], length: 4 }]),
+      trackBlock('violin', false, 'Violin'),
+      trackBlock('cello', false, 'Cello'),
+      objectBlock(
+        'obj-lead',
+        { primaryDataRef: { id: 'lead-notes' }, trackRef: { id: 'violin' }, duration: 4 },
+        'Lead Phrase'
+      ),
+      objectBlock(
+        'obj-harmony',
+        { primaryDataRef: { id: 'harmony-notes' }, trackRef: { id: 'violin' }, duration: 4 },
+        'Harmony Counter'
+      ),
+      objectBlock(
+        'obj-bass',
+        { primaryDataRef: { id: 'bass-notes' }, trackRef: { id: 'cello' }, duration: 4 },
+        'Bass Pedal'
+      ),
+      collectionBlock('root', ['violin', 'cello']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'obj-lead' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('score-object-band')).toHaveLength(3);
+      expect(screen.getAllByTestId('score-object-rail')).toHaveLength(3);
+      expect(screen.getAllByTestId('score-object-pill')).toHaveLength(3);
+    });
+
+    const host = container.querySelector('[class*="scoreHost"]') as HTMLDivElement;
+    expect(host.dataset.objectFocus).toBeUndefined();
+
+    const leadPill = screen.getByRole('button', { name: 'Lead Phrase' });
+    const harmonyPill = screen.getByRole('button', { name: 'Harmony Counter' });
+    const leadRail = container.querySelector(
+      '[data-testid="score-object-rail"][data-rail-object-id="obj-lead"]'
+    ) as HTMLSpanElement;
+    const harmonyRail = container.querySelector(
+      '[data-testid="score-object-rail"][data-rail-object-id="obj-harmony"]'
+    ) as HTMLSpanElement;
+    const bassBand = container.querySelector(
+      '[data-testid="score-object-band"][data-band-object-id="obj-bass"]'
+    ) as HTMLDivElement;
+    const leadBand = container.querySelector(
+      '[data-testid="score-object-band"][data-band-object-id="obj-lead"]'
+    ) as HTMLDivElement;
+
+    // Overlapping objects on Violin stack compactly into distinct 4px-spaced rails and pills.
+    expect(leadRail.style.top).not.toBe(harmonyRail.style.top);
+    const railGap = Math.abs(
+      Number.parseFloat(leadRail.style.top) - Number.parseFloat(harmonyRail.style.top)
+    );
+    expect(railGap).toBe(4);
+    expect(leadPill.style.top).not.toBe(harmonyPill.style.top);
+
+    // Hovering a rail applies slight dim ('hover') to other objects and highlights the hovered object's notes.
+    fireEvent.mouseMove(leadRail);
+    await waitFor(() => {
+      expect(host.dataset.objectFocus).toBe('hover');
+    });
+    expect(leadBand.dataset.state).toBe('hovered');
+    expect(leadRail.dataset.state).toBe('hovered');
+    expect(bassBand.dataset.state).toBe('dim-hover');
+    expect(
+      host.querySelectorAll('g.vf-stavenote[data-object-id="obj-lead"][data-object-active="true"]')
+        .length
+    ).toBeGreaterThan(0);
+    expect(
+      host.querySelectorAll('g.vf-stavenote[data-object-id="obj-bass"][data-object-active="true"]')
+        .length
+    ).toBe(0);
+
+    fireEvent.mouseLeave(leadPill);
+    await waitFor(() => {
+      expect(host.dataset.objectFocus).toBeUndefined();
+    });
+
+    // Clicking a rail locks focused dimming ('locked') until toggled off.
+    fireEvent.click(leadRail);
+    await waitFor(() => {
+      expect(host.dataset.objectFocus).toBe('locked');
+    });
+    expect(leadPill).toHaveAttribute('aria-pressed', 'true');
+    expect(leadBand.dataset.state).toBe('locked');
+    expect(bassBand.dataset.state).toBe('dim-locked');
+    expect(screen.getByLabelText('Score status').textContent).toContain('Lead Phrase');
+
+    // Clicking the same pill again clears locked focus.
+    fireEvent.click(leadPill);
+    await waitFor(() => {
+      expect(host.dataset.objectFocus).toBeUndefined();
+    });
+    expect(leadPill).toHaveAttribute('aria-pressed', 'false');
+
+    // Toggling Object boundaries OFF in Display hides bands/pills without re-engraving the SVG.
+    const svgBefore = container.querySelector('[data-score-chunk="0"] svg');
+    fireEvent.click(screen.getByRole('button', { name: 'Display' }));
+    const toggle = await screen.findByRole('switch', { name: 'Object boundaries' });
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      expect(screen.queryAllByTestId('score-object-band')).toHaveLength(0);
+      expect(screen.queryAllByTestId('score-object-pill')).toHaveLength(0);
+    });
+    expect(container.querySelector('[data-score-chunk="0"] svg')).toBe(svgBefore);
+  });
+
+  it('aligns sequential object bands cleanly to barlines without overlapping adjacent objects', async () => {
+    await seedDesk([
+      notesBlock('bar1-notes', [{ at: 0, pitches: [7200], length: 4 }]),
+      notesBlock('bar2-notes', [{ at: 0, pitches: [7400], length: 4 }]),
+      trackBlock('violin', false, 'Violin'),
+      objectBlock(
+        'obj-bar1',
+        { primaryDataRef: { id: 'bar1-notes' }, trackRef: { id: 'violin' }, start: 0, duration: 4 },
+        'Part 1'
+      ),
+      objectBlock(
+        'obj-bar2',
+        { primaryDataRef: { id: 'bar2-notes' }, trackRef: { id: 'violin' }, start: 4, duration: 4 },
+        'Part 2'
+      ),
+      collectionBlock('root', ['violin']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'obj-bar1' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('score-object-band')).toHaveLength(2);
+    });
+
+    const band1 = container.querySelector(
+      '[data-testid="score-object-band"][data-band-object-id="obj-bar1"]'
+    ) as HTMLDivElement;
+    const band2 = container.querySelector(
+      '[data-testid="score-object-band"][data-band-object-id="obj-bar2"]'
+    ) as HTMLDivElement;
+
+    const band1Right = Number.parseFloat(band1.style.left) + Number.parseFloat(band1.style.width);
+    const band2Left = Number.parseFloat(band2.style.left);
+    expect(band1Right).toBeLessThan(band2Left);
+  });
+
+  it('toggles panel-local Light paper mode without re-engraving the SVG', async () => {
+    await seedDesk([
+      notesBlock('vn-notes', [{ at: 0, pitches: [7200], length: 4 }]),
+      trackBlock('violin', false, 'Violin'),
+      objectBlock('vn-clip', { primaryDataRef: { id: 'vn-notes' }, trackRef: { id: 'violin' } }),
+      collectionBlock('root', ['violin']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-clip' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-score-chunk="0"] svg')).not.toBeNull();
+    });
+
+    const svgBefore = container.querySelector('[data-score-chunk="0"] svg');
+    const viewport = screen.getByTestId('score-viewport');
+    const paperBtn = screen.getByTestId('score-light-paper');
+
+    expect(paperBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(viewport.dataset.lightPaper).toBeUndefined();
+
+    fireEvent.click(paperBtn);
+    expect(paperBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(viewport.dataset.lightPaper).toBe('true');
+    expect(scoreSessionStore.get().lightPaper).toBe(true);
+    expect(container.querySelector('[data-score-chunk="0"] svg')).toBe(svgBefore);
+
+    fireEvent.click(paperBtn);
+    expect(paperBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(viewport.dataset.lightPaper).toBeUndefined();
+    expect(scoreSessionStore.get().lightPaper).toBe(false);
+  });
+
+  it('dims muted and unsoloed track lanes and muted objects without removing their notes', async () => {
+    const soloViolin: StoredDataBlock = {
+      ...trackBlock('violin', false, 'Violin'),
+      payload: {
+        kind: 'record',
+        data: { mute: false, solo: true },
+      },
+    };
+    await seedDesk([
+      notesBlock('vn-notes', [{ at: 0, pitches: [7200], length: 2 }]),
+      notesBlock('vn-muted-notes', [{ at: 0, pitches: [7600], length: 2 }]),
+      notesBlock('vc-notes', [{ at: 0, pitches: [4800], length: 4 }]),
+      soloViolin,
+      trackBlock('cello', false, 'Cello'),
+      objectBlock('vn-clip', {
+        primaryDataRef: { id: 'vn-notes' },
+        trackRef: { id: 'violin' },
+        start: 0,
+        duration: 2,
+      }),
+      objectBlock('vn-muted-clip', {
+        primaryDataRef: { id: 'vn-muted-notes' },
+        trackRef: { id: 'violin' },
+        start: 2,
+        duration: 2,
+        mute: true,
+      }),
+      objectBlock('vc-clip', {
+        primaryDataRef: { id: 'vc-notes' },
+        trackRef: { id: 'cello' },
+        start: 0,
+        duration: 4,
+      }),
+      collectionBlock('root', ['violin', 'cello']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-clip' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      // Notes for ALL three clips (soloed, individually muted, and unsoloed track) remain engraved.
+      expect(
+        container.querySelectorAll('[data-note-id][data-object-id="vn-clip"]').length
+      ).toBeGreaterThan(0);
+      expect(
+        container.querySelectorAll('[data-note-id][data-object-id="vn-muted-clip"]').length
+      ).toBeGreaterThan(0);
+      expect(
+        container.querySelectorAll('[data-note-id][data-object-id="vc-clip"]').length
+      ).toBeGreaterThan(0);
+    });
+
+    // Unsoloed Cello track dims its gutter, SVG track groups, and object rail; soloed Violin stays bright.
+    const violinGutter = container.querySelector(
+      '[data-testid="score-gutter-staff"][data-track-id="violin"]'
+    ) as HTMLDivElement;
+    const celloGutter = container.querySelector(
+      '[data-testid="score-gutter-staff"][data-track-id="cello"]'
+    ) as HTMLDivElement;
+    expect(violinGutter.dataset.muted).toBeUndefined();
+    expect(celloGutter.dataset.muted).toBe('true');
+
+    await waitFor(() => {
+      expect(
+        container.querySelectorAll('[data-score-track="cello"][data-score-muted="true"]').length
+      ).toBeGreaterThan(0);
+    });
+    // Nested noteheads inside muted staveNotes are NOT double-tagged (uniform opacity with stems/rests).
+    expect(container.querySelectorAll('g.vf-notehead[data-score-muted="true"]').length).toBe(0);
+    // Unmuted Violin clip stays bright while individually muted Violin clip dims cleanly.
+    expect(
+      container.querySelectorAll(
+        'g.vf-stavenote[data-object-id="vn-clip"][data-score-muted="true"]'
+      ).length
+    ).toBe(0);
+    expect(
+      container.querySelectorAll(
+        'g.vf-stavenote[data-object-id="vn-muted-clip"][data-score-muted="true"]'
+      ).length
+    ).toBeGreaterThan(0);
+    const mutedRail = container.querySelector(
+      '[data-testid="score-object-rail"][data-rail-object-id="vn-muted-clip"]'
+    ) as HTMLSpanElement;
+    const activeRail = container.querySelector(
+      '[data-testid="score-object-rail"][data-rail-object-id="vn-clip"]'
+    ) as HTMLSpanElement;
+    expect(mutedRail.dataset.muted).toBe('true');
+    expect(activeRail.dataset.muted).toBeUndefined();
+  });
+});

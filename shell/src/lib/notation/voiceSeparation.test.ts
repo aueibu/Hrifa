@@ -171,6 +171,9 @@ describe('voiceSeparation', () => {
       { divisi: false }
     );
     expect(threeIncompatible[0].voices.length).toBeGreaterThanOrEqual(3);
+    expect(threeIncompatible[0].voices[0].stemDirection).toBe('up');
+    expect(threeIncompatible[0].voices[1].stemDirection).toBe('down');
+    expect(threeIncompatible[0].voices[2].stemDirection).toBe('down');
     for (const voice of threeIncompatible[0].voices) {
       assertVoiceContiguous(voice, rat(0), rat(4));
     }
@@ -186,5 +189,109 @@ describe('voiceSeparation', () => {
     for (const voice of unequalSameOnset[0].voices) {
       assertVoiceContiguous(voice, rat(0), rat(4));
     }
+  });
+
+  it('does not emit cross-voice slurs for polyphonic voices in one object (5-against-4) while keeping in-voice legato slurs', () => {
+    const grid = buildMeasureGrid(rat(4));
+    const polyNote = (
+      id: string,
+      sourceObjectId: string,
+      step: number,
+      onset: ReturnType<typeof rat>,
+      duration: ReturnType<typeof rat>,
+      velocity = 0.4
+    ): NotationNoteInput => ({
+      id,
+      sourceObjectId,
+      pitch: edoPitch(12, step),
+      onset,
+      duration,
+      velocity,
+    });
+
+    const fiveAgainstFour: NotationNoteInput[] = [
+      // Upper 5-tuplet: A3, B3, C#4, D4, E4 (each 4/5 beat, non-overlapping within voice)
+      polyNote('q1', 'empty-11', -3, rat(0, 5), rat(4, 5)),
+      polyNote('q2', 'empty-11', -1, rat(4, 5), rat(4, 5)),
+      polyNote('q3', 'empty-11', 1, rat(8, 5), rat(4, 5)),
+      polyNote('q4', 'empty-11', 2, rat(12, 5), rat(4, 5)),
+      polyNote('q5', 'empty-11', 4, rat(16, 5), rat(4, 5)),
+      // Lower 4-quarter pulse: E3 x 4 (each 1 beat, non-overlapping within voice)
+      polyNote('b1', 'empty-11', -8, rat(0), rat(1)),
+      polyNote('b2', 'empty-11', -8, rat(1), rat(1)),
+      polyNote('b3', 'empty-11', -8, rat(2), rat(1)),
+      polyNote('b4', 'empty-11', -8, rat(3), rat(1)),
+    ];
+
+    const polyMeasures = separateMeasureVoices(fiveAgainstFour, grid, 0);
+    expect(polyMeasures[0].voices).toHaveLength(2);
+    const allPolyNotes = polyMeasures[0].voices.flatMap((voice) =>
+      voice.items.flatMap((item) =>
+        item.kind === 'note' ? [item.note] : item.kind === 'chord' ? item.notes : []
+      )
+    );
+    expect(allPolyNotes.filter((n) => n.slurStart || n.slurStop)).toEqual([]);
+
+    // Genuine single-voice legato overlap (110%) still produces an in-voice slur.
+    const legato: NotationNoteInput[] = [
+      polyNote('l1', 'mel', 0, rat(0), rat(11, 10), 0.6),
+      polyNote('l2', 'mel', 2, rat(1), rat(1), 0.6),
+    ];
+    const legatoMeasures = separateMeasureVoices(legato, grid, 0);
+    expect(legatoMeasures[0].voices).toHaveLength(1);
+    const firstLegato = expectNoteItem(legatoMeasures[0].voices[0].items[0]);
+    const secondLegato = expectNoteItem(legatoMeasures[0].voices[0].items[1]);
+    expect(firstLegato.slurStart).toBe(true);
+    expect(secondLegato.slurStop).toBe(true);
+  });
+
+  it('preserves a bar-crossing 5/5 quintuplet note tied cleanly into a whole note in the next bar', () => {
+    const grid = buildMeasureGrid(rat(8)); // 2 bars of 4/4
+    const make = (
+      id: string,
+      step: number,
+      onset: ReturnType<typeof rat>,
+      duration: ReturnType<typeof rat>
+    ): NotationNoteInput => ({
+      id,
+      sourceObjectId: 'obj',
+      pitch: edoPitch(12, step),
+      onset,
+      duration,
+      velocity: 0.4,
+    });
+    const notes: NotationNoteInput[] = [
+      make('q1', -3, rat(0, 5), rat(4, 5)),
+      make('q2', 2, rat(4, 5), rat(4, 5)),
+      make('q3', 2, rat(8, 5), rat(4, 5)),
+      make('q4', 2, rat(12, 5), rat(4, 5)),
+      // 5th quintuplet note (D#4) starts at 16/5 and holds across barline 2 through the next bar (24/5)
+      make('q5', 3, rat(16, 5), rat(24, 5)),
+    ];
+
+    const measures = separateMeasureVoices(notes, grid, 0);
+    expect(measures).toHaveLength(2);
+
+    // Bar 1: clean 5:4 quintuplet with outgoing tie on the 5th note
+    const bar1Items = measures[0].voices[0].items;
+    expect(bar1Items).toHaveLength(5);
+    expect(bar1Items.every((item) => item.tuplet?.actual === 5 && item.tuplet.normal === 4)).toBe(
+      true
+    );
+    const fifthNote = expectNoteItem(bar1Items[4]);
+    expect(fifthNote.sourceNoteId).toBe('q5');
+    expect(fifthNote.tieStart).toBe(true);
+    expect(fifthNote.tieStop).toBe(false);
+
+    // Bar 2: single clean tied whole note (no extra rests, no repeated accidental, no dynamic duplicate)
+    const bar2Items = measures[1].voices[0].items;
+    expect(bar2Items).toHaveLength(1);
+    const heldNote = expectNoteItem(bar2Items[0]);
+    expect(bar2Items[0].durationSpec).toEqual({ kind: 'whole', dots: 0 });
+    expect(heldNote.sourceNoteId).toBe('q5');
+    expect(heldNote.tieStop).toBe(true);
+    expect(heldNote.tieStart).toBe(false);
+    expect(heldNote.printedAccidental).toBeNull();
+    expect(heldNote.dynamic).toBeUndefined();
   });
 });

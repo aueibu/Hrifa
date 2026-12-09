@@ -17,6 +17,7 @@ import {
   NODE_DETAIL_PANEL,
   OBJECTS_PANEL,
   parseStoredWorkspaces,
+  SCORE_PANEL,
   workspaceForCanvas,
 } from './workbenchWorkspaces';
 
@@ -42,7 +43,7 @@ describe('the default workspaces', () => {
     const canvas = store.workspaces.canvas;
     expect(treeDockers(canvas.tree).map((d) => [d.name, d.tabs])).toEqual([
       ['Canvas', [CANVAS_PANEL]],
-      ['Detail', [NODE_DETAIL_PANEL, DATA_BLOCK_EDITOR_PANEL]],
+      ['Detail', [NODE_DETAIL_PANEL, DATA_BLOCK_EDITOR_PANEL, SCORE_PANEL]],
       ['Tools', [INSPECTOR_PANEL]],
     ]);
     const desk = store.workspaces.desk;

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   RAT_ZERO,
   rat,
+  ratAdd,
   type ScoreDocument,
   type ScoreItem,
   type ScoreMeasure,
@@ -1098,5 +1099,447 @@ describe('vexflowRenderer', () => {
       vi.unstubAllGlobals();
       clearSpy.mockRestore();
     }
+  });
+
+  it('renders 8th-note triplets (3:2), quarter-note triplets (3:2), and quintuplets (5:4) as vf-tuplet groups', () => {
+    const container = document.createElement('div');
+    const eighthTripletSpec = {
+      id: 't-8th',
+      actual: 3,
+      normal: 2,
+      unitQuarters: rat(1, 2),
+      bracketed: true,
+    } as const;
+    const quarterTripletSpec = {
+      id: 't-quarter',
+      actual: 3,
+      normal: 2,
+      unitQuarters: rat(1),
+      bracketed: true,
+    } as const;
+    const quintupletSpec = {
+      id: 't-quint',
+      actual: 5,
+      normal: 4,
+      unitQuarters: rat(1, 4),
+      bracketed: true,
+    } as const;
+
+    const doc: ScoreDocument = {
+      staves: [
+        {
+          id: 's1',
+          trackId: 't1',
+          label: 'Lead',
+          clef: 'treble',
+          measures: [
+            {
+              measureIndex: 0,
+              startQuarter: RAT_ZERO,
+              timeSignature: { numerator: 4, denominator: 4 },
+              keySignature: 0,
+              voices: [
+                {
+                  voiceIndex: 0,
+                  stemDirection: 'auto',
+                  items: [
+                    {
+                      ...makeNoteItem('t1', rat(0), rat(1, 3), { kind: 'eighth', dots: 0 }),
+                      tuplet: eighthTripletSpec,
+                    },
+                    {
+                      ...makeNoteItem(
+                        't2',
+                        rat(1, 3),
+                        rat(1, 3),
+                        { kind: 'eighth', dots: 0 },
+                        { letter: 'D' }
+                      ),
+                      tuplet: eighthTripletSpec,
+                    },
+                    {
+                      ...makeNoteItem(
+                        't3',
+                        rat(2, 3),
+                        rat(1, 3),
+                        { kind: 'eighth', dots: 0 },
+                        { letter: 'E' }
+                      ),
+                      tuplet: eighthTripletSpec,
+                    },
+                    ...Array.from({ length: 5 }, (_, i) => ({
+                      ...makeNoteItem(
+                        `q5-${i}`,
+                        ratAdd(rat(1), rat(i, 5)),
+                        rat(1, 5),
+                        { kind: 'sixteenth', dots: 0 },
+                        { letter: 'F' }
+                      ),
+                      tuplet: quintupletSpec,
+                    })),
+                    {
+                      ...makeNoteItem(
+                        'qt1',
+                        rat(2),
+                        rat(2, 3),
+                        { kind: 'quarter', dots: 0 },
+                        { letter: 'G' }
+                      ),
+                      tuplet: quarterTripletSpec,
+                    },
+                    {
+                      ...makeNoteItem(
+                        'qt2',
+                        rat(8, 3),
+                        rat(2, 3),
+                        { kind: 'quarter', dots: 0 },
+                        { letter: 'A' }
+                      ),
+                      tuplet: quarterTripletSpec,
+                    },
+                    {
+                      ...makeNoteItem(
+                        'qt3',
+                        rat(10, 3),
+                        rat(2, 3),
+                        { kind: 'quarter', dots: 0 },
+                        { letter: 'B' }
+                      ),
+                      tuplet: quarterTripletSpec,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      bracketGroups: [],
+      totalQuarters: rat(4),
+      keySignature: 0,
+      notationId: 'sagittal-13lim',
+      notationRoot: 'C',
+    };
+
+    const layout = renderScoreToSvg(container, doc, { inkColor: '#112233' });
+    const tuplets = layout.svg?.querySelectorAll('g.vf-tuplet');
+    expect(tuplets).toHaveLength(3);
+    for (const el of tuplets ?? []) {
+      expect(el.getAttribute('fill')).toBe('#112233');
+    }
+    expect(layout.noteAnchors).toHaveLength(11);
+  });
+
+  it('renders a measureRange chunk with viewBox scaling and outgoing/incoming cross-chunk ties', () => {
+    const doc: ScoreDocument = {
+      staves: [
+        {
+          id: 't1',
+          trackId: 't1',
+          label: 'Violin',
+          clef: 'treble',
+          measures: [
+            {
+              measureIndex: 0,
+              startQuarter: rat(0),
+              timeSignature: { numerator: 4, denominator: 4 },
+              keySignature: 0,
+              voices: [
+                {
+                  voiceIndex: 0,
+                  stemDirection: 'auto',
+                  items: [
+                    makeNoteItem(
+                      'n1',
+                      rat(0),
+                      rat(4),
+                      { kind: 'whole', dots: 0 },
+                      {
+                        sourceNoteId: 'tied-1',
+                        tieStart: true,
+                      }
+                    ),
+                  ],
+                },
+              ],
+            },
+            {
+              measureIndex: 1,
+              startQuarter: rat(4),
+              timeSignature: { numerator: 4, denominator: 4 },
+              keySignature: 0,
+              voices: [
+                {
+                  voiceIndex: 0,
+                  stemDirection: 'auto',
+                  items: [
+                    makeNoteItem(
+                      'n2',
+                      rat(4),
+                      rat(4),
+                      { kind: 'whole', dots: 0 },
+                      {
+                        sourceNoteId: 'tied-1',
+                        tieStop: true,
+                      }
+                    ),
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      bracketGroups: [],
+      totalQuarters: rat(8),
+      keySignature: 0,
+      notationId: 'sagittal-13lim',
+      notationRoot: 'C',
+    };
+
+    const chunk0Host = document.createElement('div');
+    const chunk0 = renderScoreToSvg(chunk0Host, doc, { measureRange: { start: 0, end: 1 } });
+    expect(chunk0.measures).toHaveLength(1);
+    expect(chunk0.measures[0].measureIndex).toBe(0);
+    expect(chunk0.svg?.getAttribute('viewBox')).toBe(`0 0 ${chunk0.width} ${chunk0.height}`);
+    expect(chunk0.svg?.querySelectorAll('g.vf-stavetie')).toHaveLength(1);
+
+    const chunk1Host = document.createElement('div');
+    const chunk1 = renderScoreToSvg(chunk1Host, doc, { measureRange: { start: 1, end: 2 } });
+    expect(chunk1.measures).toHaveLength(1);
+    expect(chunk1.measures[0].measureIndex).toBe(1);
+    expect(chunk1.svg?.querySelectorAll('g.vf-stavetie')).toHaveLength(1);
+  });
+
+  it('avoids dynamic vs tuplet collisions via above-staff unbeamed tuplets and bottom skyline', () => {
+    const quarterTriplet = {
+      id: 'm0-v0-q',
+      actual: 3,
+      normal: 2,
+      unitQuarters: rat(1),
+      bracketed: true,
+    };
+    const eighthTriplet = {
+      id: 'm0-v0-e',
+      actual: 3,
+      normal: 2,
+      unitQuarters: rat(1, 2),
+      bracketed: true,
+    };
+    const doc: ScoreDocument = {
+      staves: [
+        {
+          id: 't1',
+          trackId: 't1',
+          label: 'Lead',
+          clef: 'treble',
+          measures: [
+            {
+              measureIndex: 0,
+              startQuarter: rat(0),
+              timeSignature: { numerator: 4, denominator: 4 },
+              keySignature: 0,
+              voices: [
+                {
+                  voiceIndex: 0,
+                  stemDirection: 'auto',
+                  items: [
+                    // Unbeamed quarter triplet on high stem-down notes + mp dynamic
+                    {
+                      ...makeNoteItem(
+                        'qt1',
+                        rat(0),
+                        rat(2, 3),
+                        { kind: 'quarter', dots: 0 },
+                        { letter: 'D', octave: 5, dynamic: 'mp' }
+                      ),
+                      tuplet: quarterTriplet,
+                    },
+                    {
+                      ...makeNoteItem(
+                        'qt2',
+                        rat(2, 3),
+                        rat(2, 3),
+                        { kind: 'quarter', dots: 0 },
+                        { letter: 'E', octave: 5 }
+                      ),
+                      tuplet: quarterTriplet,
+                    },
+                    {
+                      ...makeNoteItem(
+                        'qt3',
+                        rat(4, 3),
+                        rat(2, 3),
+                        { kind: 'quarter', dots: 0 },
+                        { letter: 'F', octave: 5 }
+                      ),
+                      tuplet: quarterTriplet,
+                    },
+                    // Beamed stem-down 8th triplet (bracket below) + f dynamic
+                    {
+                      ...makeNoteItem(
+                        'et1',
+                        rat(2),
+                        rat(1, 3),
+                        { kind: 'eighth', dots: 0 },
+                        { letter: 'D', octave: 5, dynamic: 'f' }
+                      ),
+                      tuplet: eighthTriplet,
+                    },
+                    {
+                      ...makeNoteItem(
+                        'et2',
+                        rat(7, 3),
+                        rat(1, 3),
+                        { kind: 'eighth', dots: 0 },
+                        { letter: 'E', octave: 5 }
+                      ),
+                      tuplet: eighthTriplet,
+                    },
+                    {
+                      ...makeNoteItem(
+                        'et3',
+                        rat(8, 3),
+                        rat(1, 3),
+                        { kind: 'eighth', dots: 0 },
+                        { letter: 'F', octave: 5 }
+                      ),
+                      tuplet: eighthTriplet,
+                    },
+                    {
+                      kind: 'rest' as const,
+                      id: 'r1',
+                      onset: rat(3),
+                      duration: rat(1),
+                      durationSpec: { kind: 'quarter' as const, dots: 0 as const },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      bracketGroups: [],
+      totalQuarters: rat(4),
+      keySignature: 0,
+      notationId: 'sagittal-13lim',
+      notationRoot: 'C',
+    };
+
+    const host = document.createElement('div');
+    const layout = renderScoreToSvg(host, doc, { showDynamics: true });
+    const tuplets = [...(layout.svg?.querySelectorAll('g.vf-tuplet') ?? [])];
+    expect(tuplets).toHaveLength(2);
+
+    const staffTop = layout.staves[0].topLineY;
+    const staffBottom = layout.staves[0].bottomLineY;
+
+    // First tuplet (unbeamed quarter triplet) sits above the staff top line.
+    const qtTextY = Number(tuplets[0].querySelector('text')?.getAttribute('y') ?? 0);
+    expect(qtTextY).toBeLessThan(staffTop);
+
+    // Second tuplet (beamed stem-down 8th triplet) sits below the staff, and its `f` dynamic
+    // clears below the tuplet numeral with generous vertical margin.
+    const etTextY = Number(tuplets[1].querySelector('text')?.getAttribute('y') ?? 0);
+    expect(etTextY).toBeGreaterThan(staffBottom);
+
+    const dynamicTexts = [...(layout.svg?.querySelectorAll('text') ?? [])].filter(
+      (el) => el.textContent === SMUFL_DYNAMIC_GLYPHS.f
+    );
+    expect(dynamicTexts).toHaveLength(1);
+    const fDynY = Number(dynamicTexts[0].getAttribute('y') ?? 0);
+    expect(fDynY).toBeGreaterThan(etTextY + 12);
+  });
+
+  it('hides redundant leading/trailing padding rests in multi-voice measures', () => {
+    const doc: ScoreDocument = {
+      staves: [
+        {
+          id: 't1',
+          trackId: 't1',
+          label: 'Guitar',
+          clef: 'treble',
+          measures: [
+            {
+              measureIndex: 0,
+              startQuarter: rat(0),
+              timeSignature: { numerator: 4, denominator: 4 },
+              keySignature: 0,
+              voices: [
+                {
+                  // Upper voice enters on beat 4 only; leading half + quarter rests covered by Voice 1
+                  voiceIndex: 0,
+                  stemDirection: 'up',
+                  items: [
+                    {
+                      kind: 'rest',
+                      id: 'v0-r0',
+                      onset: rat(0),
+                      duration: rat(2),
+                      durationSpec: { kind: 'half', dots: 0 },
+                    },
+                    {
+                      kind: 'rest',
+                      id: 'v0-r1',
+                      onset: rat(2),
+                      duration: rat(1),
+                      durationSpec: { kind: 'quarter', dots: 0 },
+                    },
+                    makeNoteItem(
+                      'v0-n0',
+                      rat(3),
+                      rat(1),
+                      { kind: 'quarter', dots: 0 },
+                      { letter: 'A', octave: 5 }
+                    ),
+                  ],
+                },
+                {
+                  // Lower voice plays beats 1-3, trailing rest covered by Voice 0
+                  voiceIndex: 1,
+                  stemDirection: 'down',
+                  items: [
+                    makeNoteItem(
+                      'v1-n0',
+                      rat(0),
+                      rat(2),
+                      { kind: 'half', dots: 0 },
+                      { letter: 'E', octave: 4 }
+                    ),
+                    makeNoteItem(
+                      'v1-n1',
+                      rat(2),
+                      rat(1),
+                      { kind: 'quarter', dots: 0 },
+                      { letter: 'G', octave: 4 }
+                    ),
+                    {
+                      kind: 'rest',
+                      id: 'v1-r0',
+                      onset: rat(3),
+                      duration: rat(1),
+                      durationSpec: { kind: 'quarter', dots: 0 },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      bracketGroups: [],
+      totalQuarters: rat(4),
+      keySignature: 0,
+      notationId: 'sagittal-13lim',
+      notationRoot: 'C',
+    };
+
+    const host = document.createElement('div');
+    const layout = renderScoreToSvg(host, doc);
+    expect(layout.noteAnchors).toHaveLength(3);
+    // All 3 padding rests (v0-r0, v0-r1, v1-r0) are covered by the other voice and hidden.
+    const drawnStaveNotes = layout.svg?.querySelectorAll('g.vf-stavenote') ?? [];
+    expect(drawnStaveNotes).toHaveLength(3);
   });
 });

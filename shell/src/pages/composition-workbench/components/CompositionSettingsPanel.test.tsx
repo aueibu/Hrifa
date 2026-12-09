@@ -10,7 +10,10 @@ import { CompositionSettingsPanel } from './CompositionSettingsPanel';
 function Probe() {
   const { settings } = useCompositionSettings();
   return (
-    <output data-testid="pcs">{`${settings.pitchSet.preset}:${settings.pitchSet.pcs.join(',')}`}</output>
+    <>
+      <output data-testid="pcs">{`${settings.pitchSet.preset}:${settings.pitchSet.pcs.join(',')}`}</output>
+      <output data-testid="key-sig">{String(settings.keySignature)}</output>
+    </>
   );
 }
 
@@ -80,5 +83,17 @@ describe('Arranger settings (W-146)', () => {
     await userEvent.click(toggle);
     expect(readSceneSession().playStartFollowsSelection).toBe(false);
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+describe('Score key signature setting (M4c)', () => {
+  it('defaults to Auto and updates CompositionSettings.keySignature', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    expect(screen.getByTestId('key-sig')).toHaveTextContent('auto');
+    const keyInput = screen.getByDisplayValue('Auto (from pitch set)');
+    await user.click(keyInput);
+    await user.click(await screen.findByRole('option', { name: '1♯ (F♯)' }));
+    expect(screen.getByTestId('key-sig')).toHaveTextContent('1');
   });
 });

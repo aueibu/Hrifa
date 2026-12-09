@@ -10,6 +10,7 @@ import {
   type MeasureSpan,
   type RhythmicSlice,
 } from './rhythmSpelling';
+import { detectTupletsInMeasure, type TupletCandidateEvent } from './tupletDetection';
 import {
   DEFAULT_ENGRAVE_OPTIONS,
   RAT_ZERO,
@@ -17,6 +18,7 @@ import {
   ratCmp,
   ratEq,
   ratSub,
+  ratToNumber,
   type EngraveOptions,
   type KeySignatureFifths,
   type NotationNoteInput,
@@ -25,6 +27,7 @@ import {
   type ScoreItem,
   type ScoreMeasure,
   type ScoreNote,
+  type ScoreTupletSpec,
   type ScoreVoice,
 } from './types';
 
@@ -36,6 +39,15 @@ interface PreparedSlice {
   readonly totalSlices: number;
   readonly snappedStaccato: boolean;
   readonly expression: NoteExpressionAnnotation | undefined;
+  readonly tuplet?: ScoreTupletSpec;
+}
+
+interface TupletRestEntry {
+  readonly streamId: string;
+  readonly localOnset: NotationRational;
+  readonly duration: NotationRational;
+  readonly durationSpec: NoteDurationSpec;
+  readonly tuplet: ScoreTupletSpec;
 }
 
 interface ChordEvent {
@@ -43,13 +55,126 @@ interface ChordEvent {
   readonly duration: NotationRational;
   readonly durationSpec: NoteDurationSpec;
   readonly slices: readonly PreparedSlice[];
+  readonly tuplet?: ScoreTupletSpec;
+  readonly isRest?: boolean;
+}
+
+interface RawStreamNoteEntry {
+  readonly note: NotationNoteInput;
+  readonly candidateDuration: NotationRational;
+  readonly candidateStaccato: boolean;
+  readonly expression: NoteExpressionAnnotation | undefined;
+}
+
+interface RawTupletBucket extends TupletCandidateEvent {
+  readonly onset: NotationRational;
+  readonly carryTieStop: boolean;
+  readonly carryTieStart: boolean;
+  readonly entries: readonly RawStreamNoteEntry[];
+}
+
+/**
+ * Splits a single object's sorted notes into independent monophonic/chordal voice lanes before
+ * expression inference and tuplet detection, so simultaneous polyphonic voices inside one object
+ * (e.g., 5-against-4 or bass pedal + melody) never corrupt each other's inter-onset intervals or
+ * emit bogus cross-voice overlap slurs, while genuine legato overhangs (`<= 25%`) stay in-lane.
+ */
+export function partitionStreamIntoVoiceLanes(
+  exactSorted: readonly NotationNoteInput[]
+): readonly (readonly NotationNoteInput[])[] {
+  const buckets: {
+    readonly onset: NotationRational;
+    readonly duration: NotationRational;
+    readonly end: NotationRational;
+    readonly notes: NotationNoteInput[];
+  }[] = [];
+
+  for (const note of exactSorted) {
+    let matched = false;
+    for (let i = buckets.length - 1; i >= 0; i -= 1) {
+      if (!ratEq(buckets[i].onset, note.onset)) {
+        break;
+      }
+      if (ratEq(buckets[i].duration, note.duration)) {
+        buckets[i].notes.push(note);
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      buckets.push({
+        onset: note.onset,
+        duration: note.duration,
+        end: ratAdd(note.onset, note.duration),
+        notes: [note],
+      });
+    }
+  }
+
+  const lanes: {
+    lastOnset: NotationRational;
+    end: NotationRational;
+    notes: NotationNoteInput[];
+  }[] = [];
+
+  for (const bucket of buckets) {
+    // Pass 1: prefer a strictly non-overlapping lane (closest finishing lane first).
+    let chosenIdx = -1;
+    for (let i = 0; i < lanes.length; i += 1) {
+      if (ratCmp(lanes[i].end, bucket.onset) <= 0) {
+        if (chosenIdx === -1 || ratCmp(lanes[i].end, lanes[chosenIdx].end) > 0) {
+          chosenIdx = i;
+        }
+      }
+    }
+
+    // Pass 2: allow genuine legato overhang (<= 25% of inter-onset, ending before next note ends).
+    if (chosenIdx === -1) {
+      const bucketOnsetNum = ratToNumber(bucket.onset);
+      const bucketEndNum = ratToNumber(bucket.end);
+      for (let i = 0; i < lanes.length; i += 1) {
+        const lane = lanes[i];
+        const laneOnsetNum = ratToNumber(lane.lastOnset);
+        const laneEndNum = ratToNumber(lane.end);
+        const interOnset = bucketOnsetNum - laneOnsetNum;
+        if (interOnset <= 1e-9 || laneEndNum >= bucketEndNum - 1e-9) {
+          continue;
+        }
+        const overhang = laneEndNum - bucketOnsetNum;
+        if (overhang > 0 && overhang <= interOnset * 0.25 + 1e-9) {
+          chosenIdx = i;
+          break;
+        }
+      }
+    }
+
+    if (chosenIdx !== -1) {
+      const lane = lanes[chosenIdx];
+      lane.notes.push(...bucket.notes);
+      lane.lastOnset = bucket.onset;
+      if (ratCmp(bucket.end, lane.end) > 0) {
+        lane.end = bucket.end;
+      }
+    } else {
+      lanes.push({
+        lastOnset: bucket.onset,
+        end: bucket.end,
+        notes: [...bucket.notes],
+      });
+    }
+  }
+
+  return lanes.map((lane) => lane.notes);
 }
 
 function prepareSlicesByMeasure(
   notes: readonly NotationNoteInput[],
   measureGrid: readonly MeasureSpan[],
   opts: EngraveOptions
-): ReadonlyMap<number, readonly PreparedSlice[]> {
+): {
+  readonly slicesByMeasure: ReadonlyMap<number, readonly PreparedSlice[]>;
+  readonly tupletRestsByMeasure: ReadonlyMap<number, readonly TupletRestEntry[]>;
+} {
   const byStream = new Map<string, NotationNoteInput[]>();
   for (const note of notes) {
     const key = note.sourceObjectId ?? '__default__';
@@ -62,88 +187,370 @@ function prepareSlicesByMeasure(
   }
 
   const slicesByMeasure = new Map<number, PreparedSlice[]>();
+  const tupletRestsByMeasure = new Map<number, TupletRestEntry[]>();
 
+  const pushSlice = (measureIndex: number, prepared: PreparedSlice) => {
+    const barList = slicesByMeasure.get(measureIndex);
+    if (barList) {
+      barList.push(prepared);
+    } else {
+      slicesByMeasure.set(measureIndex, [prepared]);
+    }
+  };
+
+  const pushTupletRest = (measureIndex: number, rest: TupletRestEntry) => {
+    const barList = tupletRestsByMeasure.get(measureIndex);
+    if (barList) {
+      barList.push(rest);
+    } else {
+      tupletRestsByMeasure.set(measureIndex, [rest]);
+    }
+  };
+
+  let streamCounter = 0;
   for (const [streamId, streamNotes] of byStream) {
-    // Quantize onsets to 32nd-note grid so expression inference and slicing share exact alignment.
-    const normalized = streamNotes
-      .map((n) => ({
-        ...n,
-        onset: quantizeQuarterTo32nd(n.onset),
-      }))
-      .sort((a, b) => {
-        const cmp = ratCmp(a.onset, b.onset);
-        if (cmp !== 0) {
-          return cmp;
-        }
-        return pitchToMidicents(a.pitch) - pitchToMidicents(b.pitch);
-      });
+    const currentStreamIdx = streamCounter;
+    streamCounter += 1;
 
-    const distinctOnsets: NotationRational[] = [];
-    const maxDurByOnset = new Map<string, NotationRational>();
-    for (const note of normalized) {
-      const onsetKey = `${note.onset.num}/${note.onset.den}`;
-      if (
-        distinctOnsets.length === 0 ||
-        !ratEq(distinctOnsets[distinctOnsets.length - 1], note.onset)
-      ) {
-        distinctOnsets.push(note.onset);
+    // Sort on exact rational onsets first so tuplet detection preserves sub-32nd rationals.
+    const exactSorted = [...streamNotes].sort((a, b) => {
+      const cmp = ratCmp(a.onset, b.onset);
+      if (cmp !== 0) {
+        return cmp;
       }
-      const prevMax = maxDurByOnset.get(onsetKey);
-      if (!prevMax || ratCmp(note.duration, prevMax) > 0) {
-        maxDurByOnset.set(onsetKey, note.duration);
-      }
-    }
-
-    const nextOnsetMap = new Map<string, NotationRational>();
-    for (let i = 0; i < distinctOnsets.length - 1; i += 1) {
-      const curr = distinctOnsets[i];
-      nextOnsetMap.set(`${curr.num}/${curr.den}`, ratSub(distinctOnsets[i + 1], curr));
-    }
-
-    const exprMap = inferVoiceExpressions(normalized, {
-      showDynamics: opts.showDynamics,
-      showArticulations: opts.showArticulations,
-      staccatoShorthand: opts.staccatoShorthand,
+      return pitchToMidicents(a.pitch) - pitchToMidicents(b.pitch);
     });
 
-    for (const note of normalized) {
-      const onsetKey = `${note.onset.num}/${note.onset.den}`;
-      const interOnset = nextOnsetMap.get(onsetKey);
-      const maxDurAtOnset = maxDurByOnset.get(onsetKey) ?? note.duration;
-      const allowChordStaccato =
-        opts.staccatoShorthand && canUseStaccatoShorthand(maxDurAtOnset, interOnset);
+    const voiceLanes = partitionStreamIntoVoiceLanes(exactSorted);
 
-      const snapped = snapNoteDuration(note.duration, interOnset, {
-        staccatoShorthand: allowChordStaccato,
+    for (let laneIdx = 0; laneIdx < voiceLanes.length; laneIdx += 1) {
+      const laneNotes = voiceLanes[laneIdx];
+      const exactOnsets: NotationRational[] = [];
+      const exactMaxDurByOnset = new Map<string, NotationRational>();
+      for (const note of laneNotes) {
+        const onsetKey = `${note.onset.num}/${note.onset.den}`;
+        if (exactOnsets.length === 0 || !ratEq(exactOnsets[exactOnsets.length - 1], note.onset)) {
+          exactOnsets.push(note.onset);
+        }
+        const prevMax = exactMaxDurByOnset.get(onsetKey);
+        if (!prevMax || ratCmp(note.duration, prevMax) > 0) {
+          exactMaxDurByOnset.set(onsetKey, note.duration);
+        }
+      }
+
+      const exactNextOnsetMap = new Map<string, NotationRational>();
+      for (let i = 0; i < exactOnsets.length - 1; i += 1) {
+        const curr = exactOnsets[i];
+        exactNextOnsetMap.set(`${curr.num}/${curr.den}`, ratSub(exactOnsets[i + 1], curr));
+      }
+
+      const exprMap = inferVoiceExpressions(laneNotes, {
+        showDynamics: opts.showDynamics,
+        showArticulations: opts.showArticulations,
+        staccatoShorthand: opts.staccatoShorthand,
       });
-      const slices = splitNoteAcrossBarsAndBeats(note.onset, snapped.duration, measureGrid);
-      const expr = exprMap.get(note.id);
 
-      for (let idx = 0; idx < slices.length; idx += 1) {
-        const slice = slices[idx];
-        const prepared: PreparedSlice = {
-          streamId,
-          sourceNote: note,
-          slice,
-          sliceIndex: idx,
-          totalSlices: slices.length,
-          snappedStaccato: snapped.staccato,
-          expression: expr,
+      // Pre-snap 95%-gated durations against this lane's exact inter-onset for tuplet candidacy.
+      const rawEntries: RawStreamNoteEntry[] = laneNotes.map((note) => {
+        const onsetKey = `${note.onset.num}/${note.onset.den}`;
+        const interOnset = exactNextOnsetMap.get(onsetKey);
+        const maxDurAtOnset = exactMaxDurByOnset.get(onsetKey) ?? note.duration;
+        const allowChordStaccato =
+          opts.staccatoShorthand && canUseStaccatoShorthand(maxDurAtOnset, interOnset);
+
+        let candidateDuration = note.duration;
+        let candidateStaccato = false;
+        if (interOnset && ratCmp(interOnset, RAT_ZERO) > 0) {
+          if (allowChordStaccato) {
+            candidateDuration = interOnset;
+            candidateStaccato = true;
+          } else {
+            const ratio = ratToNumber(note.duration) / ratToNumber(interOnset);
+            if (ratio >= 0.85 && ratio <= 1.25) {
+              candidateDuration = interOnset;
+            }
+          }
+        }
+
+        return {
+          note,
+          candidateDuration,
+          candidateStaccato,
+          expression: exprMap.get(note.id),
         };
-        const barList = slicesByMeasure.get(slice.measureIndex);
-        if (barList) {
-          barList.push(prepared);
+      });
+
+      const laneBuckets: {
+        readonly onset: NotationRational;
+        readonly duration: NotationRational;
+        readonly entries: RawStreamNoteEntry[];
+      }[] = [];
+      for (const entry of rawEntries) {
+        const last = laneBuckets[laneBuckets.length - 1];
+        if (
+          last &&
+          ratEq(last.onset, entry.note.onset) &&
+          ratEq(last.duration, entry.candidateDuration)
+        ) {
+          last.entries.push(entry);
         } else {
-          slicesByMeasure.set(slice.measureIndex, [prepared]);
+          laneBuckets.push({
+            onset: entry.note.onset,
+            duration: entry.candidateDuration,
+            entries: [entry],
+          });
+        }
+      }
+
+      const consumedNoteIds = new Set<string>();
+      const consumedNoteMeasures = new Set<string>();
+      const unconsumedBarPieces: {
+        readonly bar: MeasureSpan;
+        readonly piece: RawTupletBucket;
+        readonly nextOnsetInBar?: NotationRational;
+      }[] = [];
+
+      // Run exact-rational tuplet detection per measure on bar-clipped pieces of this voice lane
+      // so notes tied across barlines (e.g., 5/5 quintuplet held into the next bar) stay intact.
+      for (const bar of measureGrid) {
+        const barCandidates: RawTupletBucket[] = [];
+        for (let bIdx = 0; bIdx < laneBuckets.length; bIdx += 1) {
+          const bucket = laneBuckets[bIdx];
+          const bStart = bucket.onset;
+          const bEnd = ratAdd(bStart, bucket.duration);
+          if (ratCmp(bEnd, bar.startQuarter) > 0 && ratCmp(bStart, bar.endQuarter) < 0) {
+            const clippedStart = ratCmp(bStart, bar.startQuarter) < 0 ? bar.startQuarter : bStart;
+            const clippedEnd = ratCmp(bEnd, bar.endQuarter) > 0 ? bar.endQuarter : bEnd;
+            const clippedDuration = ratSub(clippedEnd, clippedStart);
+            barCandidates.push({
+              id: `m${bar.measureIndex}-b${bIdx}`,
+              onset: clippedStart,
+              localOnset: ratSub(clippedStart, bar.startQuarter),
+              duration: clippedDuration,
+              carryTieStop: ratCmp(bStart, bar.startQuarter) < 0,
+              carryTieStart: ratCmp(bEnd, bar.endQuarter) > 0,
+              entries: bucket.entries,
+            });
+          }
+        }
+        if (barCandidates.length === 0) {
+          continue;
+        }
+
+        const detected = detectTupletsInMeasure(
+          barCandidates,
+          bar.measureIndex,
+          bar.timeSignature,
+          `s${currentStreamIdx}l${laneIdx}`
+        );
+
+        for (const group of detected.groups) {
+          const eventPartsById = new Map<
+            string,
+            {
+              readonly event: RawTupletBucket;
+              readonly parts: {
+                readonly localOnset: NotationRational;
+                readonly duration: NotationRational;
+                readonly durationSpec: NoteDurationSpec;
+                readonly tieStart: boolean;
+                readonly tieStop: boolean;
+              }[];
+            }
+          >();
+
+          for (const slice of group.slices) {
+            if (slice.kind === 'rest') {
+              pushTupletRest(bar.measureIndex, {
+                streamId,
+                localOnset: slice.localOnset,
+                duration: slice.duration,
+                durationSpec: slice.durationSpec,
+                tuplet: slice.tuplet,
+              });
+              continue;
+            }
+            if (!slice.event) {
+              continue;
+            }
+            const part = {
+              localOnset: slice.localOnset,
+              duration: slice.duration,
+              durationSpec: slice.durationSpec,
+              tieStart: slice.tieStart,
+              tieStop: slice.tieStop,
+            };
+            const existing = eventPartsById.get(slice.event.id);
+            if (existing) {
+              existing.parts.push(part);
+            } else {
+              eventPartsById.set(slice.event.id, { event: slice.event, parts: [part] });
+            }
+          }
+
+          for (const { event, parts } of eventPartsById.values()) {
+            const sliceOffset = event.carryTieStop ? 1 : 0;
+            const totalSlices = parts.length + sliceOffset + (event.carryTieStart ? 1 : 0);
+            for (let idx = 0; idx < parts.length; idx += 1) {
+              const part = parts[idx];
+              const sliceObj: RhythmicSlice = {
+                measureIndex: bar.measureIndex,
+                onset: ratAdd(bar.startQuarter, part.localOnset),
+                localOnset: part.localOnset,
+                duration: part.duration,
+                durationSpec: part.durationSpec,
+                tieStart: part.tieStart || (idx === parts.length - 1 && event.carryTieStart),
+                tieStop: part.tieStop || (idx === 0 && event.carryTieStop),
+              };
+              for (const entry of event.entries) {
+                consumedNoteIds.add(entry.note.id);
+                consumedNoteMeasures.add(`${entry.note.id}@${bar.measureIndex}`);
+                pushSlice(bar.measureIndex, {
+                  streamId,
+                  sourceNote: entry.note,
+                  slice: sliceObj,
+                  sliceIndex: sliceOffset + idx,
+                  totalSlices,
+                  snappedStaccato: entry.candidateStaccato,
+                  expression: entry.expression,
+                  tuplet: group.spec,
+                });
+              }
+            }
+          }
+        }
+
+        for (let rIdx = 0; rIdx < detected.remainingEvents.length; rIdx += 1) {
+          const piece = detected.remainingEvents[rIdx];
+          const nextPiece = detected.remainingEvents[rIdx + 1];
+          unconsumedBarPieces.push({
+            bar,
+            piece,
+            nextOnsetInBar: nextPiece ? nextPiece.onset : bar.endQuarter,
+          });
+        }
+      }
+
+      // Emit binary 32nd continuation slices for notes that crossed between a tuplet bar and a
+      // non-tuplet bar (e.g., quintuplet pickup tied into a whole note in the next measure).
+      for (const { bar, piece, nextOnsetInBar } of unconsumedBarPieces) {
+        const partialEntries = piece.entries.filter(
+          (entry) =>
+            consumedNoteIds.has(entry.note.id) &&
+            !consumedNoteMeasures.has(`${entry.note.id}@${bar.measureIndex}`)
+        );
+        if (partialEntries.length === 0) {
+          continue;
+        }
+        const qStart = quantizeQuarterTo32nd(piece.onset);
+        const interOnset =
+          nextOnsetInBar && ratCmp(nextOnsetInBar, qStart) > 0
+            ? ratSub(nextOnsetInBar, qStart)
+            : undefined;
+        const snapped = snapNoteDuration(piece.duration, interOnset, {
+          staccatoShorthand: false,
+        });
+        const maxDurInBar = ratSub(bar.endQuarter, qStart);
+        const clampedDur =
+          ratCmp(snapped.duration, maxDurInBar) > 0 ? maxDurInBar : snapped.duration;
+        const slices = splitNoteAcrossBarsAndBeats(qStart, clampedDur, [bar]);
+        const sliceOffset = piece.carryTieStop ? 1 : 0;
+        const totalSlices = slices.length + sliceOffset + (piece.carryTieStart ? 1 : 0);
+
+        for (let idx = 0; idx < slices.length; idx += 1) {
+          const base = slices[idx];
+          const sliceObj: RhythmicSlice = {
+            ...base,
+            tieStart: base.tieStart || (idx === slices.length - 1 && piece.carryTieStart),
+            tieStop: base.tieStop || (idx === 0 && piece.carryTieStop),
+          };
+          for (const entry of partialEntries) {
+            pushSlice(sliceObj.measureIndex, {
+              streamId,
+              sourceNote: entry.note,
+              slice: sliceObj,
+              sliceIndex: sliceOffset + idx,
+              totalSlices,
+              snappedStaccato: false,
+              expression: entry.expression,
+            });
+          }
+        }
+      }
+
+      // Fallback to binary 32nd quantization for all notes in this lane never claimed by a tuplet.
+      const quantizedRemaining = laneNotes
+        .filter((n) => !consumedNoteIds.has(n.id))
+        .map((n) => ({
+          ...n,
+          onset: quantizeQuarterTo32nd(n.onset),
+        }))
+        .sort((a, b) => {
+          const cmp = ratCmp(a.onset, b.onset);
+          if (cmp !== 0) {
+            return cmp;
+          }
+          return pitchToMidicents(a.pitch) - pitchToMidicents(b.pitch);
+        });
+
+      const distinctOnsets: NotationRational[] = [];
+      const maxDurByOnset = new Map<string, NotationRational>();
+      for (const note of quantizedRemaining) {
+        const onsetKey = `${note.onset.num}/${note.onset.den}`;
+        if (
+          distinctOnsets.length === 0 ||
+          !ratEq(distinctOnsets[distinctOnsets.length - 1], note.onset)
+        ) {
+          distinctOnsets.push(note.onset);
+        }
+        const prevMax = maxDurByOnset.get(onsetKey);
+        if (!prevMax || ratCmp(note.duration, prevMax) > 0) {
+          maxDurByOnset.set(onsetKey, note.duration);
+        }
+      }
+
+      const nextOnsetMap = new Map<string, NotationRational>();
+      for (let i = 0; i < distinctOnsets.length - 1; i += 1) {
+        const curr = distinctOnsets[i];
+        nextOnsetMap.set(`${curr.num}/${curr.den}`, ratSub(distinctOnsets[i + 1], curr));
+      }
+
+      for (const note of quantizedRemaining) {
+        const onsetKey = `${note.onset.num}/${note.onset.den}`;
+        const interOnset = nextOnsetMap.get(onsetKey);
+        const maxDurAtOnset = maxDurByOnset.get(onsetKey) ?? note.duration;
+        const allowChordStaccato =
+          opts.staccatoShorthand && canUseStaccatoShorthand(maxDurAtOnset, interOnset);
+
+        const snapped = snapNoteDuration(note.duration, interOnset, {
+          staccatoShorthand: allowChordStaccato,
+        });
+        const slices = splitNoteAcrossBarsAndBeats(note.onset, snapped.duration, measureGrid);
+        const expr = exprMap.get(note.id);
+
+        for (let idx = 0; idx < slices.length; idx += 1) {
+          const slice = slices[idx];
+          pushSlice(slice.measureIndex, {
+            streamId,
+            sourceNote: note,
+            slice,
+            sliceIndex: idx,
+            totalSlices: slices.length,
+            snappedStaccato: snapped.staccato,
+            expression: expr,
+          });
         }
       }
     }
   }
 
-  return slicesByMeasure;
+  return { slicesByMeasure, tupletRestsByMeasure };
 }
 
-function groupStreamSlicesIntoEvents(slices: readonly PreparedSlice[]): readonly ChordEvent[] {
+function groupStreamSlicesIntoEvents(
+  slices: readonly PreparedSlice[],
+  tupletRests: readonly TupletRestEntry[]
+): readonly ChordEvent[] {
   const sorted = [...slices].sort((a, b) => {
     const onsetDiff = ratCmp(a.slice.localOnset, b.slice.localOnset);
     if (onsetDiff !== 0) {
@@ -175,27 +582,57 @@ function groupStreamSlicesIntoEvents(slices: readonly PreparedSlice[]): readonly
       duration: head.slice.duration,
       durationSpec: head.slice.durationSpec,
       slices: bucket,
+      tuplet: head.tuplet,
     });
     i = j;
   }
+
+  for (const rest of tupletRests) {
+    events.push({
+      localOnset: rest.localOnset,
+      duration: rest.duration,
+      durationSpec: rest.durationSpec,
+      slices: [],
+      tuplet: rest.tuplet,
+      isRest: true,
+    });
+  }
+
+  events.sort((a, b) => ratCmp(a.localOnset, b.localOnset));
   return events;
 }
 
 function partitionIntoNonOverlappingLanes(events: readonly ChordEvent[]): readonly ChordEvent[][] {
-  const lanes: { end: NotationRational; events: ChordEvent[] }[] = [];
+  const lanes: { end: NotationRational; lastTupletId?: string; events: ChordEvent[] }[] = [];
   for (const event of events) {
     let placed = false;
-    for (const lane of lanes) {
-      if (ratCmp(lane.end, event.localOnset) <= 0) {
-        lane.events.push(event);
-        lane.end = ratAdd(event.localOnset, event.duration);
-        placed = true;
-        break;
+    const evTupletId = event.tuplet?.id;
+    if (evTupletId) {
+      for (const lane of lanes) {
+        if (lane.lastTupletId === evTupletId && ratCmp(lane.end, event.localOnset) <= 0) {
+          lane.events.push(event);
+          lane.end = ratAdd(event.localOnset, event.duration);
+          lane.lastTupletId = evTupletId;
+          placed = true;
+          break;
+        }
+      }
+    }
+    if (!placed) {
+      for (const lane of lanes) {
+        if (ratCmp(lane.end, event.localOnset) <= 0) {
+          lane.events.push(event);
+          lane.end = ratAdd(event.localOnset, event.duration);
+          lane.lastTupletId = evTupletId;
+          placed = true;
+          break;
+        }
       }
     }
     if (!placed) {
       lanes.push({
         end: ratAdd(event.localOnset, event.duration),
+        lastTupletId: evTupletId,
         events: [event],
       });
     }
@@ -241,7 +678,12 @@ function canMergeLaneAsChordsOrDisjoint(
       const exStart = ex.localOnset;
       const exEnd = ratAdd(exStart, ex.duration);
       if (ratCmp(incStart, exEnd) < 0 && ratCmp(exStart, incEnd) < 0) {
-        if (!ratEq(incStart, exStart) || !ratEq(inc.duration, ex.duration)) {
+        if (
+          inc.isRest ||
+          ex.isRest ||
+          !ratEq(incStart, exStart) ||
+          !ratEq(inc.duration, ex.duration)
+        ) {
           return false;
         }
       }
@@ -259,10 +701,16 @@ function mergeEventsIntoVoice(
   let i = 0;
   while (i < combined.length) {
     const first = combined[i];
+    if (first.isRest) {
+      merged.push(first);
+      i += 1;
+      continue;
+    }
     const slices = [...first.slices];
     let j = i + 1;
     while (
       j < combined.length &&
+      !combined[j].isRest &&
       ratEq(combined[j].localOnset, first.localOnset) &&
       ratEq(combined[j].duration, first.duration)
     ) {
@@ -277,6 +725,7 @@ function mergeEventsIntoVoice(
       duration: first.duration,
       durationSpec: first.durationSpec,
       slices,
+      ...(first.tuplet ? { tuplet: first.tuplet } : {}),
     });
     i = j;
   }
@@ -309,6 +758,20 @@ function buildVoiceItemsFromEvents(
         });
         restCounter += 1;
       }
+    }
+
+    if (event.isRest) {
+      items.push({
+        kind: 'rest',
+        id: `m${bar.measureIndex}-v${voiceIndex}-r${restCounter}`,
+        onset: ratAdd(bar.startQuarter, event.localOnset),
+        duration: event.duration,
+        durationSpec: event.durationSpec,
+        ...(event.tuplet ? { tuplet: event.tuplet } : {}),
+      });
+      restCounter += 1;
+      cursor = ratAdd(event.localOnset, event.duration);
+      continue;
     }
 
     const rawScoreNotes: ScoreNote[] = event.slices.map((entry) => {
@@ -353,6 +816,7 @@ function buildVoiceItemsFromEvents(
         duration: event.duration,
         durationSpec: event.durationSpec,
         note: single,
+        ...(event.tuplet ? { tuplet: event.tuplet } : {}),
       });
     } else {
       // Ensure chord noteheads share consistent articulations (staccato only if all agree).
@@ -373,6 +837,7 @@ function buildVoiceItemsFromEvents(
         duration: event.duration,
         durationSpec: event.durationSpec,
         notes: unifiedNotes,
+        ...(event.tuplet ? { tuplet: event.tuplet } : {}),
       });
     }
 
@@ -408,11 +873,16 @@ export function separateMeasureVoices(
   options?: Partial<EngraveOptions>
 ): readonly ScoreMeasure[] {
   const opts: EngraveOptions = { ...DEFAULT_ENGRAVE_OPTIONS, ...options };
-  const slicesByMeasure = prepareSlicesByMeasure(notes, measureGrid, opts);
+  const { slicesByMeasure, tupletRestsByMeasure } = prepareSlicesByMeasure(
+    notes,
+    measureGrid,
+    opts
+  );
   const measures: ScoreMeasure[] = [];
 
   for (const bar of measureGrid) {
     const barSlices = slicesByMeasure.get(bar.measureIndex) ?? [];
+    const barTupletRests = tupletRestsByMeasure.get(bar.measureIndex) ?? [];
     const barLen = ratSub(bar.endQuarter, bar.startQuarter);
 
     if (barSlices.length === 0) {
@@ -449,10 +919,20 @@ export function separateMeasureVoices(
         slicesByStream.set(slice.streamId, [slice]);
       }
     }
+    const restsByStream = new Map<string, TupletRestEntry[]>();
+    for (const rest of barTupletRests) {
+      const bucket = restsByStream.get(rest.streamId);
+      if (bucket) {
+        bucket.push(rest);
+      } else {
+        restsByStream.set(rest.streamId, [rest]);
+      }
+    }
 
     const allLanes: ChordEvent[][] = [];
-    for (const streamSlices of slicesByStream.values()) {
-      const events = groupStreamSlicesIntoEvents(streamSlices);
+    for (const [streamId, streamSlices] of slicesByStream) {
+      const streamRests = restsByStream.get(streamId) ?? [];
+      const events = groupStreamSlicesIntoEvents(streamSlices, streamRests);
       const streamLanes = partitionIntoNonOverlappingLanes(events);
       for (const lane of streamLanes) {
         allLanes.push(lane);
@@ -541,12 +1021,8 @@ export function separateMeasureVoices(
 
     const voiceCount = voiceBuckets.length;
     const voices: ScoreVoice[] = voiceBuckets.map((events, vIdx) => {
-      let stemDirection: 'up' | 'down' | 'auto' = 'auto';
-      if (voiceCount === 2) {
-        stemDirection = vIdx === 0 ? 'up' : 'down';
-      } else if (voiceCount > 2) {
-        stemDirection = vIdx === 0 ? 'up' : vIdx === 1 ? 'down' : 'auto';
-      }
+      const stemDirection: 'up' | 'down' | 'auto' =
+        voiceCount >= 2 ? (vIdx === 0 ? 'up' : 'down') : 'auto';
       return {
         voiceIndex: vIdx,
         stemDirection,

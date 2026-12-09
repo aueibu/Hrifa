@@ -31,7 +31,7 @@ import type { Rational } from '../musicalTime';
 import {
   BARE_RHYTHM_SCENE_SOUND,
   auditionObjectPlan,
-  evaluateScene,
+  createSceneEvaluator,
   type SceneEvaluation,
 } from './evaluateScene';
 import {
@@ -82,6 +82,8 @@ const RAW_AUDITION_CONTEXT = {
   ...defaultAuditionContext,
   rhythmSound: BARE_RHYTHM_SCENE_SOUND,
 };
+
+let fallbackScoreEvaluator: ReturnType<typeof createSceneEvaluator> | null = null;
 
 function toNotationRat(value: Rational): NotationRational {
   return rat(value.numerator, value.denominator);
@@ -413,10 +415,17 @@ export function buildScoreDocument(input: BuildScoreDocumentInput): ScoreDocumen
     input.sourceMode === 'realized' &&
     input.sceneId !== null &&
     includedTracks.some((track) => !track.isVirtualClip);
-  const evaluation = needsSceneEvaluation
-    ? (input.evaluation ??
-      (input.sceneId !== null ? evaluateScene(input.blocks, input.sceneId) : null))
-    : null;
+  let evaluation: SceneEvaluation | null = null;
+  if (needsSceneEvaluation) {
+    if (input.evaluation !== undefined) {
+      evaluation = input.evaluation;
+    } else if (input.sceneId !== null) {
+      fallbackScoreEvaluator ??= createSceneEvaluator();
+      evaluation = fallbackScoreEvaluator.evaluate(input.blocks, input.sceneId, {
+        includeMuted: true,
+      });
+    }
+  }
 
   const trackNotesList: {
     readonly track: TrackEntry;

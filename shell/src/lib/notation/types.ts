@@ -240,6 +240,14 @@ export interface ScoreNote {
   readonly duration: NotationRational;
 }
 
+export interface ScoreTupletSpec {
+  readonly id: string;
+  readonly actual: number;
+  readonly normal: number;
+  readonly unitQuarters: NotationRational;
+  readonly bracketed?: boolean;
+}
+
 export interface ScoreNoteItem {
   readonly kind: 'note';
   readonly id: string;
@@ -247,6 +255,7 @@ export interface ScoreNoteItem {
   readonly duration: NotationRational;
   readonly durationSpec: NoteDurationSpec;
   readonly note: ScoreNote;
+  readonly tuplet?: ScoreTupletSpec;
 }
 
 export interface ScoreChordItem {
@@ -256,6 +265,7 @@ export interface ScoreChordItem {
   readonly duration: NotationRational;
   readonly durationSpec: NoteDurationSpec;
   readonly notes: readonly ScoreNote[];
+  readonly tuplet?: ScoreTupletSpec;
 }
 
 export interface ScoreRestItem {
@@ -264,6 +274,7 @@ export interface ScoreRestItem {
   readonly onset: NotationRational;
   readonly duration: NotationRational;
   readonly durationSpec: NoteDurationSpec;
+  readonly tuplet?: ScoreTupletSpec;
 }
 
 export type ScoreItem = ScoreNoteItem | ScoreChordItem | ScoreRestItem;
