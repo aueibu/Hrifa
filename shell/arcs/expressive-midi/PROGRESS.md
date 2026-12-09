@@ -4,7 +4,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Status
 - Arc: expressive-midi (`arcs/expressive-midi`)
-- Current milestone: M2 (M1 closed 2026-12-09: four-part only OK, sample stays 5)
+- Current milestone: M2 (built, reviewed PASS; human checkpoint)
 - State: active, approved 2026-12-09 ("yes add row and approve arc and begin"; Humdrum row added to M4)
 
 ## Log
@@ -20,6 +20,8 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 | M1 | Table built: 351 pieces listed, 333 four-part built, 18 skipped (5 to 12 parts), 77,395 rows, 0 chords, 10.6 s on 6 workers; sample 5 chorales (`bwv66.6, bwv145.5, bwv269, bwv323, bwv10.7`), 884 rows, 7 columns; `EXPRESSIVEMIDI-1` added | `pytest tests/test_corpus_table.py`: 5 passed (builder, then me twice) | Builder fresh, 89k tokens, 33 calls. Reviewer PASS (52k, 11 calls), 5 Low: fixed #2 (inexact time now raises), #4 (test name), #5 (`FEATURES.md` tie interval 0); #1 to human; #3 (`--only` overwrites `out/`) noted. Iterator has 350 unique pieces; `bwv66.6` added by hand |
 
 | M2 pre | `yarn install --immutable` in this worktree (real `node_modules`, no junction, 20 s); precondition parts green | `typecheck` exit 0; `check:boundaries` ok (1465 files, 0 violations) | Gate itself not run (GOVERNANCE-14: once at arc end) |
+
+| M2 | Splitter scored per staff (one clip per staff, tied pieces merged, 3 grace notes dropped). Full: 76,599 notes, 39.24% expected voice, 53.9% chord-merged, 6.7% wrong voice, 124 split, 0 missing; without chord-merged 85.1%. Sample: 868 notes, 36.98%, without chord-merged 90.4%. `divisi` changes nothing (acts after chords form, `voiceSeparation.ts:961`). Worst: bwv278 b8 bass 19; bwv324 b6 bass 18, treble 18; bwv180.7 b8 bass 16; bwv227.7 b6 bass 16 | vitest `voiceSeparationCorpus.test.ts` 8 passed; pytest `test_export_voice_fixtures.py` 6 passed (me) | Builder 94k + resume 9k. Reviewer FAIL (2 Medium: split class, classifier untested), fixed by builder, focused re-review PASS; I added the grace-note proof test (Low). 2 `[workbench]` items in `BACKLOG.md` (Known small issues). Sample JSON 124 KB (cap is for .ts only): human |
 
 ## C0 results
 - Arcs active: expressive-midi, workbench, interval-placement, ratio-rhythm. Locks: none committed on `main`; the main checkout has workbench's uncommitted `ARCHITECTURE.md` row (not ours).
@@ -41,4 +43,4 @@ None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
 - The `check:expressive-midi` precondition is checked before M2, not M1: M1 is Python only and touches no TS, and this worktree needs `node_modules` first.
 
 ## Next action
-M2 builder running (budget 100k / 50 calls). On its report: rerun its pytest and vitest file myself, reviewer, log agreement figures and five worst measures, file `[workbench]` backlog items, then the M2 human checkpoint (report only, or ratchet).
+M2 human checkpoint: report only, or a ratchet on the committed sample (no drop below 321 of 868 correct); accept the 124 KB sample JSON. Then collapse M2 and write `SCENARIOS.rules.md` (M3a).

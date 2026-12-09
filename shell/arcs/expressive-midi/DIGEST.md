@@ -31,4 +31,7 @@ Builder summary (cost rule 6). Read this plus your milestone section in `ARC.md`
 | `research/expressive-midi/FEATURES.md` | Column contract |
 | `research/expressive-midi/manifest.csv` | One row per chorale: id, source path, encoding software, sha256, license note |
 | `research/expressive-midi/samples/` | Notes-only committed samples |
-| `shell/src/lib/expressive-midi/` | M2 fixtures and corpus test |
+| `research/expressive-midi/export_voice_fixtures.py` | M2 fixtures: per chorale and staff, tied pieces merged, grace notes dropped; default writes the sample JSON, `--all` writes `out/chorale-voices.full.json` |
+| `shell/src/lib/expressive-midi/voiceScore.ts` | Pure scoring: `classifyPieces` (correct, wrongVoice, chordMerged, split, missing), crossing flag, tallies |
+| `shell/src/lib/expressive-midi/voiceSeparationCorpus.test.ts` | Sample report (CI), classifier tests, full-corpus report (skipped when the full JSON is absent). See the printed tables with `--reporter=verbose --disableConsoleIntercept` |
+| `shell/src/lib/expressive-midi/fixtures/chorale-voices.sample.json` | Committed fixture, 5 chorales x 2 staves, 868 notes |
