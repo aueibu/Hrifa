@@ -1,3 +1,4 @@
+import { TRACK_CLEF_SETTINGS, type TrackClefSetting } from '../../../lib/notation/types';
 import { markerColorNames, type MarkerColorName } from '../../../theme/markers';
 import {
   TRACK_PALETTE_HUES,
@@ -153,6 +154,11 @@ export function isTrackColor(value: unknown): value is TrackColor {
   return step === undefined || step === 'deep' || step === 'soft';
 }
 
+/** True when `value` is a supported track clef setting override or `'auto'`. */
+export function isTrackClefSetting(value: unknown): value is TrackClefSetting {
+  return typeof value === 'string' && (TRACK_CLEF_SETTINGS as readonly string[]).includes(value);
+}
+
 /**
  * A Track (TK1a, W-82): one row of an Arranger inside a Collection. It stores its name (the block
  * name), mute, solo, gain/pan/patch/inserts/sends, and optional theme color (`null` for explicit
@@ -172,6 +178,8 @@ export interface TrackData {
   sends?: SendConfig[];
   /** A return track: drawn below the other tracks and mixed beside Master. */
   isReturn?: boolean;
+  /** Notation clef override (`'auto'` or omitted infers from realized pitch range). */
+  readonly clef?: TrackClefSetting;
 }
 
 export interface ObjectData {
@@ -548,6 +556,9 @@ export function validateTrackData(data: unknown): string | null {
   }
   if (data.isReturn !== undefined && typeof data.isReturn !== 'boolean') {
     return 'A track return flag must be a boolean.';
+  }
+  if (data.clef !== undefined && !isTrackClefSetting(data.clef)) {
+    return 'A track clef must be auto, grand, percussion, or a standard clef.';
   }
   const gainErr = validateGainDb(data.gainDb);
   if (gainErr) {

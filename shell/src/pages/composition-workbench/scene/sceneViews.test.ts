@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { registerDataBlockType } from '../dataBlocks/registry';
 import { collectionBlock, collectionTestType } from '../dataBlocks/testTypes';
-import { claveBlock, objectBlock } from './sceneTestHelpers';
+import { claveBlock, objectBlock, trackBlock } from './sceneTestHelpers';
+import { trackDataOf } from './sceneTypes';
 import { sceneViewBlocks } from './sceneViews';
 
 let unregister: () => void;
@@ -60,5 +61,36 @@ describe('scene views follow references through data-blocks', () => {
     expect(next[0]).toBe(view[0]);
     expect(next[1]).toBe(view[1]);
     expect(next[2].name).toBe('Deep renamed');
+  });
+});
+
+describe('track clef stripping across non-score views', () => {
+  it('strips clef from arranger, structure, and mixer cuts and preserves view identity', () => {
+    const baseTrack = trackBlock('clef-t1', false, 'Cello');
+    const withClef = (clef?: 'auto' | 'tenor' | 'bass') => [
+      {
+        ...baseTrack,
+        payload: {
+          kind: 'record' as const,
+          data: {
+            ...trackDataOf(baseTrack)!,
+            gainDb: -3,
+            pan: 0.2,
+            ...(clef === undefined ? {} : { clef }),
+          },
+        },
+      },
+    ];
+
+    const omitted = withClef(undefined);
+    const tenor = withClef('tenor');
+    const bass = withClef('bass');
+
+    for (const kind of ['arranger', 'structure', 'mixer'] as const) {
+      const first = sceneViewBlocks(kind, omitted);
+      expect(trackDataOf(first[0])?.clef).toBeUndefined();
+      expect(sceneViewBlocks(kind, tenor)).toBe(first);
+      expect(sceneViewBlocks(kind, bass)).toBe(first);
+    }
   });
 });

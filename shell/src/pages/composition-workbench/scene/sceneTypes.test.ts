@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TRACK_CLEF_SETTINGS } from '../../../lib/notation/types';
 import { dataBlockUsers, deleteBlockFromProject } from '../dataBlocks/dataBlockRefs';
 import { blockRefs, dataBlockTypeOf, repointBlockRef, validateBlock } from '../dataBlocks/registry';
 import { rational } from '../musicalTime';
@@ -10,6 +11,7 @@ import {
   createBlankScene,
   createBlankTrack,
   isLibraryObject,
+  isTrackClefSetting,
   isTrackColor,
   libraryObjectsOf,
   objectDataOf,
@@ -92,6 +94,37 @@ describe('the track record type', () => {
     expect(isTrackColor('blue:studio')).toBe(false);
     expect(isTrackColor('teal:deep')).toBe(false);
     expect(isTrackColor('blue:deep:extra')).toBe(false);
+  });
+
+  it('validates optional TrackData.clef settings and preserves them across round-trips', () => {
+    const check = (data: unknown) =>
+      validateBlock({ ...createBlankTrack(request), payload: { kind: 'record', data } });
+
+    expect(check({ mute: false })).toBeNull();
+    for (const clef of TRACK_CLEF_SETTINGS) {
+      expect(isTrackClefSetting(clef)).toBe(true);
+      expect(check({ mute: false, clef })).toBeNull();
+    }
+
+    expect(isTrackClefSetting('soprano')).toBe(false);
+    expect(isTrackClefSetting('')).toBe(false);
+    expect(isTrackClefSetting(null)).toBe(false);
+    expect(isTrackClefSetting(42)).toBe(false);
+
+    expect(check({ mute: false, clef: 'soprano' })).not.toBeNull();
+    expect(check({ mute: false, clef: '' })).not.toBeNull();
+    expect(check({ mute: false, clef: null })).not.toBeNull();
+    expect(check({ mute: false, clef: 42 })).not.toBeNull();
+
+    const base = createBlankTrack(request);
+    const roundTripped = JSON.parse(
+      JSON.stringify({
+        ...base,
+        payload: { kind: 'record', data: { ...trackDataOf(base)!, clef: 'tenor' } },
+      })
+    );
+    expect(validateBlock(roundTripped)).toBeNull();
+    expect(trackDataOf(roundTripped)?.clef).toBe('tenor');
   });
 });
 

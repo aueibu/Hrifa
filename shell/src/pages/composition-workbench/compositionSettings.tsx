@@ -9,12 +9,15 @@ import {
 } from 'react';
 import { useStoreSelector } from '../../lib/core/react';
 import { createStore, type ReadonlyStore } from '../../lib/core/store';
+import { isKeySignatureSetting, type KeySignatureSetting } from '../../lib/notation';
 import {
   isNotationId,
   isNotationRoot,
   type NotationId,
   type NotationRoot,
 } from '../../lib/pitch-output/notation';
+
+export { isKeySignatureSetting };
 import {
   makePitchSet,
   PITCH_SET_PRESETS,
@@ -68,6 +71,8 @@ export interface CompositionSettings {
   notation: NotationId;
   // Reference letter representing 1/1 (0c) in display notation.
   notationRoot: NotationRoot;
+  // Project-level key signature for Score notation ('auto' resolves from 12-EDO pitchSet, or -7..7 fifths).
+  readonly keySignature: KeySignatureSetting;
   // REAPER-style Solo in Front: Alt+click Solo dims non-soloed tracks instead of muting them.
   soloInFront: boolean;
   // Attenuation applied to non-soloed tracks when Solo in Front is active (dB, default -18).
@@ -135,6 +140,7 @@ export const defaultCompositionSettings: CompositionSettings = {
   pitchSet: defaultProjectPitchSet(12),
   notation: 'default',
   notationRoot: 'C',
+  keySignature: 'auto',
   soloInFront: false,
   soloInFrontDimDb: -18,
 };
@@ -161,6 +167,9 @@ function sanitizeCompositionSettings(raw: unknown): CompositionSettings {
     notationRoot: isNotationRoot(candidate.notationRoot)
       ? candidate.notationRoot
       : defaultCompositionSettings.notationRoot,
+    keySignature: isKeySignatureSetting(candidate.keySignature)
+      ? candidate.keySignature
+      : defaultCompositionSettings.keySignature,
     soloInFront: candidate.soloInFront === true,
     soloInFrontDimDb:
       typeof candidate.soloInFrontDimDb === 'number' && Number.isFinite(candidate.soloInFrontDimDb)
@@ -256,6 +265,7 @@ function readStoredSettings(): CompositionSettings {
 interface CompositionSettingsActions {
   updateSettings(patch: Partial<CompositionSettings>): void;
   updateTransport(patch: Partial<TransportSettings>): void;
+  setKeySignature(next: KeySignatureSetting): void;
 }
 
 interface CompositionSettingsContextValue extends CompositionSettingsActions {
@@ -354,9 +364,15 @@ export function CompositionSettingsProvider({ children }: { children: ReactNode 
     [commit]
   );
 
+  const setKeySignature = useCallback(
+    (next: KeySignatureSetting) =>
+      commit((current) => sanitizeCompositionSettings({ ...current, keySignature: next })),
+    [commit]
+  );
+
   const actions = useMemo(
-    () => ({ updateSettings, updateTransport }),
-    [updateSettings, updateTransport]
+    () => ({ updateSettings, updateTransport, setKeySignature }),
+    [updateSettings, updateTransport, setKeySignature]
   );
 
   return (

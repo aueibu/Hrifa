@@ -13,7 +13,9 @@ import { seedDesk } from '../deskTestUtils';
 import { resetHistory } from '../history';
 import { rationalToNumber } from '../musicalTime';
 import {
+  createStructuralProjector,
   SceneEvaluationProvider,
+  stripMixFields,
   useOptionalSceneEvaluationContext,
 } from './SceneEvaluationContext';
 import { writeSceneSession } from './sceneSession';
@@ -24,7 +26,7 @@ import {
   sceneBlock,
   trackBlock,
 } from './sceneTestHelpers';
-import { objectDataOf } from './sceneTypes';
+import { objectDataOf, trackDataOf } from './sceneTypes';
 
 let actions: DeskActions | undefined;
 let loading = true;
@@ -128,5 +130,25 @@ describe('scene evaluation store (M4d)', () => {
     expect(after.length).toBeGreaterThan(0);
     // Never the old evaluation next to the new tempo, not even in the first commit.
     expect(after.every((entry) => entry.evaluation !== before?.evaluation)).toBe(true);
+  });
+
+  it('strips TrackData.clef in stripMixFields and keeps structural projection identity across clef changes', () => {
+    const base = trackBlock('t-clef', false, 'Cello');
+    const makeTrack = (clef?: 'auto' | 'tenor' | 'bass') => ({
+      ...base,
+      payload: {
+        kind: 'record' as const,
+        data: { ...trackDataOf(base)!, ...(clef === undefined ? {} : { clef }) },
+      },
+    });
+
+    const stripped = stripMixFields(makeTrack('tenor'));
+    expect(trackDataOf(stripped)?.clef).toBeUndefined();
+
+    const project = createStructuralProjector();
+    const first = project([makeTrack(undefined)]);
+    expect(project([makeTrack('auto')])).toBe(first);
+    expect(project([makeTrack('tenor')])).toBe(first);
+    expect(project([makeTrack('bass')])).toBe(first);
   });
 });

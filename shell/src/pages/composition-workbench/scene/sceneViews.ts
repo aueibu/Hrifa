@@ -25,8 +25,9 @@ export type SceneViewKind = 'structure' | 'arranger' | 'mixer';
 
 type Fields = Record<string, unknown>;
 
-const ARRANGER_CUT = ['pan', 'inserts', 'sends', 'synthPatch', 'masterGainDb'];
+const ARRANGER_CUT = ['pan', 'inserts', 'sends', 'synthPatch', 'masterGainDb', 'clef'];
 const STRUCTURE_CUT = [...ARRANGER_CUT, 'gainDb'];
+const MIXER_CUT = ['clef'];
 const MIX_TYPES = new Set([SCENE_TYPE_ID, COLLECTION_TYPE_ID, TRACK_TYPE_ID]);
 
 function isRecord(block: StoredDataBlock): boolean {
@@ -126,7 +127,7 @@ export function sameBlockList(a: readonly StoredDataBlock[], b: readonly StoredD
 }
 
 function createViewProjector(kind: SceneViewKind) {
-  const cut = kind === 'structure' ? STRUCTURE_CUT : kind === 'arranger' ? ARRANGER_CUT : [];
+  const cut = kind === 'structure' ? STRUCTURE_CUT : kind === 'arranger' ? ARRANGER_CUT : MIXER_CUT;
   let lastSource: readonly StoredDataBlock[] | null = null;
   let lastView: readonly StoredDataBlock[] = [];
   let lastById = new Map<string, StoredDataBlock>();

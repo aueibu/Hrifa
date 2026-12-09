@@ -586,6 +586,7 @@ export const SETTINGS_ROWS: readonly {
   action: string;
   change:
     | { transport: { tempo: number } }
+    | { keySignature: 1 | 2 }
     | { settings: { colorByScaleDegree: boolean } | { soloInFront: boolean } };
   nodeKinds: readonly (typeof NODE_KINDS)[number][];
   panels: readonly string[];
@@ -598,6 +599,15 @@ export const SETTINGS_ROWS: readonly {
     // audition and clocks read the tempo when they run; they never subscribe to it.
     action: 'tempo change',
     change: { transport: { tempo: 90 } },
+    nodeKinds: [],
+    panels: [],
+    editorsRedraw: { notes: false, rhythm: false, sequence: false },
+  },
+  {
+    // Project key signature (W-177, Consumer Check 2): no existing node, panel, or data-block editor reads
+    // `keySignature` yet (ScorePanel will join this row in M4b).
+    action: 'key signature',
+    change: { keySignature: 1 },
     nodeKinds: [],
     panels: [],
     editorsRedraw: { notes: false, rhythm: false, sequence: false },
@@ -643,11 +653,17 @@ describe('settings redraw guard', () => {
     // Each row flips its setting (the first application turns it on) so every run is a real change.
     const flips = new Map<string, boolean>();
     let tempo = 90;
+    let keyFifths: 1 | 2 = 2;
     const apply = (row: (typeof SETTINGS_ROWS)[number]) =>
       act(() => {
         if ('transport' in row.change) {
           tempo += 1;
           held.settings?.updateTransport({ tempo });
+          return;
+        }
+        if ('keySignature' in row.change) {
+          keyFifths = keyFifths === 1 ? 2 : 1;
+          held.settings?.setKeySignature(keyFifths);
           return;
         }
         const key = Object.keys(row.change.settings)[0];

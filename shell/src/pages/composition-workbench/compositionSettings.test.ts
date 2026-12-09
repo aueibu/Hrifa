@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react';
+import { KEY_SIGNATURE_FIFTHS } from '../../lib/notation';
 import {
   CompositionSettingsProvider,
   defaultCompositionSettings,
   defaultProjectPitchSet,
+  isKeySignatureSetting,
   projectPitchSetFromPreset,
   useCompositionSettings,
 } from './compositionSettings';
@@ -233,5 +235,47 @@ describe('settings keep the identity of what did not change (M4d)', () => {
     const before = result.current.settings;
     act(() => result.current.updateSettings({ soloInFront: false }));
     expect(result.current.settings).toBe(before);
+  });
+});
+
+describe('project keySignature setting (M3a)', () => {
+  it('defaults to auto and accepts auto plus integer fifths -7..7', () => {
+    expect(defaultCompositionSettings.keySignature).toBe('auto');
+    expect(isKeySignatureSetting('auto')).toBe(true);
+    for (const fifths of KEY_SIGNATURE_FIFTHS) {
+      expect(isKeySignatureSetting(fifths)).toBe(true);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ keySignature: fifths }));
+      const { result, unmount } = renderHook(() => useCompositionSettings(), { wrapper });
+      expect(result.current.settings.keySignature).toBe(fifths);
+      unmount();
+    }
+  });
+
+  it.each([-8, 8, 1.5, 'G', null, Number.NaN])(
+    'sanitizes invalid keySignature (%s) to auto',
+    (bad) => {
+      expect(isKeySignatureSetting(bad)).toBe(false);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ keySignature: bad }));
+      const { result } = renderHook(() => useCompositionSettings(), { wrapper });
+      expect(result.current.settings.keySignature).toBe('auto');
+    }
+  );
+
+  it('updates and persists via setKeySignature while preserving unrelated sub-object identity', () => {
+    const { result, unmount } = renderHook(() => useCompositionSettings(), { wrapper });
+    const before = result.current.settings;
+    act(() => result.current.setKeySignature(2));
+    expect(result.current.settings.keySignature).toBe(2);
+    expect(result.current.settings.transport).toBe(before.transport);
+    expect(result.current.settings.sounds).toBe(before.sounds);
+    expect(result.current.settings.pitchSet).toBe(before.pitchSet);
+
+    const afterTwo = result.current.settings;
+    act(() => result.current.setKeySignature(2));
+    expect(result.current.settings).toBe(afterTwo);
+
+    unmount();
+    const { result: reloaded } = renderHook(() => useCompositionSettings(), { wrapper });
+    expect(reloaded.current.settings.keySignature).toBe(2);
   });
 });

@@ -45,7 +45,7 @@ function isRecordBlock(block: StoredDataBlock): block is RecordBlock {
   return block.payload.kind === 'record';
 }
 
-function stripMixFields(block: StoredDataBlock): StoredDataBlock {
+export function stripMixFields(block: StoredDataBlock): StoredDataBlock {
   if (!isRecordBlock(block)) {
     return block;
   }
@@ -83,11 +83,20 @@ function stripMixFields(block: StoredDataBlock): StoredDataBlock {
       data.pan === undefined &&
       data.synthPatch === undefined &&
       data.inserts === undefined &&
-      data.sends === undefined
+      data.sends === undefined &&
+      data.clef === undefined
     ) {
       return block;
     }
-    const { gainDb: _g, pan: _p, synthPatch: _sp, inserts: _i, sends: _s, ...structural } = data;
+    const {
+      gainDb: _g,
+      pan: _p,
+      synthPatch: _sp,
+      inserts: _i,
+      sends: _s,
+      clef: _c,
+      ...structural
+    } = data;
     return {
       ...block,
       payload: { kind: 'record', data: structural },
