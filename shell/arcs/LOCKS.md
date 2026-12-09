@@ -13,3 +13,4 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
+| src/lib/pitch-output/ | workbench | 2026-12-08 | M1a: export structured spellSpartanPitch, spellSagittal13Pitch, spellNotationPitch |

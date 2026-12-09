@@ -3,6 +3,14 @@ import { pitchToCents, type Pitch } from './pitch';
 export const NOTATION_ROOTS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
 export type NotationRoot = (typeof NOTATION_ROOTS)[number];
 
+export interface SpelledPitch {
+  readonly letter: NotationRoot;
+  readonly glyph: string;
+  readonly octave: number;
+  readonly deltaCents: number;
+  readonly edo12Alteration: -1 | 0 | 1 | null;
+}
+
 interface NaturalNominal {
   letter: NotationRoot;
   fifth: number;
@@ -96,20 +104,26 @@ const SAGITTAL_13_BANDS: readonly SagittalBand[] = [
   { maxAbsCents: Number.POSITIVE_INFINITY, up: '\uE326', down: '\uE327' }, // #11M-up / b11M-down (~167.0c)
 ];
 
-const SAGITTAL_12EDO_PCS = [
-  'C',
-  'C\uE318',
-  'D',
-  'E\uE319',
-  'E',
-  'F',
-  'F\uE318',
-  'G',
-  'A\uE319',
-  'A',
-  'B\uE319',
-  'B',
-] as const;
+interface Edo12Spelling {
+  readonly letter: NotationRoot;
+  readonly glyph: string;
+  readonly alteration: -1 | 0 | 1;
+}
+
+const EDO12_SPELLINGS: readonly Edo12Spelling[] = [
+  { letter: 'C', glyph: '', alteration: 0 },
+  { letter: 'C', glyph: '\uE318', alteration: 1 },
+  { letter: 'D', glyph: '', alteration: 0 },
+  { letter: 'E', glyph: '\uE319', alteration: -1 },
+  { letter: 'E', glyph: '', alteration: 0 },
+  { letter: 'F', glyph: '', alteration: 0 },
+  { letter: 'F', glyph: '\uE318', alteration: 1 },
+  { letter: 'G', glyph: '', alteration: 0 },
+  { letter: 'A', glyph: '\uE319', alteration: -1 },
+  { letter: 'A', glyph: '', alteration: 0 },
+  { letter: 'B', glyph: '\uE319', alteration: -1 },
+  { letter: 'B', glyph: '', alteration: 0 },
+];
 
 function glyphFromBands(deltaCents: number, bands: readonly SagittalBand[]): string {
   const abs = Math.abs(deltaCents);
@@ -122,10 +136,7 @@ function glyphFromBands(deltaCents: number, bands: readonly SagittalBand[]): str
   return deltaCents >= 0 ? last.up : last.down;
 }
 
-function spellCents(
-  totalCents: number,
-  bands: readonly SagittalBand[]
-): { letter: NotationRoot; glyph: string; octave: number } {
+function spellCents(totalCents: number, bands: readonly SagittalBand[]): SpelledPitch {
   const baseOctave = Math.floor(totalCents / 1200);
   let best: { letter: NotationRoot; delta: number; octave: number } | null = null;
   for (let oct = baseOctave - 1; oct <= baseOctave + 1; oct += 1) {
@@ -138,33 +149,52 @@ function spellCents(
     }
   }
   if (!best) {
-    return { letter: 'C', glyph: '', octave: 4 + baseOctave };
+    return {
+      letter: 'C',
+      glyph: '',
+      octave: 4 + baseOctave,
+      deltaCents: 0,
+      edo12Alteration: null,
+    };
   }
   return {
     letter: best.letter,
     glyph: glyphFromBands(best.delta, bands),
     octave: 4 + best.octave,
+    deltaCents: best.delta,
+    edo12Alteration: null,
   };
 }
 
-function format12EdoPitch(step: number, root: NotationRoot): string {
+function spell12EdoPitch(step: number, root: NotationRoot): SpelledPitch {
   const shifted = step + letterRef(root).semitone;
   const oct = Math.floor(shifted / 12);
   const pc = ((shifted % 12) + 12) % 12;
-  return `${SAGITTAL_12EDO_PCS[pc]}${4 + oct}`;
+  const entry = EDO12_SPELLINGS[pc];
+  return {
+    letter: entry.letter,
+    glyph: entry.glyph,
+    octave: 4 + oct,
+    deltaCents: entry.alteration * 100,
+    edo12Alteration: entry.alteration,
+  };
 }
 
 function format12EdoPitchClass(pc: number, root: NotationRoot): string {
   const shifted = pc + letterRef(root).semitone;
   const normalized = ((shifted % 12) + 12) % 12;
-  return SAGITTAL_12EDO_PCS[normalized];
+  const entry = EDO12_SPELLINGS[normalized];
+  return `${entry.letter}${entry.glyph}`;
 }
 
 function modFloor(value: number, divisor: number): number {
   return value - divisor * Math.floor(value / divisor);
 }
 
-function spellMonzo13(pitch: Extract<Pitch, { kind: 'monzo' }>, root: NotationRoot): string | null {
+function spellMonzo13(
+  pitch: Extract<Pitch, { kind: 'monzo' }>,
+  root: NotationRoot
+): SpelledPitch | null {
   for (const [primeStr, exp] of Object.entries(pitch.monzo)) {
     if (exp !== 0 && Number(primeStr) > 13) {
       return null;
@@ -197,19 +227,32 @@ function spellMonzo13(pitch: Extract<Pitch, { kind: 'monzo' }>, root: NotationRo
   if (Math.abs(bestDelta) > 175) {
     return null;
   }
-  return `${natural.letter}${glyphFromBands(bestDelta, SAGITTAL_13_BANDS)}${4 + bestOctave}`;
+  return {
+    letter: natural.letter,
+    glyph: glyphFromBands(bestDelta, SAGITTAL_13_BANDS),
+    octave: 4 + bestOctave,
+    deltaCents: bestDelta,
+    edo12Alteration: null,
+  };
+}
+
+/**
+ * Spells an exact canonical `Pitch` into structured Spartan Sagittal components (SMuFL U+E300..U+E319).
+ */
+export function spellSpartanPitch(pitch: Pitch, root: NotationRoot = 'C'): SpelledPitch {
+  if (pitch.kind === 'edo' && pitch.edo === 12 && Number.isInteger(pitch.step)) {
+    return spell12EdoPitch(pitch.step, root);
+  }
+  const refCents = letterRef(root).cents;
+  return spellCents(pitchToCents(pitch) + refCents, SPARTAN_BANDS);
 }
 
 /**
  * Formats an exact canonical `Pitch` using Spartan Sagittal accidentals (SMuFL U+E300..U+E319).
  */
 export function formatSpartanPitch(pitch: Pitch, root: NotationRoot = 'C'): string {
-  if (pitch.kind === 'edo' && pitch.edo === 12) {
-    return format12EdoPitch(pitch.step, root);
-  }
-  const refCents = letterRef(root).cents;
-  const { letter, glyph, octave } = spellCents(pitchToCents(pitch) + refCents, SPARTAN_BANDS);
-  return `${letter}${glyph}${octave}`;
+  const spelled = spellSpartanPitch(pitch, root);
+  return `${spelled.letter}${spelled.glyph}${spelled.octave}`;
 }
 
 /**
@@ -227,12 +270,12 @@ export function formatSpartanPitchClass(pc: number, edo: number, root: NotationR
 }
 
 /**
- * Formats an exact canonical `Pitch` using 13-limit Sagittal (Spartan + Athenian SMuFL glyphs),
- * with exact prime-factorization fifth spelling for `<= 13`-limit monzos.
+ * Spells an exact canonical `Pitch` into structured 13-limit Sagittal components (Spartan + Athenian
+ * SMuFL glyphs), with exact prime-factorization fifth spelling for `<= 13`-limit monzos.
  */
-export function formatSagittal13Pitch(pitch: Pitch, root: NotationRoot = 'C'): string {
-  if (pitch.kind === 'edo' && pitch.edo === 12) {
-    return format12EdoPitch(pitch.step, root);
+export function spellSagittal13Pitch(pitch: Pitch, root: NotationRoot = 'C'): SpelledPitch {
+  if (pitch.kind === 'edo' && pitch.edo === 12 && Number.isInteger(pitch.step)) {
+    return spell12EdoPitch(pitch.step, root);
   }
   if (pitch.kind === 'monzo') {
     const monzoSpelled = spellMonzo13(pitch, root);
@@ -241,8 +284,16 @@ export function formatSagittal13Pitch(pitch: Pitch, root: NotationRoot = 'C'): s
     }
   }
   const refCents = letterRef(root).cents;
-  const { letter, glyph, octave } = spellCents(pitchToCents(pitch) + refCents, SAGITTAL_13_BANDS);
-  return `${letter}${glyph}${octave}`;
+  return spellCents(pitchToCents(pitch) + refCents, SAGITTAL_13_BANDS);
+}
+
+/**
+ * Formats an exact canonical `Pitch` using 13-limit Sagittal (Spartan + Athenian SMuFL glyphs),
+ * with exact prime-factorization fifth spelling for `<= 13`-limit monzos.
+ */
+export function formatSagittal13Pitch(pitch: Pitch, root: NotationRoot = 'C'): string {
+  const spelled = spellSagittal13Pitch(pitch, root);
+  return `${spelled.letter}${spelled.glyph}${spelled.octave}`;
 }
 
 /**

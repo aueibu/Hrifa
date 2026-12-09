@@ -5,10 +5,19 @@ import {
   formatSagittal13PitchClass,
   formatSpartanPitch,
   formatSpartanPitchClass,
+  spellSagittal13Pitch,
+  spellSpartanPitch,
   type NotationRoot,
+  type SpelledPitch,
 } from './sagittal';
 
-export { NOTATION_ROOTS, type NotationRoot };
+export {
+  NOTATION_ROOTS,
+  spellSagittal13Pitch,
+  spellSpartanPitch,
+  type NotationRoot,
+  type SpelledPitch,
+};
 
 export const NOTATION_IDS = ['default', 'sagittal-spartan', 'sagittal-13lim'] as const;
 export type NotationId = (typeof NOTATION_IDS)[number];
@@ -21,6 +30,8 @@ export interface NotationSystem {
   formatPitch(pitch: Pitch, root?: NotationRoot): string | null;
   /** Returns a formatted pitch-class string, or `null` to defer to the caller's default formatter. */
   formatPitchClass(pc: number, edo: number, root?: NotationRoot): string | null;
+  /** Returns structured Sagittal spelling fields, or `null` when `'default'` defers to callers. */
+  spellPitch(pitch: Pitch, root?: NotationRoot): SpelledPitch | null;
 }
 
 export const NOTATION_SYSTEMS: readonly NotationSystem[] = [
@@ -30,6 +41,7 @@ export const NOTATION_SYSTEMS: readonly NotationSystem[] = [
     description: 'Standard Hrifa 12-EDO / meantone / ratio labels.',
     formatPitch: () => null,
     formatPitchClass: () => null,
+    spellPitch: () => null,
   },
   {
     id: 'sagittal-spartan',
@@ -37,6 +49,7 @@ export const NOTATION_SYSTEMS: readonly NotationSystem[] = [
     description: 'Core Spartan Sagittal microtonal accidentals via SMuFL BravuraText.',
     formatPitch: formatSpartanPitch,
     formatPitchClass: formatSpartanPitchClass,
+    spellPitch: spellSpartanPitch,
   },
   {
     id: 'sagittal-13lim',
@@ -44,6 +57,7 @@ export const NOTATION_SYSTEMS: readonly NotationSystem[] = [
     description: 'Exact 13-limit prime-factorized Sagittal (Spartan + Athenian SMuFL glyphs).',
     formatPitch: formatSagittal13Pitch,
     formatPitchClass: formatSagittal13PitchClass,
+    spellPitch: spellSagittal13Pitch,
   },
 ];
 
@@ -76,4 +90,12 @@ export function formatNotationPitchClass(
   root: NotationRoot = 'C'
 ): string | null {
   return getNotationSystem(id).formatPitchClass(pc, edo, root);
+}
+
+export function spellNotationPitch(
+  pitch: Pitch,
+  id: NotationId,
+  root: NotationRoot = 'C'
+): SpelledPitch | null {
+  return getNotationSystem(id).spellPitch(pitch, root);
 }

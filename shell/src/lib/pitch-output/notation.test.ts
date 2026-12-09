@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   formatNotationPitch,
   formatNotationPitchClass,
+  getNotationSystem,
   isNotationId,
   isNotationRoot,
+  spellNotationPitch,
+  spellSagittal13Pitch,
+  spellSpartanPitch,
 } from './notation';
 import { centsPitch, edoPitch, monzoPitch } from './pitch';
 
@@ -110,5 +114,136 @@ describe('notation pipeline & Spartan / 13-limit Sagittal', () => {
   it('wraps octaves cleanly across the B/C boundary', () => {
     // -20c from C4 should spell as C4 lowered by 5C (\uE303), not B3 raised
     expect(formatNotationPitch(centsPitch(-20), 'sagittal-spartan')).toBe('C\uE3034');
+  });
+
+  it('produces structured SpelledPitch matching formatted strings across systems and pitches', () => {
+    const samples = [
+      edoPitch(12, 0),
+      edoPitch(12, 6),
+      edoPitch(12, -1),
+      edoPitch(19, 3),
+      edoPitch(19, 11),
+      edoPitch(31, 5),
+      edoPitch(31, 18),
+      monzoPitch({ 5: 1, 2: -2 }),
+      monzoPitch({ 7: 1, 2: -2 }),
+      monzoPitch({ 11: 1, 2: -3 }),
+      monzoPitch({ 13: 1, 2: -3 }),
+      centsPitch(-20),
+      centsPitch(350),
+    ];
+
+    for (const root of ['C', 'D', 'A'] as const) {
+      for (const pitch of samples) {
+        const spartan = spellNotationPitch(pitch, 'sagittal-spartan', root);
+        const directSpartan = spellSpartanPitch(pitch, root);
+        expect(spartan).toEqual(directSpartan);
+        expect(spartan).toEqual(getNotationSystem('sagittal-spartan').spellPitch(pitch, root));
+        expect(`${directSpartan.letter}${directSpartan.glyph}${directSpartan.octave}`).toBe(
+          formatNotationPitch(pitch, 'sagittal-spartan', root)
+        );
+
+        const sag13 = spellNotationPitch(pitch, 'sagittal-13lim', root);
+        const directSag13 = spellSagittal13Pitch(pitch, root);
+        expect(sag13).toEqual(directSag13);
+        expect(sag13).toEqual(getNotationSystem('sagittal-13lim').spellPitch(pitch, root));
+        expect(`${directSag13.letter}${directSag13.glyph}${directSag13.octave}`).toBe(
+          formatNotationPitch(pitch, 'sagittal-13lim', root)
+        );
+
+        expect(spellNotationPitch(pitch, 'default', root)).toBeNull();
+        expect(getNotationSystem('default').spellPitch(pitch, root)).toBeNull();
+      }
+    }
+  });
+
+  it('returns exact Scenario S5 structured fields under sagittal-13lim and non-C roots', () => {
+    const fSharp4 = spellNotationPitch(edoPitch(12, 6), 'sagittal-13lim', 'C');
+    expect(fSharp4).toEqual({
+      letter: 'F',
+      glyph: '\uE318',
+      octave: 4,
+      deltaCents: 100,
+      edo12Alteration: 1,
+    });
+
+    const ji54 = spellNotationPitch(monzoPitch({ 5: 1, 2: -2 }), 'sagittal-13lim', 'C');
+    expect(ji54).toMatchObject({
+      letter: 'E',
+      glyph: '\uE303',
+      octave: 4,
+      edo12Alteration: null,
+    });
+    expect(ji54?.deltaCents).toBeCloseTo(1200 * Math.log2(5 / 4) - 1200 * Math.log2(81 / 64), 6);
+
+    const ji74 = spellNotationPitch(monzoPitch({ 7: 1, 2: -2 }), 'sagittal-13lim', 'C');
+    expect(ji74).toMatchObject({
+      letter: 'B',
+      glyph: '\uE321',
+      octave: 4,
+      edo12Alteration: null,
+    });
+    expect(ji74?.deltaCents).toBeCloseTo(1200 * Math.log2(7 / 4) - 1200 * Math.log2(243 / 128), 6);
+
+    const fNatural4 = spellNotationPitch(edoPitch(12, 5), 'sagittal-13lim', 'C');
+    expect(fNatural4).toEqual({
+      letter: 'F',
+      glyph: '',
+      octave: 4,
+      deltaCents: 0,
+      edo12Alteration: 0,
+    });
+
+    // Non-C root shifts: 12-EDO step 3 over D -> F natural 4; 5/4 over A -> C#5-down (\uE314)
+    expect(spellNotationPitch(edoPitch(12, 3), 'sagittal-13lim', 'D')).toEqual({
+      letter: 'F',
+      glyph: '',
+      octave: 4,
+      deltaCents: 0,
+      edo12Alteration: 0,
+    });
+    expect(spellNotationPitch(edoPitch(12, 1), 'sagittal-13lim', 'D')).toEqual({
+      letter: 'E',
+      glyph: '\uE319',
+      octave: 4,
+      deltaCents: -100,
+      edo12Alteration: -1,
+    });
+    expect(spellNotationPitch(monzoPitch({ 5: 1, 2: -2 }), 'sagittal-13lim', 'A')).toMatchObject({
+      letter: 'C',
+      glyph: '\uE314',
+      octave: 5,
+      edo12Alteration: null,
+    });
+  });
+
+  it('handles fractional 12-EDO steps, >13-limit and >175c monzo fallbacks, and deep negative octaves', () => {
+    const frac12 = spellNotationPitch(edoPitch(12, 1.5), 'sagittal-13lim', 'C');
+    expect(frac12).not.toBeNull();
+    expect(frac12?.edo12Alteration).toBeNull();
+    expect(formatNotationPitch(edoPitch(12, 1.5), 'sagittal-13lim', 'C')).toBe(
+      `${frac12?.letter}${frac12?.glyph}${frac12?.octave}`
+    );
+
+    const prime17 = spellNotationPitch(monzoPitch({ 17: 1, 2: -4 }), 'sagittal-13lim', 'C');
+    expect(prime17).not.toBeNull();
+    expect(prime17?.edo12Alteration).toBeNull();
+    expect(formatNotationPitch(monzoPitch({ 17: 1, 2: -4 }), 'sagittal-13lim', 'C')).toBe(
+      `${prime17?.letter}${prime17?.glyph}${prime17?.octave}`
+    );
+
+    // 5^10 / 2^23 (~263.1c): spellMonzo13 exceeds |175c| and falls back to spellCents
+    const wideDelta = spellNotationPitch(monzoPitch({ 5: 10, 2: -23 }), 'sagittal-13lim', 'C');
+    expect(wideDelta).not.toBeNull();
+    expect(wideDelta?.edo12Alteration).toBeNull();
+    expect(Math.abs(wideDelta?.deltaCents ?? 999)).toBeLessThan(120);
+
+    expect(spellNotationPitch(edoPitch(12, -60), 'sagittal-13lim', 'C')).toEqual({
+      letter: 'C',
+      glyph: '',
+      octave: -1,
+      deltaCents: 0,
+      edo12Alteration: 0,
+    });
   });
 });

@@ -32,12 +32,8 @@ Milestone-end rule (`WORKFLOW.md` rule 4, `GOVERNANCE-13`, `GOVERNANCE-14`): col
 
 ### Finished milestones
 - **Setup:** archived `pitch-output` (`fc99d9b`), cleared finished `theme-dark-ramp` lock, initialized arc + `check:workbench` (`97a250c`).
-- **C0 context scan:** done via `scout` — 3 active arcs (`interval-placement`, `ratio-rhythm`, `workbench`), 0 locks, newest `W-174` (next `W-175`), `src/lib/pitch-output/` cross-consumed by `PianoRoll` & `scale-explorer` (`pitch.ts`/`forteCatalog.ts` only); `DIGEST.md` refreshed.
-
-### M1a: Structured Sagittal spelling (`src/lib/pitch-output/`)
-- Scope: Under `src/lib/pitch-output/` lock, export structured `spellSpartanPitch`, `spellSagittal13Pitch`, `spellNotationPitch` from `sagittal.ts`/`notation.ts` without changing existing string output.
-- Acceptance: `corepack yarn vitest src/lib/pitch-output/notation.test.ts`, `corepack yarn typecheck`, `corepack yarn check:boundaries`, `DECISIONS.md` row (`W-*`), independent `reviewer` `PASS`.
-- Human checkpoint after: no
+- **C0 context scan:** done via `scout` — 3 active arcs (`interval-placement`, `ratio-rhythm`, `workbench`), 0 locks, newest `W-174` (next `W-175`), `src/lib/pitch-output/` cross-consumed by `PianoRoll` & `scale-explorer` (`pitch.ts`/`forteCatalog.ts` only); `DIGEST.md` refreshed (`bac3d54`).
+- **M1a structured Sagittal spelling:** exported `SpelledPitch`, `spellSpartanPitch`, `spellSagittal13Pitch`, `NotationSystem.spellPitch`, `spellNotationPitch` in `src/lib/pitch-output/{sagittal,notation}.ts`, `W-175`, Carbon reviewer `PASS`.
 
 ### M1b: Pure notation core (`src/lib/notation/`)
 - Scope: Build pure, React/DOM/VexFlow-free `src/lib/notation/` (`types.ts`, `keySignature.ts`, `rhythmSpelling.ts`, `clefInference.ts`, `voiceSeparation.ts`, `expressionInference.ts`, `index.ts`, `README.md`, compatible with `tsconfig.lib.json`) covering Scenarios S1–S8 in `SCENARIOS.score-notation.md`.
