@@ -4,7 +4,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Status
 - Arc: workbench (`arcs/workbench`) — Score & Microtonal Notation Panel
-- Current milestone: M3b (Track clef op, Score playback filter & scene-to-score adapter)
+- Current milestone: M4a (VexFlow 5 + global `Bravura.woff2` setup & SVG engraving renderer)
 - State: building
 
 ## Log
@@ -15,7 +15,8 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 | M1a | done (`60a6804`) | `notation.test.ts` 9/9, `typecheck`, `check:boundaries`, `oxfmt`, `oxlint` PASS | `SpelledPitch` + `spell*Pitch` in `src/lib/pitch-output/`; `W-175`; reviewed by: antigravity-carbon (`PASS`) |
 | M1b | done (`1185764`) | 5 suites 23/23, `typecheck`, `check:boundaries`, `oxfmt`, `oxlint` PASS | Pure `src/lib/notation/` IR core (S1–S8); `W-176`; reviewed by: antigravity-carbon (`PASS`) |
 | M2 | done (`9dc75dc`) | n/a (static mock) | Human checkpoint 2026-12-08: hide Subset unless Custom, uniform `wcol_menu` triggers, judge real Bravura+VexFlow engraving live at M4b |
-| M3a | done (pending commit) | 5 suites 65/65 (incl. `redrawGuard`), `typecheck`, `check:boundaries`, `oxfmt`, `oxlint` PASS | `TrackData.clef` + `CompositionSettings.keySignature` (`W-177`); reviewed by: antigravity-carbon (`PASS`) |
+| M3a | done (`a49e3b9`) | 5 suites 65/65 (incl. `redrawGuard`), `typecheck`, `check:boundaries`, `oxfmt`, `oxlint` PASS | `TrackData.clef` + `CompositionSettings.keySignature` (`W-177`); reviewed by: antigravity-carbon (`PASS`) |
+| M3b | done (pending commit) | 5 suites 47/47 (incl. `redrawGuard`), `typecheck`, `check:boundaries`, `oxfmt`, `oxlint` PASS | `setTrackClef`, union `scorePlaybackFilter`, `buildScoreDocument` (`scoreAdapter.ts`); reviewed by: antigravity-carbon (`PASS`) |
 
 ## Shared touches (locks taken)
 - `package.json`: taken & auto-released 2026-12-08 after `97a250c` (setup).
@@ -25,4 +26,4 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 - (none)
 
 ## Next action
-Commit M3a, then delegate M3b (`setTrackClef`, `scorePlaybackFilter`, `useScenePlayback` filter hookup, `scoreAdapter.ts`) to a Neon builder + orchestrator `redrawGuard` update + Carbon review.
+Commit M3b, then lock `package.json`, `yarn.lock`, `src/theme/fonts.css`, and `public/THIRD-PARTY-NOTICES.txt` for M4a (install `vexflow`, bundle global `Bravura.woff2`, build `bravuraMetrics.ts` + `vexflowRenderer.ts` with MuseScore SMuFL bounding-box/column rules).

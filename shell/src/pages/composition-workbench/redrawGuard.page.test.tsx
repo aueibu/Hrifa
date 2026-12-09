@@ -56,6 +56,7 @@ import {
   sceneBlock,
   trackBlock,
 } from './scene/sceneTestHelpers';
+import { setTrackClef } from './scene/trackOps';
 import { compositionStateKeys } from './usePersistentState';
 
 const held = vi.hoisted(() => ({
@@ -246,6 +247,27 @@ describe('redraw guard: every panel, every action (M4d)', () => {
             return result.ok ? result.blocks : list;
           }),
         allowed: [MIXER_PANEL],
+      },
+      {
+        // Track clef override (W-177, Consumer Check 1): Properties reads the selected track block; Arranger,
+        // Outliner, and Mixer strip `clef` so none of them redraw (ScorePanel will join this row in M4b).
+        action: 'set track clef on the selected track',
+        run: () =>
+          editDesk((list) => {
+            const result = setTrackClef(list, 't1', 'tenor');
+            return result.ok ? result.blocks : list;
+          }),
+        allowed: [PROPERTIES_PANEL],
+      },
+      {
+        // Track clef override on an unselected track: stripped from all non-score cuts, so zero panels redraw.
+        action: 'set track clef on another track',
+        run: () =>
+          editDesk((list) => {
+            const result = setTrackClef(list, 't2', 'bass');
+            return result.ok ? result.blocks : list;
+          }),
+        allowed: [],
       },
       {
         action: 'Desk drop (a new clip)',

@@ -17,6 +17,7 @@ import {
   claveBlock,
   collectionBlock,
   objectBlock,
+  returnTrackBlock,
   sceneBlock,
   trackBlock,
   withLegacyLane,
@@ -29,6 +30,7 @@ import {
   moveObjectToTrack,
   moveTrackToCollection,
   reorderMember,
+  setTrackClef,
   setTrackColor,
   setTrackMute,
 } from './trackOps';
@@ -383,5 +385,41 @@ describe('setTrackColor', () => {
     expect(trackDataOf(get(neutral, 'rh'))?.color).toBeNull();
     expect(setTrackColor(scene(), 'theme', 'blue').ok).toBe(false);
     expect(setTrackColor(scene(), 'missing', 'blue').ok).toBe(false);
+  });
+});
+
+describe('setTrackClef', () => {
+  it('sets valid clef overrides and cleans the field when reset to auto', () => {
+    const cello = ok(setTrackClef(scene(), 'lh', 'tenor')).blocks;
+    expect(trackDataOf(get(cello, 'lh'))?.clef).toBe('tenor');
+
+    const grand = ok(setTrackClef(cello, 'rh', 'grand')).blocks;
+    expect(trackDataOf(get(grand, 'rh'))?.clef).toBe('grand');
+
+    const cleared = ok(setTrackClef(grand, 'lh', 'auto')).blocks;
+    const clearedData = trackDataOf(get(cleared, 'lh'));
+    expect(clearedData?.clef).toBeUndefined();
+    expect(Object.hasOwn(clearedData ?? {}, 'clef')).toBe(false);
+
+    // No-op when already auto returns exact blocks array
+    const noop = ok(setTrackClef(cleared, 'lh', 'auto'));
+    expect(noop.blocks).toBe(cleared);
+  });
+
+  it('rejects invalid clef strings, missing/non-track ids, and return tracks', () => {
+    expect(setTrackClef(scene(), 'theme', 'treble').ok).toBe(false);
+    expect(setTrackClef(scene(), 'missing', 'treble').ok).toBe(false);
+    expect(setTrackClef(scene(), 'rh', 'soprano' as never).ok).toBe(false);
+
+    const withReturn = [...scene(), returnTrackBlock('ret1', 'Reverb')];
+    expect(setTrackClef(withReturn, 'ret1', 'bass').ok).toBe(false);
+  });
+
+  it('duplicateTrack preserves explicit clef override when present', () => {
+    const base = ok(setTrackClef(scene(), 'rh', 'treble-8vb')).blocks;
+    const dup = ok(duplicateTrack(base, makeEnv(), 'rh'));
+    const copyId = dup.created[0];
+    expect(trackDataOf(get(dup.blocks, copyId))?.clef).toBe('treble-8vb');
+    expect(trackDataOf(get(dup.blocks, 'rh'))?.clef).toBe('treble-8vb');
   });
 });

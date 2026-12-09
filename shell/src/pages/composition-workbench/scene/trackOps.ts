@@ -1,3 +1,4 @@
+import type { TrackClefSetting } from '../../../lib/notation/types';
 import { duplicateBlock, type StoredDataBlock } from '../dataBlocks/registry';
 import { rational } from '../musicalTime';
 import {
@@ -22,6 +23,7 @@ import {
   collectionDataOf,
   createBlankObject,
   createBlankTrack,
+  isTrackClefSetting,
   objectDataOf,
   sceneDataOf,
   trackDataOf,
@@ -169,6 +171,41 @@ export function setTrackColor(
 }
 
 /**
+ * Sets or clears a track's notation clef override (`'auto'` omits the override field so track
+ * records stay clean). Rejects missing tracks, non-tracks, return tracks, and invalid settings.
+ */
+export function setTrackClef(
+  blocks: Blocks,
+  trackId: string,
+  clef: TrackClefSetting
+): SceneOpResult {
+  const track = trackDataOf(blocks.find((block) => block.id === trackId));
+  if (!track) {
+    return fail('Select a track first.');
+  }
+  if (track.isReturn === true) {
+    return fail('Return tracks have no notation clef.');
+  }
+  if (!isTrackClefSetting(clef)) {
+    return fail('Choose a valid notation clef.');
+  }
+  if ((track.clef ?? 'auto') === clef) {
+    return done(blocks as StoredDataBlock[]);
+  }
+  return done(
+    update(blocks, trackId, (block) =>
+      mapData<TrackData>(block, (data) => {
+        if (clef === 'auto') {
+          const { clef: _removed, ...rest } = data;
+          return rest;
+        }
+        return { ...data, clef };
+      })
+    )
+  );
+}
+
+/**
  * Moves a Track or sub-collection to `toIndex` inside its collection's list (the index is clamped).
  * Staying where it is returns the same blocks.
  */
@@ -270,12 +307,15 @@ export function duplicateTrack(blocks: Blocks, env: OpEnv, trackId: string): Sce
       )
     );
   }
-  const track: StoredDataBlock = {
-    ...source,
-    id: newTrackId,
-    name: uniqueName(blocks, TRACK_TYPE_ID, source.name),
-    createdAt: env.now,
-  };
+  const track: StoredDataBlock = mapData<TrackData>(
+    {
+      ...source,
+      id: newTrackId,
+      name: uniqueName(blocks, TRACK_TYPE_ID, source.name),
+      createdAt: env.now,
+    },
+    (data) => ({ ...data })
+  );
   const next = list.map((block) =>
     block.id === holder.id
       ? mapData<CollectionData>(block, (collection) => {

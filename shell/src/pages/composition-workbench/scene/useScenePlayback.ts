@@ -20,6 +20,7 @@ import {
   type SceneEvaluationResult,
 } from './SceneEvaluationContext';
 import { playbackNoteStore, seekScene } from './scenePlaybackStore';
+import { applyScorePlaybackFilter, scorePlaybackFilterStore } from './scorePlaybackFilter';
 
 /**
  * The scene's evaluation and ONE play controller (workbench O2b / M2b), shared by the Outliner's and the
@@ -270,10 +271,6 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
     }
   }, [engine, runtime, sceneId]);
 
-  const hasSound =
-    evaluation !== null &&
-    evaluation.plan.events.length > 0 &&
-    evaluation.plan.duration.quarterNotes.numerator > 0;
   // Space and Play always start the transport on a scene, even an empty one (human 2026-12-01: "space just
   // starts playing the playhead on an empty timeline"): an empty plan runs open-ended with no sound.
   const refusal = sceneId === null ? 'Create or choose a scene first.' : null;
@@ -294,7 +291,14 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
       setNote('');
       return;
     }
-    if (!evaluation || (!supportsRolling && !hasSound)) {
+    const filteredPlan = evaluation
+      ? applyScorePlaybackFilter(evaluation.plan, scorePlaybackFilterStore.get())
+      : null;
+    const hasSound =
+      filteredPlan !== null &&
+      filteredPlan.events.length > 0 &&
+      filteredPlan.duration.quarterNotes.numerator > 0;
+    if (!evaluation || filteredPlan === null || (!supportsRolling && !hasSound)) {
       return;
     }
     const request = runtime.beginRequest(sceneId);
@@ -313,7 +317,10 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
         transportStore.setActiveSceneId(sceneId);
         const scheduler = new RollingScheduler({
           store: transportStore,
-          getPlan: () => runtime.livePlan,
+          getPlan: () =>
+            runtime.livePlan === null
+              ? null
+              : applyScorePlaybackFilter(runtime.livePlan, scorePlaybackFilterStore.get()),
           getClicks: () => clicksRef.current,
           getAudioTime: () => engine.getAudioTime(),
           triggerAt: (busId, event, audioTime) => engine.triggerAt(busId, event, audioTime),
@@ -343,7 +350,7 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
       }
 
       const session = await engine.play({
-        plan: evaluation.plan,
+        plan: filteredPlan,
         busGains: { preview: volumePercentToGain(SCENE_VOLUME) },
         followTransport: true,
         loop: false,
