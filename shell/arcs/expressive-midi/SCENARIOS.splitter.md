@@ -34,4 +34,11 @@ Where they differ: bar 1 (C differs from A and D), bar 4 (A differs from C and D
 
 ## Checkpoint decisions
 
-(none yet)
+- 2026-12-09, human: "D pls". Orchestrator detail (chorales cannot show the difference): D applies only to a clip that never has more than two notes sounding at once; any clip with three or more simultaneous notes keeps today's behavior.
+
+## D, precisely (M2c contract)
+
+1. Per stream (`sourceObjectId`, or `'__default__'`), across the whole input, not per bar: the stream is **two-line** when (a) at most 2 notes ever sound at once, and (b) at least once a note starts or ends while another note of the stream is sounding (not the same onset and end).
+2. In a two-line stream, every note goes to the upper or the lower line, following each line from note to note: two notes starting together go higher to upper and lower to lower (a unison gives one note to each line); a note starting alone goes to the line that is not sounding at that moment; if both are free, it goes to the line whose last pitch is nearest (tie goes to upper).
+3. In every bar of a two-line stream, the upper line is voice 0 (stems up) and the lower line is voice 1 (stems down); a line with no notes in part of a bar gets rests, as voices do today. No chord items are formed from notes of different lines.
+4. Any other stream: today's behavior, unchanged.

@@ -68,6 +68,8 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 - Acceptance:
   - [ ] Human confirms the target output for each scenario bar; quoted under `Checkpoint decisions`; `EXPRESSIVEMIDI-2` row (splitter behavior; affects workbench Score panel)
 - Human checkpoint after: yes
+- Checkpoint decisions:
+  - 2026-12-09, human: "D pls" (two lines for the whole clip when it has separate lines anywhere; chords otherwise). Only for clips with at most two notes sounding at once (orchestrator detail). Contract: `SCENARIOS.splitter.md`, "D, precisely"; `EXPRESSIVEMIDI-2`.
 
 ### M2c: Splitter fix and retest
 

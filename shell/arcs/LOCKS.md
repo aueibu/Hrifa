@@ -15,3 +15,4 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 | ---- | --- | ----- | ------ |
 | src/lib/notation/voiceSeparation.ts | expressive-midi | 2026-12-09 | M2b/M2c splitter fix (human OK 2026-12-09) |
 | src/lib/notation/voiceSeparation.test.ts | expressive-midi | 2026-12-09 | M2c scenario tests (human OK 2026-12-09) |
+| src/lib/notation/lineFollowing.ts | expressive-midi | 2026-12-09 | M2c helper for option D (40 KiB cap on voiceSeparation.ts) |
