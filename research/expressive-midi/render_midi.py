@@ -122,8 +122,10 @@ def note_spans(performed: list[rules.Performed]) -> dict[str, list[tuple[rules.P
     return out
 
 
-def write_smf(path: Path, performed: list[rules.Performed], cc: int | None) -> float:
-    """Write one file; returns the total length in ms."""
+def write_smf(
+    path: Path, performed: list[rules.Performed], cc: int | None, curve: list[tuple[float, float]] | None = None
+) -> float:
+    """Write one file; returns the total length in ms. `curve` (ms, value) is written on controller `cc`."""
     conductor = [
         (0, 0, meta(0x51, round(60_000_000 / rules.TEMPO).to_bytes(3, "big"))),
         (0, 0, meta(0x58, bytes([4, 2, 24, 8]))),
@@ -134,11 +136,16 @@ def write_smf(path: Path, performed: list[rules.Performed], cc: int | None) -> f
     for ch, part in enumerate(rules.PARTS):
         events = [(0, 0, meta(0x03, TRACK_NAMES[part].encode())), (0, 0, bytes([0xC0 | ch, PROGRAM]))]
         for p, on, off in spans[part]:
-            if cc is not None:
-                events.append((on, 1, bytes([0xB0 | ch, cc, p.controller])))
             events.append((on, 2, bytes([0x90 | ch, p.note.midi, p.velocity])))
             events.append((off, 0, bytes([0x80 | ch, p.note.midi, 0])))
             total = max(total, off * rules.BEAT_MS / PPQ)
+        if cc is not None and curve:
+            last = None
+            for ms, v in curve:  # a controller event whenever the rounded value changes
+                val = round(v)
+                if val != last:
+                    events.append((0 if last is None else ticks(ms), 1, bytes([0xB0 | ch, cc, val])))
+                    last = val
         chunks.append(track_chunk(events))
     header = b"MThd" + struct.pack(">IHHH", 6, 1, len(chunks), PPQ)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -151,7 +158,8 @@ def render(name: str) -> dict[str, float]:
     lengths: dict[str, float] = {}
     for fname, (strengths, cc) in VARIANTS.items():
         performed = rules.perform(notes, fermatas, strengths)
-        lengths[fname] = write_smf(ROOT / "out" / "midi" / name / fname, performed, cc)
+        curve = rules.controller_curve(notes, fermatas, strengths) if cc is not None else None
+        lengths[fname] = write_smf(ROOT / "out" / "midi" / name / fname, performed, cc, curve)
     sample = ROOT / "samples" / "midi" / name
     sample.mkdir(parents=True, exist_ok=True)
     for fname in VARIANTS:

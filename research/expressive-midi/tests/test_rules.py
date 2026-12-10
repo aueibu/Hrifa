@@ -90,7 +90,8 @@ def test_render_round_trip(tmp_path):
     notes, fermatas = rm.load_piece("bwv66.6")
     for fname, (strengths, cc) in rm.VARIANTS.items():
         path = tmp_path / fname
-        rm.write_smf(path, rules.perform(notes, fermatas, strengths), cc)
+        curve = rules.controller_curve(notes, fermatas, strengths) if cc else None
+        rm.write_smf(path, rules.perform(notes, fermatas, strengths), cc, curve)
         mf = MidiFile()
         mf.open(str(path), "rb")
         mf.read()
@@ -111,7 +112,7 @@ def test_render_round_trip(tmp_path):
             if cc is None:
                 assert not ccs
             else:
-                assert len(ccs) == len(ons) and {e.parameter1 for e in ccs} == {cc}
+                assert ccs and {e.parameter1 for e in ccs} == {cc}
         assert count == len(notes)
 
 
@@ -188,7 +189,7 @@ def test_per_part_clamp():
 @needs_table
 def test_file_structure(tmp_path):
     notes, fermatas = rm.load_piece("bwv66.6")
-    rm.write_smf(tmp_path / "h.mid", rules.perform(notes, fermatas, rules.HIGH), 11)
+    rm.write_smf(tmp_path / "h.mid", rules.perform(notes, fermatas, rules.HIGH), 11, rules.controller_curve(notes, fermatas, rules.HIGH))
     mf = _read(tmp_path / "h.mid")
     ts = [e for e in mf.tracks[0].events if _name(e) == "TIME_SIGNATURE"]
     assert ts and ts[0].data[:2] == bytes([4, 2])  # 4/4
@@ -252,3 +253,132 @@ def test_note_tied_into_fermata_belongs_to_chord():
     assert rules.split_phrases(notes, fermatas)[0] == (Fraction(0), Fraction(1), Fraction(2))
     out = rules.perform(notes, fermatas, {"finalrit": 1.0})
     assert next(p for p in out if p.note is merged).length_pct == 200
+
+
+def _cc_events(path):
+    """Per channel track: list of (tick, value) controller events."""
+    out = []
+    for track in _read(path).tracks[1:]:
+        now, evs = 0, []
+        for e in track.events:
+            if e.type == "DeltaTime":
+                now += e.time
+            elif _name(e) == "CONTROLLER_CHANGE":
+                evs.append((now, e.parameter2))
+        out.append(evs)
+    return out
+
+
+@needs_table
+@pytest.mark.parametrize("s", ["low", "high"])
+def test_curve_matches_csv_at_onsets(s):
+    notes, fermatas = rm.load_piece("bwv66.6")
+    k = STRENGTHS[s]
+    with open(SPEC, newline="", encoding="utf-8") as fh:
+        spec = list(csv.DictReader(fh))
+    ph = next(p for p in rules.split_phrases(notes, fermatas) if p[0] == 20)
+    out = [p for p in rules.perform(notes, fermatas, rules.LOW if s == "low" else rules.HIGH) if 20 <= p.note.onset < 29]
+    out.sort(key=lambda p: (p.note.onset, rules.PARTS.index(p.note.part)))
+    assert len(out) == len(spec)
+    for p, row in zip(out, spec):
+        assert round(rules.controller_value(ph, k, p.note.onset)) == int(row[f"all_{s}_cc1"]) == p.controller
+
+
+def test_curve_arch_is_monotonic_on_each_side_of_the_peak():
+    ph = (Fraction(20), Fraction(27), Fraction(29))
+    peak = Fraction(20) + Fraction(6, 10) * 7
+    rise = [rules.controller_value(ph, 1.0, Fraction(20) + i * Fraction(1, 64)) for i in range(int((peak - 20) * 64) + 1)]
+    fall = [rules.controller_value(ph, 1.0, peak + i * Fraction(1, 64)) for i in range(int((Fraction(29) - peak) * 64))]
+    assert rise == sorted(rise) and fall == sorted(fall, reverse=True)
+    assert rules.controller_value(ph, 1.0, 28) == rules.controller_value(ph, 1.0, 27)  # held
+
+
+@needs_table
+@pytest.mark.parametrize("name", rm.CHORALES)
+def test_written_curve_is_gentle_and_continuous(name, tmp_path):
+    notes, fermatas = _piece_or_skip(name)
+    for label, strengths in (("low", rules.LOW), ("high", rules.HIGH)):
+        curve = rules.controller_curve(notes, fermatas, strengths)
+        assert all(b[0] >= a[0] for a, b in zip(curve, curve[1:]))
+        assert all(abs(b[1] - a[1]) <= 1.0 for a, b in zip(curve, curve[1:]))  # no jump, also at phrase boundaries
+        gaps = [(a, b) for a, b in zip(curve, curve[1:]) if b[0] - a[0] > 100]  # gaps over 100 ms come from the delay carried past a held chord
+        assert gaps and all(a[1] == b[1] for a, b in gaps)
+        for cc in (11, 1):
+            path = tmp_path / f"{label}{cc}.mid"
+            rm.write_smf(path, rules.perform(notes, fermatas, strengths), cc, curve)
+            tracks = _cc_events(path)
+            assert len(tracks) == 4 and all(t == tracks[0] for t in tracks)
+            evs = tracks[0]
+            assert evs[0][0] == 0 and len(evs) > 10
+            assert all(b[0] >= a[0] and b[1] != a[1] for a, b in zip(evs, evs[1:]))
+            assert all(abs(b[1] - a[1]) <= 1 for a, b in zip(evs, evs[1:]))
+
+
+@needs_table
+def test_deadpan_writes_no_controller(tmp_path):
+    notes, fermatas = rm.load_piece("bwv66.6")
+    rm.write_smf(tmp_path / "d.mid", rules.perform(notes, fermatas, {}), None, None)
+    assert all(not t for t in _cc_events(tmp_path / "d.mid"))
+
+
+@needs_table
+@pytest.mark.parametrize("s", ["low", "high"])
+def test_written_curve_at_phrase5_onsets_matches_csv(s, tmp_path):
+    notes, fermatas = rm.load_piece("bwv66.6")
+    strengths = rules.LOW if s == "low" else rules.HIGH
+    out = rules.perform(notes, fermatas, strengths)
+    rm.write_smf(tmp_path / "t.mid", out, 11, rules.controller_curve(notes, fermatas, strengths))
+    cc = _cc_events(tmp_path / "t.mid")[0]
+
+    def in_effect(tick):
+        return [v for t, v in cc if t <= tick][-1]
+
+    with open(SPEC, newline="", encoding="utf-8") as fh:
+        spec = list(csv.DictReader(fh))
+    last: dict[str, int] = {}
+    leaps: dict[int, int] = {}
+    for i in sorted(range(len(notes)), key=lambda i: (notes[i].onset, rules.PARTS.index(notes[i].part))):
+        leaps[id(notes[i])] = abs(notes[i].midi - last[notes[i].part]) if notes[i].part in last else 0
+        last[notes[i].part] = notes[i].midi
+    phrase = [p for p in out if 20 <= p.note.onset < 29]
+    phrase.sort(key=lambda p: (p.note.onset, rules.PARTS.index(p.note.part)))
+    assert len(phrase) == len(spec)
+    leaned = 0
+    for p, row in zip(phrase, spec):
+        want = int(row[f"all_{s}_cc1"])
+        lean = strengths["leap"] * 30 if leaps[id(p.note)] >= 5 else 0
+        assert in_effect(rm.ticks(p.start_ms - lean)) == want  # tempo-mapped position, before the lean
+        if not lean:
+            assert in_effect(rm.ticks(p.start_ms)) == want  # no lean: the note-on tick itself
+        leaned += bool(lean)
+    assert leaned > 0
+
+
+@needs_table
+def test_controller_precedes_note_on_and_track_ends_with_end_of_track(tmp_path):
+    notes, fermatas = rm.load_piece("bwv66.6")
+    curve = rules.controller_curve(notes, fermatas, rules.HIGH)
+    rm.write_smf(tmp_path / "t.mid", rules.perform(notes, fermatas, rules.HIGH), 11, curve)
+    tracks = _read(tmp_path / "t.mid").tracks
+    for track in tracks:
+        assert _name([e for e in track.events if e.type != "DeltaTime"][-1]) == "END_OF_TRACK"
+    shared = 0
+    for track in tracks[1:]:
+        now, cc_ticks = 0, set()
+        for e in track.events:
+            if e.type == "DeltaTime":
+                now += e.time
+            elif _name(e) == "CONTROLLER_CHANGE":
+                cc_ticks.add(now)
+            elif _name(e) == "NOTE_ON" and now in cc_ticks:
+                shared += 1
+        # a controller event that shares a tick with a note-on must come before it: collect those after instead
+        now, seen_on = 0, set()
+        for e in track.events:
+            if e.type == "DeltaTime":
+                now += e.time
+            elif _name(e) == "NOTE_ON":
+                seen_on.add(now)
+            elif _name(e) == "CONTROLLER_CHANGE":
+                assert now not in seen_on
+    assert shared > 0

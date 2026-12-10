@@ -123,8 +123,9 @@ def _apply(rule: str, k: float, n: Note, leap: int, fermata: bool, ph, mean: flo
     return vel, cc, shift, length
 
 
-def perform(notes: list[Note], fermata_onsets: list[Fraction], strengths: dict[str, float]) -> list[Performed]:
-    """Expressive values for every note (same order as `notes`) for any strengths over the five rules."""
+def _run(notes: list[Note], fermata_onsets: list[Fraction], strengths: dict[str, float]):
+    """Performed notes plus (phrase, onset points, carried delay ms) per phrase."""
+    infos: list[tuple[tuple[Fraction, Fraction, Fraction], list[Fraction], float]] = []
     active = [(r, strengths[r]) for r in RULES if strengths.get(r, 0) != 0]
     leaps: dict[int, int] = {}
     last: dict[str, int] = {}
@@ -138,6 +139,7 @@ def perform(notes: list[Note], fermata_onsets: list[Fraction], strengths: dict[s
     for pi, ph in enumerate(split_phrases(notes, fermata_onsets)):
         idx = [i for i, n in enumerate(notes) if ph[0] <= n.onset < ph[2]]
         points = sorted({notes[i].onset for i in idx} | {ph[2]})
+        infos.append((ph, points, base))
         mean = {
             p: sum(notes[i].midi for i in idx if notes[i].part == p) / c
             for p in PARTS
@@ -172,7 +174,54 @@ def perform(notes: list[Note], fermata_onsets: list[Fraction], strengths: dict[s
             default=0.0,
         )
         base += max(inc, late + 0.5) if active else inc
-    return [out[i] for i in range(len(notes))]
+    return [out[i] for i in range(len(notes))], infos
+
+
+def perform(notes: list[Note], fermata_onsets: list[Fraction], strengths: dict[str, float]) -> list[Performed]:
+    """Expressive values for every note (same order as `notes`) for any strengths over the five rules."""
+    return _run(notes, fermata_onsets, strengths)[0]
+
+
+def controller_value(ph: tuple[Fraction, Fraction, Fraction], k: float, q: Fraction | float) -> float:
+    """Phrase-arch controller value at score position q (held at the phrase-end value from the fermata on)."""
+    d = k * 20 * (arch(_pos(ph, q)) - 0.5)  # type: ignore[arg-type]
+    cc = 64.0
+    cc += 2 * d
+    return cc
+
+
+def score_to_ms(points: list[Fraction], times: dict[Fraction, float], q: Fraction | float) -> float:
+    """Performed ms at score position q: linear between the performed times of consecutive onset points."""
+    qf = float(q)
+    if qf <= float(points[0]):
+        return times[points[0]] - (float(points[0]) - qf) * BEAT_MS
+    for a, b in zip(points, points[1:]):
+        if qf <= float(b):
+            return times[a] + (qf - float(a)) / float(b - a) * (times[b] - times[a])
+    return times[points[-1]]
+
+
+def controller_curve(
+    notes: list[Note], fermata_onsets: list[Fraction], strengths: dict[str, float], step: Fraction = Fraction(1, 256)
+) -> list[tuple[float, float]]:
+    """(performed ms, controller value) samples, time ordered, continuous along the score position.
+
+    Within a phrase the value follows the arch over score position and the time map interpolates linearly between
+    onset points. The fermata hold and the delay carried into the next phrase are plateaus at the phrase-end value
+    (the arch is 0 at both the phrase end and the next phrase start, so the curve is continuous there).
+    """
+    _, infos = _run(notes, fermata_onsets, strengths)
+    active = [(r, strengths[r]) for r in RULES if strengths.get(r, 0) != 0]
+    k = strengths.get("arch", 0)
+    curve: list[tuple[float, float]] = []
+    for ph, points, base in infos:
+        times = {
+            q: float(q) * BEAT_MS + base + sum(_tempo_shift(r, kr, points, ph, q) for r, kr in active) for q in points
+        }
+        grid = {ph[0] + step * i for i in range(int((ph[2] - ph[0]) / step) + 1)} | set(points)
+        for q in sorted(grid):
+            curve.append((score_to_ms(points, times, q), max(0.0, min(127.0, controller_value(ph, k, q)))))
+    return curve
 
 
 def hold_ms(notes: list[Note], fermata_onsets: list[Fraction], strengths: dict[str, float]) -> list[float]:
