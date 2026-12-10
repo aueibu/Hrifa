@@ -1,0 +1,254 @@
+"""Tests for rules.py and render_midi.py (expressive-midi M3b)."""
+
+from __future__ import annotations
+
+import csv
+import sys
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import render_midi as rm  # noqa: E402
+import rules  # noqa: E402
+
+TABLE = ROOT / "out" / "chorales.csv"
+SPEC = ROOT / "scenarios" / "rules.bwv66.6-phrase5.csv"
+needs_table = pytest.mark.skipif(not TABLE.exists(), reason="out/chorales.csv missing")
+STRENGTHS = {"low": 0.5, "high": 1.0}
+
+
+@needs_table
+def test_phrase5_reproduces_spec_csv():
+    notes, fermatas = rm.load_piece("bwv66.6")
+    with open(SPEC, newline="", encoding="utf-8") as fh:
+        spec = list(csv.DictReader(fh))
+    assert len(spec) == 36
+    checked = 0
+    for s, k in STRENGTHS.items():
+        for rule in (*rules.RULES, "all"):
+            strengths = {r: k for r in rules.RULES} if rule == "all" else {rule: k}
+            out = [p for p in rules.perform(notes, fermatas, strengths) if 20 <= p.note.onset < 29]
+            out.sort(key=lambda p: (p.note.onset, rules.PARTS.index(p.note.part)))
+            assert len(out) == len(spec)
+            for p, row in zip(out, spec):
+                got = {
+                    "vel": p.velocity, "cc1": p.controller, "onset_ms": p.phrase_shift_ms, "length_pct": p.length_pct,
+                }
+                for col, value in got.items():
+                    assert value == int(row[f"{rule}_{s}_{col}"]), (rule, s, col, row["part"], row["beat"])
+                    checked += 1
+    assert checked == 36 * 2 * 6 * 4
+
+
+@needs_table
+@pytest.mark.parametrize("name", rm.CHORALES)
+def test_deadpan_and_strengths_off(name):
+    notes, fermatas = rm.load_piece(name)
+    for strengths in ({}, {r: 0.0 for r in rules.RULES}):
+        for p in rules.perform(notes, fermatas, strengths):
+            assert (p.velocity, p.controller, p.shift_ms, p.length_pct) == (64, 64, 0, 100)
+            assert p.start_ms == pytest.approx(float(p.note.onset) * rules.BEAT_MS)
+            assert p.end_ms == pytest.approx(float(p.note.onset + p.note.dur) * rules.BEAT_MS)
+
+
+@needs_table
+def test_fermata_hold_delays_next_phrase():
+    notes, fermatas = rm.load_piece("bwv66.6")
+    only = {"finalrit": 1.0}
+    out = rules.perform(notes, fermatas, only)
+    holds = rules.hold_ms(notes, fermatas, only)
+    phrases = rules.split_phrases(notes, fermatas)
+    assert len(holds) == len(phrases) and holds[0] > 0
+    for i, (_, f, end) in enumerate(phrases[:-1]):
+        chord = [p for p in out if p.note.onset == f]
+        nxt = [p for p in out if p.phrase == i + 1]
+        first = min(p.note.onset for p in nxt)
+        # the slowdown stops at the fermata, so the whole difference is the hold
+        assert min(p.shift_ms for p in nxt if p.note.onset == first) - chord[0].shift_ms == pytest.approx(
+            holds[i], abs=2
+        )
+        assert holds[i] == pytest.approx(float(end - f) * rules.BEAT_MS)
+        # the held chord ends no later than the next phrase starts
+        assert max(p.end_ms for p in chord) <= min(p.start_ms for p in nxt) + 1
+
+
+def test_original_chorales_phrases_end_at_cadences():
+    notes, fermatas = rm.load_piece("original-1-db-major")
+    ph = rules.split_phrases(notes, fermatas)
+    assert [f for _, f, _ in ph[:2]] == [Fraction(10), Fraction(20)]
+    assert ph[0][0] == 0 and ph[1][0] == ph[0][2]
+
+
+@needs_table
+def test_render_round_trip(tmp_path):
+    from music21.midi import MidiFile
+
+    notes, fermatas = rm.load_piece("bwv66.6")
+    for fname, (strengths, cc) in rm.VARIANTS.items():
+        path = tmp_path / fname
+        rm.write_smf(path, rules.perform(notes, fermatas, strengths), cc)
+        mf = MidiFile()
+        mf.open(str(path), "rb")
+        mf.read()
+        mf.close()
+        assert len(mf.tracks) == 5 and mf.ticksPerQuarterNote == 480
+        tempo = [e for e in mf.tracks[0].events if getattr(e.type, "name", "") == "SET_TEMPO"]
+        assert tempo and int.from_bytes(tempo[0].data, "big") == round(60_000_000 / 66)
+        count = 0
+        for ch, track in enumerate(mf.tracks[1:], start=1):
+            evs = [e for e in track.events if e.type != "DeltaTime"]
+            names = {getattr(e.type, "name", "") for e in evs}
+            assert "PROGRAM_CHANGE" in names
+            assert [e.parameter1 for e in evs if getattr(e.type, "name", "") == "PROGRAM_CHANGE"] == [52]
+            ons = [e for e in evs if getattr(e.type, "name", "") == "NOTE_ON"]
+            ccs = [e for e in evs if getattr(e.type, "name", "") == "CONTROLLER_CHANGE"]
+            assert {e.channel for e in ons + ccs} == {ch}
+            count += len(ons)
+            if cc is None:
+                assert not ccs
+            else:
+                assert len(ccs) == len(ons) and {e.parameter1 for e in ccs} == {cc}
+        assert count == len(notes)
+
+
+@needs_table
+def test_tie_chain_is_one_note(tmp_path):
+    notes, fermatas = rm.load_piece("bwv66.6")
+    assert len(notes) == 163
+    tied = [n for n in notes if n.part == "T" and n.midi == 61 and Fraction(51, 2) <= n.onset <= 26]
+    assert len(tied) == 1 and tied[0].dur == 1
+    path = tmp_path / "deadpan.mid"
+    rm.write_smf(path, rules.perform(notes, fermatas, {}), None)
+    from music21.midi import MidiFile
+
+    mf = MidiFile()
+    mf.open(str(path), "rb")
+    mf.read()
+    mf.close()
+    tenor = [e for e in mf.tracks[3].events if getattr(e.type, "name", "") == "NOTE_ON" and e.pitch == 61]
+    assert len([e for e in tenor if e.velocity]) == sum(1 for n in notes if n.part == "T" and n.midi == 61)
+
+
+def _read(path):
+    from music21.midi import MidiFile
+
+    mf = MidiFile()
+    mf.open(str(path), "rb")
+    mf.read()
+    mf.close()
+    return mf
+
+
+def _name(e):
+    return getattr(e.type, "name", "")
+
+
+def _piece_or_skip(name):
+    if name.startswith("bwv") and not TABLE.exists():
+        pytest.skip("out/chorales.csv missing")
+    return rm.load_piece(name)
+
+
+@pytest.mark.parametrize("strengths", [rules.LOW, rules.HIGH], ids=["low", "high"])
+@pytest.mark.parametrize("name", rm.CHORALES)
+def test_held_chord_ends_before_next_phrase_and_is_not_cut(name, strengths):
+    notes, fermatas = _piece_or_skip(name)
+    out = rules.perform(notes, fermatas, strengths)
+    phrases = rules.split_phrases(notes, fermatas)
+    spans = {id(p): (on, off) for ps in rm.note_spans(out).values() for p, on, off in ps}
+    for i, (_, f, _) in enumerate(phrases[:-1]):
+        chord = [p for p in out if rules.in_chord(p.note, f)]
+        nxt_start = min(p.start_ms for p in out if p.phrase == i + 1)
+        assert max(p.end_ms for p in chord) <= nxt_start + 1e-6
+    for p in out:
+        if any(rules.in_chord(p.note, f) for _, f, _ in phrases):
+            on, off = spans[id(p)]
+            assert off == max(on + 1, rm.ticks(p.end_ms))  # the held length is the rule's length %, no clamp hit
+
+
+def test_same_tick_off_before_on(tmp_path):
+    notes = [rules.Note("S", Fraction(0), Fraction(1), 60), rules.Note("S", Fraction(1), Fraction(1), 60)]
+    rm.write_smf(tmp_path / "t.mid", rules.perform(notes, [], {}), None)
+    evs = [e for e in _read(tmp_path / "t.mid").tracks[1].events if _name(e) in ("NOTE_ON", "NOTE_OFF")]
+    assert [_name(e) for e in evs] == ["NOTE_ON", "NOTE_OFF", "NOTE_ON", "NOTE_OFF"]
+
+
+def test_per_part_clamp():
+    n1, n2 = rules.Note("S", Fraction(0), Fraction(1), 60), rules.Note("S", Fraction(1), Fraction(1), 62)
+    a = rules.Performed(n1, 0, 64, 64, 0, 0, 100, 0.0, 2000.0)  # runs past the next start
+    b = rules.Performed(n2, 0, 64, 64, 0, 0, 100, 909.0, 1800.0)
+    (pa, _, off_a), (_, on_b, _) = rm.note_spans([a, b])["S"]
+    assert pa is a and off_a == on_b == rm.ticks(909.0)
+
+
+@needs_table
+def test_file_structure(tmp_path):
+    notes, fermatas = rm.load_piece("bwv66.6")
+    rm.write_smf(tmp_path / "h.mid", rules.perform(notes, fermatas, rules.HIGH), 11)
+    mf = _read(tmp_path / "h.mid")
+    ts = [e for e in mf.tracks[0].events if _name(e) == "TIME_SIGNATURE"]
+    assert ts and ts[0].data[:2] == bytes([4, 2])  # 4/4
+    for ch, track in enumerate(mf.tracks[1:], start=1):
+        now = 0
+        ons: dict[int, int] = {}
+        for e in track.events:
+            if e.type == "DeltaTime":
+                assert e.time >= 0
+                now += e.time
+            elif _name(e) == "NOTE_ON":
+                assert e.pitch not in ons  # no overlapping strikes of one pitch
+                ons[e.pitch] = now
+            elif _name(e) == "NOTE_OFF":
+                assert e.channel == ch and e.pitch in ons and now > ons.pop(e.pitch)
+        assert not ons  # every note-on has its note-off
+
+
+def test_final_phrase_branch():
+    notes = [rules.Note(p, Fraction(i), Fraction(1), m) for i in range(4) for p, m in zip("SATB", (72, 64, 55, 48))]
+    ph = rules.split_phrases(notes, [Fraction(1)])
+    assert ph == [(Fraction(0), Fraction(1), Fraction(2)), (Fraction(2), Fraction(3), Fraction(4))]
+    out = rules.perform(notes, [Fraction(1)], {"finalrit": 1.0})
+    assert {p.length_pct for p in out if p.note.onset in (1, 3)} == {200}
+    assert {p.length_pct for p in out if p.note.onset in (0, 2)} == {100}
+
+
+@needs_table
+def test_carried_delay_with_phrase_arch():
+    notes, fermatas = rm.load_piece("bwv66.6")
+    out = rules.perform(notes, fermatas, {"arch": 1.0})
+    phrases = rules.split_phrases(notes, fermatas)
+    assert rules.hold_ms(notes, fermatas, {"arch": 1.0}) == [0.0] * len(phrases)  # no hold, yet a delay is carried
+    for i, (_, f, _) in enumerate(phrases[:-1]):
+        nxt = [p for p in out if p.phrase == i + 1]
+        first = min(p.note.onset for p in nxt)
+        assert min(p.shift_ms for p in nxt if p.note.onset == first) != 0
+        assert max(p.end_ms for p in out if rules.in_chord(p.note, f)) <= min(p.start_ms for p in nxt) + 1e-6
+
+
+@pytest.mark.parametrize("name", ["original-1-db-major", "original-2-g-minor"])
+def test_original_phrase_ends(name):
+    notes, fermatas = rm.load_piece(name)
+    ph = rules.split_phrases(notes, fermatas)
+    assert [f for _, f, _ in ph[:2]] == [Fraction(10), Fraction(20)] and len(ph) == 2
+    assert ph[1][0] == ph[0][2] and ph[1][2] == max(n.onset + n.dur for n in notes)
+
+
+def test_note_tied_into_fermata_belongs_to_chord():
+    def row(part, onset, dur, midi, tie="", fermata="False"):
+        return {"part": part, "onset": onset, "duration": dur, "midi": str(midi), "tie": tie, "fermata": fermata}
+
+    rows = [
+        row("S", "0/1", "1/1", 72, "start"), row("S", "1/1", "1/1", 72, "stop", "True"), row("S", "2/1", "1/1", 74),
+        row("A", "0/1", "1/1", 64), row("A", "1/1", "1/1", 65), row("A", "2/1", "1/1", 67),
+    ]
+    notes, fermatas = rm.fold_ties(rows)
+    assert fermatas == [Fraction(1)] and len(notes) == 5
+    merged = next(n for n in notes if n.part == "S" and n.onset == 0)
+    assert merged.dur == 2 and merged.pieces == (Fraction(0), Fraction(1)) and rules.in_chord(merged, Fraction(1))
+    assert rules.split_phrases(notes, fermatas)[0] == (Fraction(0), Fraction(1), Fraction(2))
+    out = rules.perform(notes, fermatas, {"finalrit": 1.0})
+    assert next(p for p in out if p.note is merged).length_pct == 200

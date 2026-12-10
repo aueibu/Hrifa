@@ -64,18 +64,14 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 
 ### M3a: Rule baseline scenarios (behavior first, rule 7)
 
-- Scope: `arcs/expressive-midi/SCENARIOS.rules.md` (orchestrator).
-- One chorale phrase, every note in a table: written values, then each proposed rule's output (velocity, CC1, onset shift in ms, length in %) at off, low and high strength, choosing examples where rules give different results. Candidate rules (prior art: KTH Director Musices): phrase arch to the fermata, high-loud, final slowdown at the fermata, duration contrast, leap emphasis. Open for the human: which rules, CC1 or velocity or both, tempo, MIDI layout (one track per part), instrument program.
-- Acceptance:
-  - [ ] Human confirms the rule list, strengths and output format; quoted under `Checkpoint decisions`
-- Human checkpoint after: yes
+- DONE 2026-12-09 (no box ticked): `SCENARIOS.rules.md` (bwv66.6 phrase 5, 36 notes, 5 rules x 2 strengths; numbers in `research/expressive-midi/scenarios/rules.bwv66.6-phrase5.csv`). Human: "use the Gmin and Db maj original chorale / otherwise - yes to all". Curve on CC11 (General MIDI loudness) plus CC1 copies for sample libraries.
 
 ### M3b: Rule baseline build
 
 - Scope: `research/expressive-midi/rules.py`, `research/expressive-midi/tests/test_rules.py`, `research/expressive-midi/render_midi.py`; `.mid` output in the gitignored `research/expressive-midi/out/`, a few small examples committed for listening.
 - Acceptance:
   - [ ] `pytest research/expressive-midi/tests/test_rules.py` passes in the virtual environment, asserting every number in `SCENARIOS.rules.md`
-  - [ ] For 3 chorales chosen by the human: a deadpan `.mid` and a rules `.mid`
+  - [ ] For the 4 chorales chosen by the human (bwv66.6, bwv127.5, Original Chorale 1 D-flat major, Original Chorale 2 G minor): deadpan, low and high `.mid` (CC11), plus low and high with CC1; details in `SCENARIOS.rules.md` checkpoint decisions
 - Human checkpoint after: yes (the human listens and compares; agents never play audio)
 
 ### M4: Next-arc proposal

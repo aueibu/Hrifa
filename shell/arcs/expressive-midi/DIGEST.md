@@ -38,6 +38,8 @@ Builder summary (cost rule 6). Read this plus your milestone section in `ARC.md`
 | `shell/src/lib/notation/lineFollowing.ts` | Option D (`EXPRESSIVEMIDI-2`): `isTwoLineStream`, `assignTwoLines` (higher mean pitch = upper line), `LEGATO_OVERHANG_RATIO` (shared with `voiceSeparation.ts`), `laneLineKeys`/`holdsOppositeLines` (no chord merge across a stream's two lines) |
 | `shell/src/lib/notation/voiceSeparation.ts` | Splitter; two-line streams get forced voices [upper, lower] per bar |
 | `shell/src/pages/composition-workbench/demoChorales.ts` | Demo `bach-chorale-bwv66-6` (`EXPRESSIVEMIDI-3`): treble S+A and bass T+B clips, onsets +3 quarters, 3 sharps |
+| `research/expressive-midi/rules.py` | M3b expression rules over whole pieces (phrases, fermata chord, carried delay, tie chains merged); reproduces `scenarios/rules.bwv66.6-phrase5.csv` |
+| `research/expressive-midi/render_midi.py` | Own SMF writer: deadpan/low/high (CC11) and low-cc1/high-cc1 per chorale, Choir Aahs (program 52), 66 per minute; `samples/midi/` committed |
 | `shell/src/pages/composition-workbench/demoOriginalChorales.ts` | Five original chorale demos (`EXPRESSIVEMIDI-5`) through `buildChoraleProject` in `demoChorales.ts`; source `research/expressive-midi/original-chorales/` |
 | `shell/src/lib/expressive-midi/voiceScore.ts` classes | correct, wrongVoice, unisonSame (identical unison, prints the same), chordMerged, split, missing |
 | `shell/src/pages/composition-workbench/demoBlocks.ts` | `makeNotesBlock`, `DemoNoteSpec`, shared by the demo files (no import cycle) |
