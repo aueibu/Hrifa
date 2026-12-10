@@ -1,6 +1,6 @@
 # ARC: Expressive MIDI, score data and baselines (`expressive-midi`)
 
-Status: **APPROVED 2026-12-09** (human: "yes add row and approve arc and begin"; `WORKFLOW.md` rule 16). Folder name `expressive-midi` confirmed by the human 2026-12-09 ("expressive midi is fine"); M1 covers the Bach chorales only, as a proof ("chorales for now as a proof - others later").
+Status: **CLOSED 2026-12-09** (gate exit 0, `RECEIPTS.md`; next arc chosen in `PROPOSAL.next-arc.md`). Was: **APPROVED 2026-12-09** (human: "yes add row and approve arc and begin"; `WORKFLOW.md` rule 16). Folder name `expressive-midi` confirmed by the human 2026-12-09 ("expressive midi is fine"); M1 covers the Bach chorales only, as a proof ("chorales for now as a proof - others later").
 
 ## Goal
 
@@ -72,10 +72,7 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 
 ### M4: Next-arc proposal
 
-- Scope: `arcs/expressive-midi/PROPOSAL.next-arc.md` (orchestrator): run models in the browser (ONNX runtime) or compute offline and ship curves only, with an example where they differ; first instrument family for performance data; dataset license table (URMP, Bach10, PHENICX-Anechoic, MusicNet, MAESTRO/ASAP, own takes; plus a Humdrum `**kern` score row, added by the human 2026-12-09: KernScores, Craig Sapp's GitHub sets, Essen, Josquin Research Project, for voice separation within a staff, phrase ends and written dynamics, with each file's rights read from its `!!!YEM`/`!!!YEC` header lines).
-- Acceptance:
-  - [ ] Human choices quoted under `Checkpoint decisions`; arc gate run once via `node scripts/gate-receipt.mjs check:expressive-midi --arc expressive-midi` with the human's explicit yes (`GOVERNANCE-14`)
-- Human checkpoint after: yes
+- DONE 2026-12-09 (no box ticked): `PROPOSAL.next-arc.md` (licenses checked from each dataset's page). Human: "1A", "ok strings | But also phrases can swell and crescendo even if the notes are fixed once played...", "browser", "alternative". Next arc: performance data, piano (ASAP/MAESTRO) for phrase shape across notes plus strings (MusicNet) for within-note swell; models in the browser; non-commercial-trained models may ship marked CC BY-NC-SA. Arc gate run once with the human's "yes": exit 0.
 
 ## Stop-and-ask conditions
 

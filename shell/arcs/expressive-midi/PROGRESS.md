@@ -4,8 +4,8 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Status
 - Arc: expressive-midi (`arcs/expressive-midi`)
-- Current milestone: M3b (M3a answered 2026-12-09: "use the Gmin and Db maj original chorale / otherwise - yes to all")
-- State: active, approved 2026-12-09 ("yes add row and approve arc and begin"; Humdrum row added to M4)
+- Current milestone: none (all done)
+- State: CLOSED 2026-12-09 (gate exit 0); approved 2026-12-09 ("yes add row and approve arc and begin"; Humdrum row added to M4)
 
 ## Log
 | Milestone | Result | Test status | Notes / decisions made |
@@ -29,6 +29,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 | M3a/M3b | Scenarios: bwv66.6 phrase 5, 5 rules x 2 strengths; human "use the Gmin and Db maj original chorale / otherwise - yes to all". Built `rules.py`, `render_midi.py` (own SMF writer), 20 sample files (4 chorales x deadpan/low/high/low-cc1/high-cc1, 80 KB). Notes 163/242/83/82; deadpan to high: 32.7 to 40.6 s, 43.6 to 50.4 s, 21.8 to 28.0 s (both originals) | `pytest tests` 36 passed (me); byte check of all 20 files: counts right, no hanging or overlapping notes (me) | Builder 85k + 2 resumes. My spec counted a tied note twice: fixed (tie chains merged, CSV 36 rows, only that note changed). Reviewer PASS (62k): 1 Medium (held fermata overlapped the next phrase by up to 121 ms at high; carried delay now from the chord's real end, 0 ms) + Lows (test gaps, tie into fermata, test wrote into out/), all fixed |
 | M3b curve | Human: "really these datapoints should have written as continuous interpolated points rather than steps per not[e]". Controller now a continuous arch curve (written on every 1-step change, all 4 channels, held through fermata holds): 81 to 481 events per channel, largest step 1 | `pytest tests` 47 passed; byte check of 16 shaped files: steps 1, no repeats (me) | Builder resumes. Reviewer FAIL: leaned notes read the curve 1 off the CSV; resolved by spec wording (values at the tempo-mapped beat, shared curve follows tempo, not a part's lean); test gaps fixed |
 | M3b tuned | Human verdict per variable; per-variable settings, raised-cosine phrase swell; A/B (piece-level swell) rendered, human chose A; `tuned.mid` + `tuned-cc1.mid` per chorale | `pytest tests` 96 passed; byte checks of tuned files (me); old files unchanged in git | Reviewer PASS: settings independent; Medium test gap (tuned choices not pinned) fixed with 12 frozen hashes + direct checks |
+| M4 + gate | `PROPOSAL.next-arc.md`; human chose performance data (piano phrase shape + strings swell), browser, non-commercial-trained models may ship | Gate `check:expressive-midi` exit 0 (typecheck, boundaries, corpus ratchet 10 tests), human "yes"; `src/` unchanged since M2d, whose covering tests passed | Research agent checked 13 dataset licenses; Essen ruled out (academic single-user only). Correction: piano does teach phrase swells (human) |
 
 ## C0 results
 - Arcs active: expressive-midi, workbench, interval-placement, ratio-rhythm. Locks: none committed on `main`; the main checkout has workbench's uncommitted `ARCHITECTURE.md` row (not ours).
@@ -52,4 +53,4 @@ None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
 - The `check:expressive-midi` precondition is checked before M2, not M1: M1 is Python only and touches no TS, and this worktree needs `node_modules` first.
 
 ## Next action
-M4: human answered Choices 1 to 4 (quoted in `PROPOSAL.next-arc.md`: performance data; piano for phrase shape + strings for within-note swell; browser; non-commercial-trained models may ship marked CC BY-NC-SA). Remaining: the arc gate once via `node scripts/gate-receipt.mjs check:expressive-midi --arc expressive-midi`, only with the human's explicit yes; then close and archive.
+None: arc closed. The human merges `worktree-expressive-midi-arc-draft` into `main`; the next arc starts from `PROPOSAL.next-arc.md` (Checkpoint decisions).
