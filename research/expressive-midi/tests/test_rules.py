@@ -382,3 +382,176 @@ def test_controller_precedes_note_on_and_track_ends_with_end_of_track(tmp_path):
             elif _name(e) == "CONTROLLER_CHANGE":
                 assert now not in seen_on
     assert shared > 0
+
+
+# sha256 of the original low/high files (CC11 and CC1) from before the per-variable settings refactor
+FROZEN = {
+    ("bwv127.5", "low.mid"): "e6e15d987a61d27d8891fbeb404531bb3040c2ed59d15172762e1035a84a3424",
+    ("bwv66.6", "low.mid"): "8fef14999e960344e6dcce02b92812928f9e88e0b3ebb6c9c782452b77645daf",
+    ("original-1-db-major", "low.mid"): "73cdde7b78809fd7a8846eda82b47fd0dd182c136c562925d5e3fe2b721bd633",
+    ("original-2-g-minor", "low.mid"): "ffad0ef02b7f176e4df7106b164a460fa4754846faef270867dedc82981b425a",
+    ("bwv127.5", "high.mid"): "11ef7ce5b2cd4bbe7b1832e1c8828ecf62c46a88de5f6872507d096af2288d3d",
+    ("bwv66.6", "high.mid"): "56f85ca2993c880930319630230e44c53996d3332d96dd0291631f0d16268d1f",
+    ("original-1-db-major", "high.mid"): "e91e630676dc2fb4d479025cae7e076ef388b18575554fe019f7270e79f34048",
+    ("original-2-g-minor", "high.mid"): "f449f537552f1496bb1b50f639c3d0c7433702b14edbd2ab74debfcf2f7e3d6b",
+    ("bwv127.5", "low-cc1.mid"): "feea1c78b0b8671a0044377839b000ef72311824fa4b774fa3a4f2f8a881a7b1",
+    ("bwv66.6", "low-cc1.mid"): "11d3f79ebaffb5fa29e174e5d877da5c9d7ad6cfed0e6f7c70f19d91334a4650",
+    ("original-1-db-major", "low-cc1.mid"): "99e9bdef41a0fc911f84b0a73cf5b9716ccb7a0a4474a4e98c7bf1cfbb8f511b",
+    ("original-2-g-minor", "low-cc1.mid"): "9035435b9d22a61caea8a5e810cdd0c0f9f3dd5544ab30e413c64c8b024b58cc",
+    ("bwv127.5", "high-cc1.mid"): "1581ecded80cfc7efa0a59c63f26b55b9e49e9b806c6e6b3ac09834a3442fee5",
+    ("bwv66.6", "high-cc1.mid"): "2a9fa48cc9a6fc0b5c54cfef1592baa2ac7138b5ceed34f70980d600f28fe2f7",
+    ("original-1-db-major", "high-cc1.mid"): "79b566fc495bc54ece12a120ab7f83c329b3da604272d6db21ec43de0057dca1",
+    ("original-2-g-minor", "high-cc1.mid"): "68cfd77c6cbb1e20c3b9b2d5882dbe1ed4e6daac9ac6adab6d8c52003c88f8e2",
+}
+
+
+def _write(path, notes, fermatas, strengths, cc):
+    rm.write_smf(path, rules.perform(notes, fermatas, strengths), cc, rules.controller_curve(notes, fermatas, strengths))
+    return path
+
+
+@pytest.mark.parametrize(("name", "fname"), sorted(FROZEN))
+def test_original_low_high_bytes_are_unchanged(name, fname, tmp_path):
+    import hashlib
+
+    notes, fermatas = _piece_or_skip(name)
+    strengths, cc = rm.VARIANTS[fname]
+    path = _write(tmp_path / fname, notes, fermatas, strengths, cc)
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == FROZEN[(name, fname)]
+
+
+@pytest.mark.parametrize(("lo", "hi"), [(rules.LOW, rules.LOW_SETTINGS), (rules.HIGH, rules.HIGH_SETTINGS)])
+def test_settings_form_equals_dict_form(lo, hi, tmp_path):
+    notes, fermatas = rm.load_piece("original-1-db-major")
+    a = _write(tmp_path / "a.mid", notes, fermatas, lo, 11).read_bytes()
+    assert a == _write(tmp_path / "b.mid", notes, fermatas, hi, 11).read_bytes()
+
+
+@needs_table
+def test_tuned_velocities_equal_csv_low_in_phrase5():
+    notes, fermatas = rm.load_piece("bwv66.6")
+    with open(SPEC, newline="", encoding="utf-8") as fh:
+        spec = list(csv.DictReader(fh))
+    out = [p for p in rules.perform(notes, fermatas, rules.TUNED_A) if 20 <= p.note.onset < 29]
+    out.sort(key=lambda p: (p.note.onset, rules.PARTS.index(p.note.part)))
+    assert [p.velocity for p in out] == [int(r["all_low_vel"]) for r in spec]
+    assert {p.length_pct for p in out if p.note.onset == 27} == {175}  # fermata chord held 175 %
+
+
+def test_bump_shape():
+    assert rules.bump(0) == 0 and rules.bump(1) == 0 and rules.bump(0.6) == pytest.approx(1.0)
+    xs = [i / 1000 for i in range(1001)]
+    ys = [rules.bump(x) for x in xs]
+    assert ys[:601] == sorted(ys[:601]) and ys[600:] == sorted(ys[600:], reverse=True)
+    for x in (0.0, 0.6, 1.0):  # zero slope
+        assert abs(rules.bump(min(x + 1e-4, 1.0)) - rules.bump(max(x - 1e-4, 0.0))) < 1e-6
+
+
+@pytest.mark.parametrize("settings", [rules.TUNED_A, rules.TUNED_B], ids=["a", "b"])
+@pytest.mark.parametrize("name", rm.CHORALES)
+def test_tuned_files(name, settings, tmp_path):
+    notes, fermatas = _piece_or_skip(name)
+    out = rules.perform(notes, fermatas, settings)
+    phrases = rules.split_phrases(notes, fermatas)
+    spans = {id(p): (on, off) for ps in rm.note_spans(out).values() for p, on, off in ps}
+    for i, (_, f, _) in enumerate(phrases[:-1]):
+        chord = [p for p in out if rules.in_chord(p.note, f)]
+        assert max(p.end_ms for p in chord) <= min(p.start_ms for p in out if p.phrase == i + 1) + 1e-6  # 0 overlap
+    for p in out:
+        if any(rules.in_chord(p.note, f) for _, f, _ in phrases):
+            on, off = spans[id(p)]
+            assert off == max(on + 1, rm.ticks(p.end_ms))  # held notes are not cut
+    path = _write(tmp_path / "t.mid", notes, fermatas, settings, 11)
+    tracks = _cc_events(path)
+    assert all(t == tracks[0] for t in tracks) and tracks[0][0][0] == 0
+    evs = tracks[0]
+    assert all(b[0] >= a[0] and b[1] != a[1] and abs(b[1] - a[1]) == 1 for a, b in zip(evs, evs[1:]))
+    assert all(0 <= v <= 127 for _, v in evs)
+
+
+@pytest.mark.parametrize("name", rm.CHORALES)
+def test_tuned_a_and_b_differ_only_in_controller(name, tmp_path):
+    notes, fermatas = _piece_or_skip(name)
+    files = {
+        s: _write(tmp_path / f"{s}.mid", notes, fermatas, settings, 11)
+        for s, settings in (("a", rules.TUNED_A), ("b", rules.TUNED_B))
+    }
+
+    def notes_only(path):
+        res = []
+        for track in _read(path).tracks:
+            now = 0
+            for e in track.events:
+                if e.type == "DeltaTime":
+                    now += e.time
+                elif _name(e) != "CONTROLLER_CHANGE":
+                    res.append((now, _name(e), e.channel, e.pitch, e.velocity))
+        return res
+
+    assert notes_only(files["a"]) == notes_only(files["b"])
+    ca, cb = _cc_events(files["a"])[0], _cc_events(files["b"])[0]
+    va, vb = [v for _, v in ca], [v for _, v in cb]
+    assert ca != cb and max(vb) - min(vb) > max(va) - min(va)
+    print(name, "A", min(va), max(va), len(ca), "B", min(vb), max(vb), len(cb))
+
+
+TUNED_FROZEN = {
+    ("bwv127.5", "tuned.mid"): "5c307bda162cb04073e05c7152f933f3d639fdcc623dc58f5a5d45e63cd13229",
+    ("bwv66.6", "tuned.mid"): "e7954e1be75f500e06355a2036b48a7a7ef0e26caab5da83829297233129461c",
+    ("original-1-db-major", "tuned.mid"): "cca6bc604bea6328be3ab3029fdc00871d9308e8df515b872b9db7ad2f9cd473",
+    ("original-2-g-minor", "tuned.mid"): "7fff93998e643b5402d87ea921d58df9ab195d08dce1bef305fdfd2149028178",
+    ("bwv127.5", "tuned-cc1.mid"): "4d061859d6f57f517ec4200ee47114a2eb1ed293c23737fa46d191d1332cd1ae",
+    ("bwv66.6", "tuned-cc1.mid"): "14872a7cb6beffd055feaa0c50e599fe56208bf672c43232d030e36fe9e5b634",
+    ("original-1-db-major", "tuned-cc1.mid"): "e67c85974d90577ec965e327bd0bca7cbabba20f78ba6a10789c9eeaf17e5309",
+    ("original-2-g-minor", "tuned-cc1.mid"): "73694c0e4c598d9e2b4cc6c11bc47d01b2664a56e471c6d86bcad30898837c51",
+    ("bwv127.5", "deadpan.mid"): "feaa71dba10c45379523545b3b757615d21510f41692ddf22dd4dc9a99bcecab",
+    ("bwv66.6", "deadpan.mid"): "67284e8f0e44837cd07bb6869fad04ab2cd1d8ef630178ee978b4b4a966f3768",
+    ("original-1-db-major", "deadpan.mid"): "c1bae59c7ebf1bf431503c0a766c2cafe9a96e5b9220b82d44483144c86ecf69",
+    ("original-2-g-minor", "deadpan.mid"): "4afc05c224bbede83f3a5c9f821d4bfe3795cb524b827372952d207e08b580ca",
+}
+
+
+@pytest.mark.parametrize(("name", "fname"), sorted(TUNED_FROZEN))
+def test_tuned_and_deadpan_bytes_are_frozen(name, fname, tmp_path):
+    import hashlib
+
+    notes, fermatas = _piece_or_skip(name)
+    strengths, cc = rm.VARIANTS[fname]
+    path = _write(tmp_path / fname, notes, fermatas, strengths, cc)
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == TUNED_FROZEN[(name, fname)]
+    if fname == "tuned.mid":
+        values = [v for _, v in _cc_events(path)[0]]
+        assert (min(values), max(values)) == (54, 74)
+
+
+@needs_table
+def test_tuned_lean_and_short_note_length():
+    assert rules._components(rules.TUNED_A).leap_lean * 30 == 15
+    notes, fermatas = rm.load_piece("bwv66.6")
+    out = rules.perform(notes, fermatas, rules.TUNED_A)
+    short = [p for p in out if p.note.dur < 1 and not any(rules.in_chord(p.note, f) for f in fermatas)]
+    assert short and {p.length_pct for p in short} == {85}
+
+
+@pytest.mark.parametrize("name", rm.CHORALES)
+def test_tuned_cc11_and_cc1_files_match(name, tmp_path):
+    notes, fermatas = _piece_or_skip(name)
+    a = _write(tmp_path / "tuned.mid", notes, fermatas, *rm.VARIANTS["tuned.mid"])
+    b = _write(tmp_path / "tuned-cc1.mid", notes, fermatas, *rm.VARIANTS["tuned-cc1.mid"])
+
+    def note_events(path):
+        res = []
+        for track in _read(path).tracks:
+            now = 0
+            for e in track.events:
+                if e.type == "DeltaTime":
+                    now += e.time
+                elif _name(e) != "CONTROLLER_CHANGE":
+                    res.append((now, _name(e), e.channel, e.pitch, e.velocity))
+        return res
+
+    assert note_events(a) == note_events(b)
+    assert _cc_events(a) == _cc_events(b) and _cc_events(a)[0]
+    for path, num in ((a, 11), (b, 1)):
+        ccs = [e for t in _read(path).tracks[1:] for e in t.events if _name(e) == "CONTROLLER_CHANGE"]
+        assert {e.parameter1 for e in ccs} == {num}

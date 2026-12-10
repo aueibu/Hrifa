@@ -68,11 +68,7 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 
 ### M3b: Rule baseline build
 
-- Scope: `research/expressive-midi/rules.py`, `research/expressive-midi/tests/test_rules.py`, `research/expressive-midi/render_midi.py`; `.mid` output in the gitignored `research/expressive-midi/out/`, a few small examples committed for listening.
-- Acceptance:
-  - [ ] `pytest research/expressive-midi/tests/test_rules.py` passes in the virtual environment, asserting every number in `SCENARIOS.rules.md`
-  - [ ] For the 4 chorales chosen by the human (bwv66.6, bwv127.5, Original Chorale 1 D-flat major, Original Chorale 2 G minor): deadpan, low and high `.mid` (CC11), plus low and high with CC1; details in `SCENARIOS.rules.md` checkpoint decisions
-- Human checkpoint after: yes (the human listens and compares; agents never play audio)
+- DONE 2026-12-09 (no box ticked): `rules.py`, `render_midi.py`, `tests/test_rules.py` (96 tests); 7 files per chorale in `research/expressive-midi/samples/midi/` (deadpan, low, high, low-cc1, high-cc1, tuned, tuned-cc1). Human verdict per variable (quotes in `SCENARIOS.rules.md`): high velocity too jumpy, tempo fine at high, fermatas a little much, eighths choppy at high; tuned = velocity low, tempo high, fermata 175 %, short notes low, smooth phrase swell 54 to 74 (version A: "If I consider the total dynamic range of a Chorale, A is a better idea"). `tuned` is the baseline a learned model must beat.
 
 ### M4: Next-arc proposal
 

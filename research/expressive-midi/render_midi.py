@@ -29,12 +29,14 @@ TRACK_NAMES = {"S": "Soprano", "A": "Alto", "T": "Tenor", "B": "Bass"}
 CHORALES = ("bwv66.6", "bwv127.5", "original-1-db-major", "original-2-g-minor")
 ORIGINAL_IDS = {"original-1-db-major": "db-major", "original-2-g-minor": "g-minor"}
 ORIGINAL_FERMATAS = [Fraction(10), Fraction(20)]
-VARIANTS = {
+VARIANTS: dict[str, tuple[dict[str, float] | rules.Settings, int | None]] = {
     "deadpan.mid": ({}, None),
     "low.mid": (rules.LOW, 11),
     "high.mid": (rules.HIGH, 11),
     "low-cc1.mid": (rules.LOW, 1),
     "high-cc1.mid": (rules.HIGH, 1),
+    "tuned.mid": (rules.TUNED_A, 11),
+    "tuned-cc1.mid": (rules.TUNED_A, 1),
 }
 
 
@@ -164,7 +166,7 @@ def render(name: str) -> dict[str, float]:
     sample.mkdir(parents=True, exist_ok=True)
     for fname in VARIANTS:
         shutil.copyfile(ROOT / "out" / "midi" / name / fname, sample / fname)
-    print(f"{name}: {len(notes)} notes, deadpan {lengths['deadpan.mid'] / 1000:.1f} s, high {lengths['high.mid'] / 1000:.1f} s")
+    print(f"{name}: {len(notes)} notes, deadpan {lengths['deadpan.mid'] / 1000:.1f} s, high {lengths['high.mid'] / 1000:.1f} s, tuned {lengths['tuned.mid'] / 1000:.1f} s")
     return lengths
 
 
