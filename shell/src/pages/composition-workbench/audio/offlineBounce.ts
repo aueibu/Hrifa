@@ -23,6 +23,7 @@ import {
   type SoundfontNote,
   type WavBitDepth,
 } from '../../../lib/audio';
+import { SAFETY_LIMITER_WORKLET_SPEC } from '../../../lib/audio/safetyLimiter';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import { rationalToNumber } from '../musicalTime';
 import { trackDataOf } from '../scene/sceneTypes';
@@ -83,6 +84,7 @@ function collectRequiredWorklets(
   blocks: readonly StoredDataBlock[]
 ): Array<{ moduleKey: string; url: string }> {
   const seen = new Map<string, string>();
+  seen.set(SAFETY_LIMITER_WORKLET_SPEC.moduleKey, SAFETY_LIMITER_WORKLET_SPEC.url);
   const addInserts = (inserts?: readonly InsertFxSlot[]) => {
     for (const slot of inserts ?? []) {
       const spec = getWorkletFxSpec(slot.type);

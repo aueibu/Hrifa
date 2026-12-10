@@ -28,6 +28,18 @@ export interface WorkletHostDeps {
 }
 
 const registeredModules = new WeakMap<BaseAudioContext, Map<string, Promise<void>>>();
+const loadedModules = new WeakMap<BaseAudioContext, Set<string>>();
+
+/** Returns true when `moduleKey` has already finished loading on `ctx`. */
+export function isWorkletModuleLoaded(
+  ctx: BaseAudioContext | null | undefined,
+  moduleKey: string
+): boolean {
+  if (!ctx) {
+    return false;
+  }
+  return loadedModules.get(ctx)?.has(moduleKey) ?? false;
+}
 
 /** Returns true when `ctx` supports standard Web Audio `AudioWorklet`. */
 export function supportsAudioWorklet(ctx: BaseAudioContext | null | undefined): boolean {
@@ -88,10 +100,20 @@ export function ensureWorkletModule(
       await targetCtx.audioWorklet.addModule(url);
     });
 
-  const pending = loader(ctx, moduleUrl).catch((error) => {
-    byKey?.delete(moduleKey);
-    throw error;
-  });
+  const pending = loader(ctx, moduleUrl)
+    .then(() => {
+      let loaded = loadedModules.get(ctx);
+      if (!loaded) {
+        loaded = new Set<string>();
+        loadedModules.set(ctx, loaded);
+      }
+      loaded.add(moduleKey);
+    })
+    .catch((error) => {
+      byKey?.delete(moduleKey);
+      loadedModules.get(ctx)?.delete(moduleKey);
+      throw error;
+    });
   byKey.set(moduleKey, pending);
   return pending;
 }
@@ -147,4 +169,5 @@ export function connectWorkletToDestination(
 /** Clears cached module registrations for a context (intended for tests). */
 export function resetWorkletRegistrations(ctx: BaseAudioContext): void {
   registeredModules.delete(ctx);
+  loadedModules.delete(ctx);
 }

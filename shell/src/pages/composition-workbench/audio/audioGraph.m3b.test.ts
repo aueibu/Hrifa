@@ -218,10 +218,10 @@ describe('M3b AudioGraph + ToneAudioEngine expansions', () => {
     const insertInput = masterInput.connectedTo[0];
     expect(fake.gains).toContain(insertInput);
     expect(insertInput).not.toBe(masterGain);
-    // The insert chain ends at Master Gain, which feeds the limiter (not a Gain).
+    // The insert chain ends at Master Gain, which feeds the safety limiter input (gains[2]).
     expect(fake.gains.some((g) => g.connectedTo.includes(masterGain))).toBe(true);
     expect(masterGain.connectedTo).toHaveLength(1);
-    expect(fake.gains).not.toContain(masterGain.connectedTo[0]);
+    expect(masterGain.connectedTo[0]).toBe(fake.gains[2]);
 
     engine.setChannelParam('master', 'insert:m-fx:cutoffHz', 880, 0.02, 11.5);
     expect(fake.filters[0].frequency.linearRampToValueAtTime).toHaveBeenCalledWith(880, 11.5);

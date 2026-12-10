@@ -1,7 +1,12 @@
-import type { Convolver, Gain, Limiter, Meter, Panner } from 'tone';
+import type { Convolver, Gain, Meter, Panner } from 'tone';
 import { makeImpulse, DEFAULT_WET_MIX } from '../../../lib/audio/reverb';
 import { safeRampParam } from '../../../lib/audio/safeParam';
+import {
+  createSafetyLimiterSync,
+  type SafetyLimiterInstance,
+} from '../../../lib/audio/safetyLimiter';
 import { MAX_LINEAR_GAIN, dbToLinearGain, type InsertFxSlot } from './audioSchema';
+import { recordAudioTelemetryEvent } from './audioTelemetryStore';
 import { createInsertFxSync, type InsertFxInstance } from './insertFxFactory';
 import { applyInsertDiffs, routeInsertSlotParam, sameInsertStructure } from './insertSlotDiffs';
 import { configureLiveToneMeter, readMeterDb, readMeterStereoDb } from './meterRead';
@@ -140,7 +145,7 @@ function disposeBusNodes(nodes: BusNodes | undefined) {
  * Persistent DAW-style audio bus hierarchy:
  * - Track ChannelStrip (input -> InsertFx[] -> Panner -> Gain + Meter) -> optional nested GroupBus(es)
  *   -> Master input (sum) -> Master InsertFx[] -> Master Gain (fader + Mute)
- *   -> Safety Limiter(-1) + Meter -> Destination
+ *   -> Safety Limiter(-0.3 dBFS) + Meter -> Destination
  * - Shared Convolution Reverb send bus (`send:reverb`)
  * - Dedicated Preview bus (`PREVIEW_BUS_ID`) -> Master input
  */
@@ -148,7 +153,7 @@ export class PersistentAudioGraph {
   private tone?: ToneModule;
   private masterInput?: Gain;
   private masterGain?: Gain;
-  private masterLimiter?: Limiter;
+  private masterLimiter?: SafetyLimiterInstance;
   private masterMeter?: Meter;
   private masterGainDb: number | null = 0;
   private masterMuted = false;
@@ -179,28 +184,18 @@ export class PersistentAudioGraph {
     const initialMasterLinear = this.masterMuted ? 0 : dbToLinearGain(this.masterGainDb);
     this.masterInput = new tone.Gain(1);
     this.masterGain = new tone.Gain(clampGain(initialMasterLinear));
-    if (typeof tone.Limiter === 'function') {
-      this.masterLimiter = new tone.Limiter(-1).toDestination() as Limiter;
-    } else {
-      this.masterLimiter = undefined;
-    }
+    this.masterLimiter = createSafetyLimiterSync(tone, undefined, (message, detail) => {
+      recordAudioTelemetryEvent('playback-error', message, detail);
+    });
+    (this.masterLimiter.output as { toDestination?: () => void }).toDestination?.();
+    connectNodes(tone, this.masterGain, this.masterLimiter.input);
     const meterCtor = (
       tone as unknown as { Meter?: new (opts?: { channelCount?: number }) => Meter }
     ).Meter;
     if (typeof meterCtor === 'function') {
       this.masterMeter = new meterCtor({ channelCount: 2 });
       configureLiveToneMeter(this.masterMeter);
-      if (this.masterLimiter) {
-        connectNodes(tone, this.masterLimiter, this.masterMeter);
-      }
-    }
-    if (this.masterLimiter) {
-      connectNodes(tone, this.masterGain, this.masterLimiter);
-    } else {
-      this.masterGain.toDestination();
-      if (this.masterMeter) {
-        connectNodes(tone, this.masterGain, this.masterMeter);
-      }
+      connectNodes(tone, this.masterLimiter.output, this.masterMeter);
     }
     this.rewireMasterChain(false);
     this.setupReverbBus(tone);

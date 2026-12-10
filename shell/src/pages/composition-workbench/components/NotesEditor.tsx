@@ -15,7 +15,6 @@ import { listen } from '../../../lib/core';
 import type { NotationId, NotationRoot } from '../../../lib/pitch-output/notation';
 import { pitchFromMidicents, type Pitch } from '../../../lib/pitch-output/pitch';
 import { useLiveAudition } from '../audio/liveAudition';
-import { PREVIEW_BUS_ID } from '../audio/types';
 import type {
   ChordCell,
   ChordClaim,
@@ -100,6 +99,7 @@ import {
 } from '../rhythmRollModel';
 import { selectionKeyOf } from '../rotationSession';
 import { scaleDegreeColor } from '../scaleDegreeColor';
+import { selectClickAuditionTarget, useAuditionBusId } from '../scene/auditionBus';
 import { useEditorPlayhead } from '../scene/useEditorPlayhead';
 import { parseMeter } from '../transport';
 import {
@@ -438,7 +438,8 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
   const [extraRhythmVoices, setExtraRhythmVoices] = useState(0);
   const [customRatioText, setCustomRatioText] = useState(preferences.ratioGrid ?? '');
   const rollAreaRef = useRef<HTMLDivElement | null>(null);
-  const liveAudition = useLiveAudition(PREVIEW_BUS_ID);
+  const auditionBusId = useAuditionBusId(dataBlock.id);
+  const liveAudition = useLiveAudition(auditionBusId);
   const smartDefaultMode = useMemo(() => defaultEditorModeForPacket(packet), [packet]);
   const editorMode = preferences.editorModeByBlockId[dataBlock.id] ?? smartDefaultMode;
   const isRhythmMode = editorMode === 'rhythm';
@@ -963,6 +964,14 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
         dataBlockSession.dispatch({ type: 'reveal', target: { id: chosen } }),
     });
 
+  const selectIdsByList = (ids: string[]) => {
+    const target = selectClickAuditionTarget(packet, selectionRef.current.ids, ids);
+    setSelection(() => selectIds(packet, ids));
+    if (target) {
+      liveAudition.audition('notes-editor-select', target.pitches, { velocity: target.velocity });
+    }
+  };
+
   const actionsRef = useRef({
     remove,
     commit,
@@ -972,7 +981,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
     moveTime,
     drawVelocities,
     applyRamp,
-    selectIdsByList: (ids: string[]) => setSelection(() => selectIds(packet, ids)),
+    selectIdsByList,
     clearRamp: () => setRampState(null),
   });
   actionsRef.current = {
@@ -984,7 +993,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
     moveTime,
     drawVelocities,
     applyRamp,
-    selectIdsByList: (ids: string[]) => setSelection(() => selectIds(packet, ids)),
+    selectIdsByList,
     clearRamp: () => setRampState(null),
   };
 
@@ -1424,7 +1433,12 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
             ids.length > 0 &&
             (delta.pitchMidicents !== 0 || (delta.deltaRows !== undefined && delta.deltaRows !== 0))
           ) {
-            const movedItem = result.committed.items.find((item) => item.id === ids[0]);
+            const fallbackId = result.selection.ids[0];
+            const movedItem =
+              result.committed.items.find((item) => item.id === ids[0]) ??
+              (fallbackId
+                ? result.committed.items.find((item) => item.id === fallbackId)
+                : undefined);
             const movedValue = movedItem?.value as
               | { pitches?: Pitch[]; velocity?: number }
               | undefined;

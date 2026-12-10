@@ -234,7 +234,11 @@ export class ToneAudioEngine implements AudioEngine {
     options?: LiveNoteOptions
   ): Promise<void> {
     const tone = await this.ensureTone();
-    const instrumentId = options?.instrumentId ?? this.graph.getChannelConfig(busId).instrumentId;
+    const config = this.graph.getChannelConfig(busId);
+    const instrumentId =
+      options?.instrumentId ??
+      (config.synthPatch?.kind === 'preset' ? config.synthPatch.instrumentId : undefined) ??
+      config.instrumentId;
     const definition = instrumentDefinition(instrumentId);
 
     const heldKey = `${busId}\0${voiceKey}`;
@@ -246,7 +250,6 @@ export class ToneAudioEngine implements AudioEngine {
     const vel = clampGain(velocity);
     const time = options?.time ?? this.getAudioTime() ?? tone.now();
     const channelInput = this.graph.getChannelInput(busId);
-    const config = this.graph.getChannelConfig(busId);
 
     if (!options?.instrumentId && config.synthPatch && config.synthPatch.kind !== 'preset') {
       const voice = this.getOrCreatePatchVoice(tone, busId, config.synthPatch);

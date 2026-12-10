@@ -3,6 +3,11 @@ import { fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngineProvider } from '../audio/AudioEngineProvider';
 import { silentAudioEngine } from '../audio/audioTestUtils';
+import {
+  NOTE_PREVIEW_ENABLED_KEY,
+  isNotePreviewEnabled,
+  notePreviewEnabledStore,
+} from '../audio/liveAudition';
 import { transportStore } from '../audio/transportStore';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import { DeskProvider } from '../desk';
@@ -14,6 +19,7 @@ beforeEach(() => {
   localStorage.clear();
   resetHistory();
   transportStore.reset();
+  notePreviewEnabledStore.reset();
   writePositionFormat('subdivision');
 });
 
@@ -246,5 +252,24 @@ describe('M11: Space stops back to the play start; Pause keeps the place', () =>
     const input = await screen.findByRole('textbox', { name: 'Position in bars' });
     ctrlSpace(input);
     expect(transportStore.getSnapshot().playing).toBe(true);
+  });
+});
+
+describe('M1: Global Note Preview toggle', () => {
+  it('toggles global edit-time note preview on and off and persists the preference', async () => {
+    renderBar();
+    const button = screen.getByRole('button', { name: 'Note preview' });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(isNotePreviewEnabled()).toBe(true);
+
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(isNotePreviewEnabled()).toBe(false);
+    expect(localStorage.getItem(NOTE_PREVIEW_ENABLED_KEY)).toBe('false');
+
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(isNotePreviewEnabled()).toBe(true);
+    expect(localStorage.getItem(NOTE_PREVIEW_ENABLED_KEY)).toBe('true');
   });
 });

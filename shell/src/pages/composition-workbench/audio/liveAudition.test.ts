@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { edoPitch, monzoPitch } from '../../../lib/pitch-output/pitch';
-import { DEFAULT_AUDITION_MS, LiveAuditionController } from './liveAudition';
+import {
+  DEFAULT_AUDITION_MS,
+  LiveAuditionController,
+  notePreviewEnabledStore,
+  setNotePreviewEnabled,
+} from './liveAudition';
 import { PREVIEW_BUS_ID } from './types';
 
 describe('LiveAuditionController', () => {
   afterEach(() => {
     vi.useRealTimers();
+    notePreviewEnabledStore.reset();
   });
 
   it('auditions chords on persistent channels and releases cleanly after the gate', () => {
@@ -57,5 +63,58 @@ describe('LiveAuditionController', () => {
 
     controller.dispose();
     expect(noteOff).toHaveBeenCalledWith(PREVIEW_BUS_ID, 'drag:0');
+  });
+
+  it('isolates active voice groups across distinct track busIds', () => {
+    const noteOn = vi.fn().mockResolvedValue(undefined);
+    const noteOff = vi.fn();
+    const controller = new LiveAuditionController({ noteOn, noteOff });
+
+    controller.auditionNotes('track-1', 'click', [edoPitch(12, 0)], { velocity: 0.7 });
+    controller.auditionNotes('track-2', 'click', [edoPitch(12, 7)], { velocity: 0.9 });
+
+    expect(noteOff).not.toHaveBeenCalled();
+    expect(noteOn).toHaveBeenNthCalledWith(
+      1,
+      'track-1',
+      'click:0',
+      edoPitch(12, 0),
+      0.7,
+      undefined
+    );
+    expect(noteOn).toHaveBeenNthCalledWith(
+      2,
+      'track-2',
+      'click:0',
+      edoPitch(12, 7),
+      0.9,
+      undefined
+    );
+
+    controller.releasePrefix('track-1', 'click');
+    expect(noteOff).toHaveBeenCalledTimes(1);
+    expect(noteOff).toHaveBeenCalledWith('track-1', 'click:0');
+
+    controller.dispose();
+    expect(noteOff).toHaveBeenCalledWith('track-2', 'click:0');
+  });
+
+  it('silences auditions, holds, and glides when global note preview is toggled off', () => {
+    const noteOn = vi.fn().mockResolvedValue(undefined);
+    const noteOff = vi.fn();
+    const glideVoice = vi.fn();
+    const controller = new LiveAuditionController({ noteOn, noteOff, glideVoice });
+
+    setNotePreviewEnabled(false);
+    expect(controller.auditionNotes('track-1', 'click', [edoPitch(12, 0)])).toBe(true);
+    expect(controller.holdNote('track-1', 'drag', edoPitch(12, 0))).toBe(true);
+    expect(controller.glideNote('track-1', 'drag', edoPitch(12, 7))).toBe(false);
+    expect(noteOn).not.toHaveBeenCalled();
+    expect(glideVoice).not.toHaveBeenCalled();
+
+    setNotePreviewEnabled(true);
+    expect(controller.auditionNotes('track-1', 'click', [edoPitch(12, 0)])).toBe(true);
+    expect(noteOn).toHaveBeenCalledTimes(1);
+    controller.dispose();
   });
 });

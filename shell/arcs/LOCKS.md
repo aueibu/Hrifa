@@ -13,3 +13,4 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
+| src/lib/audio/ | workbench | 2026-12-10 | M1 safety limiter DSP, worklet, and host wrapper |

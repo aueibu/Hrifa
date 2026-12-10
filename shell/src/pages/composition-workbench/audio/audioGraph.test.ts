@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SAFETY_LIMITER_CEILING_DB } from '../../../lib/audio/dsp/safetyLimiterDsp';
 import { centsPitch, edoPitch, monzoPitch } from '../../../lib/pitch-output/pitch';
 import { ToneAudioEngine } from './ToneAudioEngine';
 import { PREVIEW_BUS_ID, type SecondsPerformancePlan } from './types';
@@ -69,7 +70,12 @@ function createPersistentFakeTone() {
 
   class FakeLimiter {
     toDestinationCalled = false;
+    connectedTo: unknown[] = [];
     dispose = vi.fn();
+    connect = vi.fn((dest: unknown) => {
+      this.connectedTo.push(dest);
+      return this;
+    });
 
     constructor(public threshold: number) {
       limiters.push(this);
@@ -188,7 +194,7 @@ describe('PersistentAudioGraph & ToneAudioEngine live channels', () => {
     vi.useRealTimers();
   });
 
-  it('wires Master through a safety Limiter(-1) and keeps channels + Preview bus alive across Play/Stop', async () => {
+  it('wires Master through the -0.3 dBFS safety limiter and keeps channels + Preview bus alive across Play/Stop', async () => {
     const fake = createPersistentFakeTone();
     const engine = new ToneAudioEngine(async () => fake.tone as never);
 
@@ -196,11 +202,14 @@ describe('PersistentAudioGraph & ToneAudioEngine live channels', () => {
     await engine.ensureReady();
 
     expect(fake.limiters).toHaveLength(1);
-    expect(fake.limiters[0].threshold).toBe(-1);
-    expect(fake.limiters[0].toDestinationCalled).toBe(true);
-    // W-136: master sum (gains[0]) -> master FX -> fader (gains[1]) -> limiter; the fader feeds the limiter.
+    expect(fake.limiters[0].threshold).toBe(SAFETY_LIMITER_CEILING_DB);
+    // W-136 + M1a: master sum (gains[0]) -> master FX -> fader (gains[1]) -> safetyLimiter.input (gains[2]) -> ... -> output (gains[3]).
     const masterGain = fake.gains[1];
-    expect(masterGain.connectedTo).toContain(fake.limiters[0]);
+    const limiterInput = fake.gains[2];
+    const limiterOutput = fake.gains[3];
+    expect(masterGain.connectedTo).toContain(limiterInput);
+    expect(limiterInput.connectedTo).toContain(fake.limiters[0]);
+    expect(limiterOutput.toDestinationCalled).toBe(true);
 
     const session = await engine.play({ plan: secondsPlan('preview-src', PREVIEW_BUS_ID) });
     session.stop();
@@ -512,5 +521,34 @@ describe('PersistentAudioGraph & ToneAudioEngine live channels', () => {
     expect(sendAR.gain.value).toBeCloseTo(0.4);
 
     engine.dispose();
+  });
+
+  it('connects masterGain -> masterLimiter.input -> masterLimiter.output -> masterMeter and disposes cleanly', async () => {
+    const fake = createPersistentFakeTone();
+    const meters: Array<{ dispose: ReturnType<typeof vi.fn> }> = [];
+    const toneWithMeter = {
+      ...fake.tone,
+      Meter: class {
+        dispose = vi.fn();
+        constructor() {
+          meters.push(this);
+        }
+      },
+    };
+    const engine = new ToneAudioEngine(async () => toneWithMeter as never);
+    await engine.ensureReady();
+
+    const masterGain = fake.gains[1];
+    const limiterInput = fake.gains[2];
+    const limiterOutput = fake.gains[3];
+    expect(masterGain.connectedTo).toEqual([limiterInput]);
+    expect(limiterOutput.connectedTo).toContain(meters[0]);
+    expect(limiterOutput.toDestinationCalled).toBe(true);
+
+    engine.dispose();
+    expect(fake.limiters[0].dispose).toHaveBeenCalledOnce();
+    expect(limiterInput.dispose).toHaveBeenCalledOnce();
+    expect(limiterOutput.dispose).toHaveBeenCalledOnce();
+    expect(meters[0].dispose).toHaveBeenCalledOnce();
   });
 });

@@ -1,10 +1,36 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { createPersistedStore } from '../../../lib/core';
 import type { Pitch } from '../../../lib/pitch-output/pitch';
 import { useAudioEngine } from './AudioEngineProvider';
 import { PREVIEW_BUS_ID, type AudioEngine, type InstrumentId } from './types';
 
 export const DEFAULT_AUDITION_MS = 260;
 export const DEFAULT_AUDITION_VELOCITY = 0.8;
+
+/** Viewer preference key (outside the project prefix) for global edit-time note preview. */
+export const NOTE_PREVIEW_ENABLED_KEY = 'hrifa.note-preview-enabled.v1';
+
+export const notePreviewEnabledStore = createPersistedStore<boolean>({
+  key: NOTE_PREVIEW_ENABLED_KEY,
+  defaultValue: true,
+  parse: (raw) => (typeof raw === 'boolean' ? raw : true),
+});
+
+export function isNotePreviewEnabled(): boolean {
+  return notePreviewEnabledStore.get();
+}
+
+export function setNotePreviewEnabled(enabled: boolean): void {
+  notePreviewEnabledStore.set(enabled);
+}
+
+export function toggleNotePreviewEnabled(): void {
+  notePreviewEnabledStore.set((prev) => !prev);
+}
+
+export function useNotePreviewEnabled(): boolean {
+  return useSyncExternalStore(notePreviewEnabledStore.subscribeReact, notePreviewEnabledStore.get);
+}
 
 export interface LiveAuditionEngine {
   noteOn?: AudioEngine['noteOn'];
@@ -26,7 +52,10 @@ export class LiveAuditionController {
   private activeByPrefix = new Map<string, string[]>();
   private timers = new Map<string, ReturnType<typeof globalThis.setTimeout>>();
 
-  constructor(private engine: LiveAuditionEngine) {}
+  constructor(
+    private engine: LiveAuditionEngine,
+    private isEnabled: () => boolean = isNotePreviewEnabled
+  ) {}
 
   setEngine(engine: LiveAuditionEngine): void {
     this.engine = engine;
@@ -38,7 +67,9 @@ export class LiveAuditionController {
 
   /**
    * Auditions one or more pitches under a logical prefix (replacing any prior held notes for that prefix).
-   * Returns `false` if the engine does not implement `noteOn` (e.g. legacy test mocks).
+   * Returns `false` only if the engine does not implement `noteOn` (e.g. legacy test mocks); when
+   * global edit-time note preview is toggled off, releases prior voices and returns `true` so callers
+   * do not fall back to alternate playback paths.
    */
   auditionNotes(
     busId: string,
@@ -50,6 +81,9 @@ export class LiveAuditionController {
       return false;
     }
     this.releasePrefix(busId, prefix);
+    if (!this.isEnabled()) {
+      return true;
+    }
     if (pitches.length === 0) {
       return true;
     }
@@ -91,7 +125,7 @@ export class LiveAuditionController {
   }
 
   glideNote(busId: string, voiceKey: string, pitch: Pitch, glideMs = 25): boolean {
-    if (typeof this.engine.glideVoice !== 'function') {
+    if (typeof this.engine.glideVoice !== 'function' || !this.isEnabled()) {
       return false;
     }
     this.engine.glideVoice(busId, `${voiceKey}:0`, pitch, glideMs);
@@ -138,12 +172,26 @@ export function useLiveAudition(defaultBusId = PREVIEW_BUS_ID) {
 
   useEffect(() => {
     const controller = controllerRef.current;
-    return () => controller?.dispose();
+    const sub = notePreviewEnabledStore.subscribe(() => {
+      if (!notePreviewEnabledStore.get()) {
+        controller?.dispose();
+      }
+    });
+    return () => {
+      sub.terminate();
+      controller?.dispose();
+    };
   }, []);
 
   return {
     audition: (prefix: string, pitches: readonly Pitch[], options?: AuditionOptions) =>
       controllerRef.current!.auditionNotes(defaultBusId, prefix, pitches, options),
+    auditionOnBus: (
+      busId: string,
+      prefix: string,
+      pitches: readonly Pitch[],
+      options?: AuditionOptions
+    ) => controllerRef.current!.auditionNotes(busId, prefix, pitches, options),
     hold: (voiceKey: string, pitch: Pitch, options?: Omit<AuditionOptions, 'durationMs'>) =>
       controllerRef.current!.holdNote(defaultBusId, voiceKey, pitch, options),
     glide: (voiceKey: string, pitch: Pitch, glideMs?: number) =>

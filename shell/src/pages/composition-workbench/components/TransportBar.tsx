@@ -12,6 +12,7 @@ import {
   TextInput,
 } from '../../../ui';
 import { useAudioEngine } from '../audio/AudioEngineProvider';
+import { toggleNotePreviewEnabled, useNotePreviewEnabled } from '../audio/liveAudition';
 import { usePlaybackRuntimeFor } from '../audio/playbackRuntime';
 import { transportStore } from '../audio/transportStore';
 import {
@@ -151,6 +152,33 @@ function MetronomeIcon() {
   );
 }
 
+function NotePreviewIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: 'block', flex: 'none' }}
+    >
+      <path d="M2.5 9.2V8a5.5 5.5 0 0 1 11 0v1.2" />
+      <rect x="1.5" y="8.5" width="3.2" height="5.5" rx="1.2" fill="currentColor" stroke="none" />
+      <rect x="11.3" y="8.5" width="3.2" height="5.5" rx="1.2" fill="currentColor" stroke="none" />
+      <path
+        d="M4.7 9.5h.8a.8.8 0 0 1 .8.8v2.4a.8.8 0 0 1-.8.8h-.8zM11.3 9.5h-.8a.8.8 0 0 0-.8.8v2.4a.8.8 0 0 0 .8.8h.8z"
+        fill="currentColor"
+        fillOpacity="0.3"
+        stroke="none"
+      />
+    </svg>
+  );
+}
+
 const pulseData = transportPulseOptions.map(({ value, label }) => ({
   value,
   label: `Pulse = ${label.toLowerCase()}`,
@@ -248,6 +276,7 @@ export function TransportBar({ selectedInstanceId }: { selectedInstanceId: strin
     : 'Play the Arranger from the play start.';
   const playSelected = useRegisteredPreview(selectedInstanceId);
   const { undo, redo, canUndo, canRedo } = useHistory();
+  const notePreviewEnabled = useNotePreviewEnabled();
 
   const metronomeSounds = useCompositionSettingsSelector((settings) => settings.sounds.metronome);
   useEffect(() => {
@@ -564,6 +593,18 @@ export function TransportBar({ selectedInstanceId }: { selectedInstanceId: strin
           </Stack>
         </Popover.Dropdown>
       </Popover>
+      <Tooltip label={notePreviewEnabled ? 'Preview notes on' : 'Preview notes off'}>
+        <ActionIcon
+          variant={notePreviewEnabled ? 'filled' : 'default'}
+          size="sm"
+          aria-label="Note preview"
+          aria-pressed={notePreviewEnabled}
+          data-info="Preview notes through their track instrument when drawing, moving, or clicking in the Note Editor and Score."
+          onClick={toggleNotePreviewEnabled}
+        >
+          <NotePreviewIcon />
+        </ActionIcon>
+      </Tooltip>
     </Group>
   );
 }

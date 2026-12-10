@@ -12,6 +12,8 @@ import {
 import { normalizeWheelDelta } from '../../../../lib/core';
 import { useStore } from '../../../../lib/core/react';
 import { Button, SegmentedControl, Select } from '../../../../ui';
+import { useLiveAudition } from '../../audio/liveAudition';
+import { PREVIEW_BUS_ID } from '../../audio/types';
 import {
   useCompositionSettingsActions,
   useCompositionSettingsSelector,
@@ -19,6 +21,7 @@ import {
 import { useDeskSelector } from '../../desk';
 import { useGatedStore } from '../../PanelParkGate';
 import { DEFAULT_TRACK_PALETTE } from '../../scene/arrangerLanes';
+import { findScoreNoteAudition } from '../../scene/auditionBus';
 import { useOptionalSceneEvaluationSelector } from '../../scene/SceneEvaluationContext';
 import { useSceneSessionSelector } from '../../scene/sceneSession';
 import { trackColorCss, trackDataOf } from '../../scene/sceneTypes';
@@ -141,6 +144,7 @@ export function ScorePanel() {
   const notationRoot = useCompositionSettingsSelector((s) => s.notationRoot);
   const keySignature = useCompositionSettingsSelector((s) => s.keySignature);
   const { setKeySignature } = useCompositionSettingsActions();
+  const liveAudition = useLiveAudition(PREVIEW_BUS_ID);
 
   const [fontReady, setFontReady] = useState<boolean>(() => isBravuraLoaded());
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
@@ -827,6 +831,18 @@ export function ScorePanel() {
         setLockedObjectId(hitObjectId);
       }
       if (anchor) {
+        const audition = findScoreNoteAudition(activeDocRef.current, noteId);
+        if (audition) {
+          const hasTrack = blocks.some(
+            (block) => block.id === anchor.trackId && trackDataOf(block) !== null
+          );
+          liveAudition.auditionOnBus(
+            hasTrack ? anchor.trackId : PREVIEW_BUS_ID,
+            'score-click',
+            [audition.pitch],
+            { velocity: audition.velocity }
+          );
+        }
         seekToQuarter(anchor.onsetQuarter);
         return;
       }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { pitchFromMidicents } from '../../../lib/pitch-output/pitch';
-import { useLiveAudition } from '../audio/liveAudition';
+import { isNotePreviewEnabled, useLiveAudition } from '../audio/liveAudition';
 import { createNotePacketPerformancePlan } from '../audio/performancePlans';
 import { PREVIEW_BUS_ID } from '../audio/types';
 import { useCompositionSettingsStore } from '../compositionSettings';
@@ -28,7 +28,7 @@ export function ChordAudition({ sourceId, session }: { sourceId: string; session
     transportPlay: () => undefined,
   });
   const sink = (notes: PlacedNote[], velocity = 0.8) => {
-    if (notes.length === 0) {
+    if (notes.length === 0 || !isNotePreviewEnabled()) {
       return;
     }
     const pitches = notes.map(

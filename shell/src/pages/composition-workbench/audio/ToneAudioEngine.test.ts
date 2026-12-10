@@ -960,5 +960,30 @@ describe('ToneAudioEngine', () => {
         engine.dispose();
       }
     });
+
+    it('noteOn resolves preset instrumentId from track synthPatch instead of defaulting to preview.triangle', async () => {
+      const fake = createFakeTone();
+      const start = vi.fn(() => vi.fn());
+      const smplr = {
+        Soundfont: vi.fn(() => ({
+          ready: Promise.resolve(),
+          start,
+          stop: vi.fn(),
+        })),
+      };
+      const engine = new ToneAudioEngine(
+        async () => fake.tone as never,
+        async () => smplr as never
+      );
+      engine.configureChannel('t-preset', {
+        synthPatch: { kind: 'preset', instrumentId: 'gm.piano' },
+      });
+
+      await engine.noteOn('t-preset', 'k1', centsPitch(6000), 0.75);
+
+      expect(smplr.Soundfont).toHaveBeenCalledOnce();
+      expect(start).toHaveBeenCalledOnce();
+      engine.dispose();
+    });
   });
 });

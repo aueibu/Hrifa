@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pitchFromMidicents } from '../../../../lib/pitch-output/pitch';
 import { AudioEngineProvider } from '../../audio/AudioEngineProvider';
 import { silentAudioEngine } from '../../audio/audioTestUtils';
 import { transportStore } from '../../audio/transportStore';
+import type { AudioEngine } from '../../audio/types';
 import {
   CompositionSettingsProvider,
   useCompositionSettingsSelector,
@@ -32,9 +34,9 @@ function KeySignatureProbe() {
   return <span data-testid="key-sig-probe">{String(keySignature)}</span>;
 }
 
-function renderScorePanel() {
+function renderScorePanel(engine: AudioEngine = silentAudioEngine()) {
   return render(
-    <AudioEngineProvider engine={silentAudioEngine()}>
+    <AudioEngineProvider engine={engine}>
       <CompositionSettingsProvider>
         <DeskProvider>
           <SceneEvaluationProvider>
@@ -292,6 +294,40 @@ describe('ScorePanel', () => {
     await waitFor(() => {
       expect(Number(playStart.dataset.x ?? 0)).toBeGreaterThan(initialX);
     });
+  });
+
+  it('auditions clicked score notes on the note anchor trackId with its canonical pitch', async () => {
+    await seedDesk([
+      notesBlock('vn-notes', [{ at: 0, pitches: [7200], length: 1 }]),
+      notesBlock('vc-notes', [{ at: 0, pitches: [4800], length: 1 }]),
+      trackBlock('violin', false, 'Violin'),
+      trackBlock('cello', false, 'Cello'),
+      objectBlock('vn-clip', { primaryDataRef: { id: 'vn-notes' }, trackRef: { id: 'violin' } }),
+      objectBlock('vc-clip', { primaryDataRef: { id: 'vc-notes' }, trackRef: { id: 'cello' } }),
+      collectionBlock('root', ['violin', 'cello']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-clip' });
+
+    const noteOn = vi.fn().mockResolvedValue(undefined);
+    const { container } = renderScorePanel({ ...silentAudioEngine(), noteOn });
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-note-id][data-track-id="cello"]')).not.toBeNull();
+    });
+
+    const celloNote = container.querySelector('[data-note-id][data-track-id="cello"]');
+    expect(celloNote).not.toBeNull();
+    fireEvent.click(celloNote!);
+
+    expect(noteOn).toHaveBeenCalledWith(
+      'cello',
+      'score-click:0',
+      pitchFromMidicents(4800),
+      0.8,
+      undefined
+    );
   });
 
   it('renders track color bars, toggles Follow playback, and reveals ghost clef/key overlay on scroll', async () => {
