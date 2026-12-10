@@ -569,9 +569,10 @@ describe('temp-git-repo integration', () => {
       script.runLock(['alpha', 'package.json', '--reason', 'add script'], captureIo(root).opts)
     ).toBe(0);
 
-    // Make in-scope edits (owned, held lock, arc doc) + out-of-scope stray edit
+    // Make in-scope edits (owned, held lock, domain backlog, arc doc) + out-of-scope stray edit
     writeText(path.join(root, 'shell/src/alpha/mod.ts'), 'export const a = 1;\n');
     writeText(path.join(root, 'shell/package.json'), '{"name":"hrifa","v":2}\n');
+    writeText(path.join(root, 'shell/backlog/alpha.md'), '# Alpha backlog\n');
     writeText(path.join(root, 'shell/src/stray.ts'), 'export const stray = true;\n');
 
     // Dry run must leave git and LOCKS.md untouched
@@ -598,6 +599,7 @@ describe('temp-git-repo integration', () => {
     expect(statusAfter).toContain('shell/src/stray.ts');
     expect(statusAfter).not.toContain('shell/src/alpha/mod.ts');
     expect(statusAfter).not.toContain('shell/package.json');
+    expect(statusAfter).not.toContain('shell/backlog/alpha.md');
 
     // Verify commit message includes Agent trailer
     const logMsg = git(root, ['log', '-1', '--pretty=%B']);

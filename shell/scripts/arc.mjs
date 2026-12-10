@@ -931,6 +931,7 @@ export function runCommit(args, opts = {}) {
     `shell/arcs/${arc}/`,
     'shell/DECISIONS.md',
     'shell/BACKLOG.md',
+    'shell/backlog/',
     'shell/arcs/LOCKS.md',
   ];
 
