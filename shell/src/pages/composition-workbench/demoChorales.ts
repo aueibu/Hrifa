@@ -27,7 +27,7 @@ import {
 
 // Bach chorale BWV 66.6, notes only: [midi, onset quarters, duration quarters, part 0..3 = S A T B].
 // Onsets are shifted +3 quarters so the one-beat pickup sits on beat 4 of bar 1 (no pickup bars here).
-const NOTES: readonly (readonly [number, number, number, number])[] = [
+const NOTES: readonly ChoraleNote[] = [
   [73, 3, 0.5, 0],
   [64, 3, 1, 1],
   [57, 3, 0.5, 2],
@@ -193,9 +193,25 @@ const NOTES: readonly (readonly [number, number, number, number])[] = [
   [54, 38, 1, 3],
 ];
 
-const LENGTH = 40;
+export type ChoraleNote = readonly [number, number, number, number];
 
-function buildBachChorale(now = new Date()): ProjectRecord {
+export interface ChoraleSpec {
+  /** Demo project id; the record id is `demo:<id>`. */
+  readonly id: string;
+  readonly name: string;
+  readonly notes: readonly ChoraleNote[];
+  readonly keyFifths: number;
+  readonly lengthQuarters: number;
+  /** Block id prefix; defaults to `demo-<id>`. */
+  readonly prefix?: string;
+  readonly sceneName?: string;
+  readonly recordName?: string;
+}
+
+/** Two-track (treble S+A, bass T+B) chorale project, one notes item per note. */
+export function buildChoraleProject(spec: ChoraleSpec, now = new Date()): ProjectRecord {
+  const { notes: NOTES, lengthQuarters: LENGTH, keyFifths } = spec;
+  const P = spec.prefix ?? `demo-${spec.id}`;
   const createdAt = now.toISOString();
   // One notes item per note (one pitch each) so the splitter sees two lines per staff, not chords.
   const notesFor = (parts: readonly number[]) =>
@@ -228,39 +244,49 @@ function buildBachChorale(now = new Date()): ProjectRecord {
     pan: 0,
     clef,
   });
-  const sceneData: SceneData = { rootCollectionRef: { id: 'demo-bach-root' }, markers: [] };
+  const sceneData: SceneData = { rootCollectionRef: { id: `${P}-root` }, markers: [] };
   const rootData: CollectionData = {
-    memberRefs: [{ id: 'demo-bach-trk-treble' }, { id: 'demo-bach-trk-bass' }],
+    memberRefs: [{ id: `${P}-trk-treble` }, { id: `${P}-trk-bass` }],
     mute: false,
   };
   const desk: StoredDataBlock[] = [
-    makeNotesBlock('demo-bach-notes-treble', 'Soprano + Alto', createdAt, LENGTH, notesFor([0, 1])),
-    makeNotesBlock('demo-bach-notes-bass', 'Tenor + Bass', createdAt, LENGTH, notesFor([2, 3])),
-    makeRecord('demo-bach-scene', SCENE_TYPE_ID, 'Bach Chorale Scene', sceneData),
-    makeRecord('demo-bach-root', COLLECTION_TYPE_ID, 'Scene Collection', rootData),
-    makeRecord('demo-bach-trk-treble', TRACK_TYPE_ID, 'Treble', track('treble', 'blue')),
-    makeRecord('demo-bach-trk-bass', TRACK_TYPE_ID, 'Bass', track('bass', 'teal')),
-    makeObj(
-      'demo-bach-obj-treble',
-      'Soprano + Alto',
-      'demo-bach-trk-treble',
-      'demo-bach-notes-treble'
-    ),
-    makeObj('demo-bach-obj-bass', 'Tenor + Bass', 'demo-bach-trk-bass', 'demo-bach-notes-bass'),
+    makeNotesBlock(`${P}-notes-treble`, 'Soprano + Alto', createdAt, LENGTH, notesFor([0, 1])),
+    makeNotesBlock(`${P}-notes-bass`, 'Tenor + Bass', createdAt, LENGTH, notesFor([2, 3])),
+    makeRecord(`${P}-scene`, SCENE_TYPE_ID, spec.sceneName ?? `${spec.name} Scene`, sceneData),
+    makeRecord(`${P}-root`, COLLECTION_TYPE_ID, 'Scene Collection', rootData),
+    makeRecord(`${P}-trk-treble`, TRACK_TYPE_ID, 'Treble', track('treble', 'blue')),
+    makeRecord(`${P}-trk-bass`, TRACK_TYPE_ID, 'Bass', track('bass', 'teal')),
+    makeObj(`${P}-obj-treble`, 'Soprano + Alto', `${P}-trk-treble`, `${P}-notes-treble`),
+    makeObj(`${P}-obj-bass`, 'Tenor + Bass', `${P}-trk-bass`, `${P}-notes-bass`),
   ];
   const settings = {
     ...defaultCompositionSettings,
     edo: 12,
-    keySignature: 3,
+    keySignature: keyFifths,
     pitchSet: defaultProjectPitchSet(12),
   };
   return {
-    id: 'demo:bach-chorale-bwv66-6',
-    name: 'Demo: Bach Chorale BWV 66.6',
+    id: `demo:${spec.id}`,
+    name: spec.recordName ?? `Demo: ${spec.name}`,
     savedAt: createdAt,
     entries: { [settingsStorageKey]: JSON.stringify(settings) },
     desk,
   };
+}
+
+function buildBachChorale(now = new Date()): ProjectRecord {
+  return buildChoraleProject(
+    {
+      id: 'bach-chorale-bwv66-6',
+      name: 'Bach Chorale BWV 66.6',
+      notes: NOTES,
+      keyFifths: 3,
+      lengthQuarters: 40,
+      prefix: 'demo-bach',
+      sceneName: 'Bach Chorale Scene',
+    },
+    now
+  );
 }
 
 export const BACH_CHORALE_DEMO: DemoProjectMeta = {

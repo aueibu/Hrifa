@@ -20,3 +20,4 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 | src/pages/composition-workbench/demoProjects.test.ts | expressive-midi | 2026-12-09 | M2c look: Bach chorale demo project (human OK 2026-12-09) |
 | src/pages/composition-workbench/demoChorales.ts | expressive-midi | 2026-12-09 | M2c look: Bach chorale demo project (human OK 2026-12-09) |
 | src/pages/composition-workbench/demoBlocks.ts | expressive-midi | 2026-12-09 | M2c look: shared makeNotesBlock, breaks demoChorales import cycle |
+| src/pages/composition-workbench/demoOriginalChorales.ts | expressive-midi | 2026-12-09 | Original chorale demos (human: 'for fun can you generate your own original 5 chorales') |

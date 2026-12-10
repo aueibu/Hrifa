@@ -67,6 +67,37 @@ export function isTwoLineStream(notes: readonly NotationNoteInput[]): boolean {
 }
 
 /**
+ * Unison of different durations: look at the first stream note starting at or after the shorter
+ * note's end and before the longer one's end. Returns true when it is higher than the unison (the
+ * shorter note goes to the upper line), false when lower, `undefined` when there is none, it
+ * equals the unison, or the durations are equal (keep the default choice).
+ */
+function unisonShorterGoesUpper(
+  sorted: readonly NotationNoteInput[],
+  from: number,
+  a: NotationNoteInput,
+  b: NotationNoteInput
+): boolean | undefined {
+  const aEnd = ratAdd(a.onset, a.duration);
+  const bEnd = ratAdd(b.onset, b.duration);
+  const c = ratCmp(aEnd, bEnd);
+  if (c === 0) {
+    return undefined;
+  }
+  const shorterEnd = c < 0 ? aEnd : bEnd;
+  const longerEnd = c < 0 ? bEnd : aEnd;
+  const unison = pitchToMidicents(a.pitch);
+  for (let k = from; k < sorted.length; k += 1) {
+    const n = sorted[k];
+    if (ratCmp(n.onset, shorterEnd) >= 0 && ratCmp(n.onset, longerEnd) < 0) {
+      const p = pitchToMidicents(n.pitch);
+      return p === unison ? undefined : p > unison;
+    }
+  }
+  return undefined;
+}
+
+/**
  * Rule 2: assigns each note of a two-line stream to the upper (0) or lower (1) line, following each
  * line from note to note. Returns `undefined` when the stream is not two-line.
  * - Two notes starting together: higher to upper, lower to lower (a unison gives one to each).
@@ -102,13 +133,31 @@ export function assignTwoLines(
     const onset = sorted[i].onset;
     if (j - i >= 2) {
       // Sorted ascending by pitch: first is the lower note.
-      place(sorted[i], 1);
-      place(sorted[i + 1], 0);
+      let lowerIdx = i;
+      let upperIdx = i + 1;
+      const a = sorted[i];
+      const b = sorted[i + 1];
+      if (pitchToMidicents(a.pitch) === pitchToMidicents(b.pitch)) {
+        const flip = unisonShorterGoesUpper(sorted, j, a, b);
+        if (flip !== undefined) {
+          // The shorter note takes the upper line when the stream next rises, else the lower line.
+          const aEnd = ratAdd(a.onset, a.duration);
+          const bEnd = ratAdd(b.onset, b.duration);
+          const shorterIsA = ratCmp(aEnd, bEnd) < 0;
+          const shorter = shorterIsA ? i : i + 1;
+          const longer = shorterIsA ? i + 1 : i;
+          lowerIdx = flip ? longer : shorter;
+          upperIdx = flip ? shorter : longer;
+        }
+      }
+      place(sorted[lowerIdx], 1);
+      place(sorted[upperIdx], 0);
     } else {
       const note = sorted[i];
       const span = { onset, end: ratAdd(onset, note.duration) };
+      const ended = (l: LineIndex) => ratCmp(ends[l], onset) <= 0;
       const free = (l: LineIndex) =>
-        ratCmp(ends[l], onset) <= 0 || isLegatoOverhang({ onset: starts[l], end: ends[l] }, span);
+        ended(l) || isLegatoOverhang({ onset: starts[l], end: ends[l] }, span);
       const free0 = free(0);
       const free1 = free(1);
       let line: LineIndex = 0;
@@ -116,6 +165,9 @@ export function assignTwoLines(
         line = 0;
       } else if (free1 && !free0) {
         line = 1;
+      } else if (free0 && free1 && ended(0) !== ended(1)) {
+        // One line truly ended, the other only overhangs by legato: the ended line takes the note.
+        line = ended(0) ? 0 : 1;
       } else {
         const p = pitchToMidicents(note.pitch);
         const d0 = lastPitch[0] === undefined ? Infinity : Math.abs(p - lastPitch[0]);

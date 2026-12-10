@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { edoPitch, pitchFromMidicents } from '../pitch-output/pitch';
 import { NATURAL_GLYPH, SAGITTAL_SHARP_GLYPH } from './keySignature';
+import { assignTwoLines } from './lineFollowing';
 import { buildMeasureGrid } from './rhythmSpelling';
 import {
   rat,
@@ -511,5 +512,129 @@ describe('voiceSeparation two-line streams (M2c, option D)', () => {
         : 0
     );
     expect(Math.max(...linesPerChord)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('voiceSeparation unison look-ahead (M2d)', () => {
+  const mk = (id: string, midi: number, onset: [number, number?], dur: [number, number?]) => ({
+    id,
+    sourceObjectId: 'clip',
+    pitch: pitchFromMidicents(midi * 100),
+    onset: rat(onset[0], onset[1] ?? 1),
+    duration: rat(dur[0], dur[1] ?? 1),
+    velocity: 0.6,
+  });
+  const voiceOf = (measures: ReturnType<typeof separateMeasureVoices>) => {
+    const out = new Map<string, number>();
+    for (const measure of measures) {
+      for (const voice of measure.voices) {
+        for (const item of voice.items) {
+          if (item.kind === 'note') {
+            out.set(item.note.sourceNoteId, voice.voiceIndex);
+          } else if (item.kind === 'chord') {
+            for (const n of item.notes) {
+              out.set(n.sourceNoteId, voice.voiceIndex);
+            }
+          }
+        }
+      }
+    }
+    return out;
+  };
+
+  it('bwv66.6 bar 7: the shorter unison note follows the line that then drops', () => {
+    const grid = buildMeasureGrid(rat(4));
+    const notes = [
+      mk('S1', 66, [0], [1]),
+      mk('A1', 66, [0], [1, 2]),
+      mk('A2', 54, [1, 2], [1, 2]),
+      mk('S2', 69, [1], [1]),
+      mk('A3', 64, [1], [1]),
+      mk('S3', 71, [2], [1]),
+      mk('A4', 64, [2], [1]),
+      mk('S4', 73, [3], [1]),
+      mk('A5', 64, [3], [1]),
+    ];
+    const v = voiceOf(separateMeasureVoices(notes, grid, 0));
+    for (const id of ['S1', 'S2', 'S3', 'S4']) {
+      expect(v.get(id)).toBe(0);
+    }
+    for (const id of ['A1', 'A2', 'A3', 'A4', 'A5']) {
+      expect(v.get(id)).toBe(1);
+    }
+  });
+
+  it('mirror: the shorter unison note follows the line that then rises', () => {
+    const grid = buildMeasureGrid(rat(4));
+    const notes = [
+      mk('u1', 66, [0], [1, 2]),
+      mk('u2', 78, [1, 2], [1, 2]),
+      mk('L1', 66, [0], [1]),
+      mk('u3', 76, [1], [1]),
+      mk('L2', 60, [1], [1]),
+      mk('u4', 76, [2], [1]),
+      mk('L3', 60, [2], [1]),
+      mk('u5', 76, [3], [1]),
+      mk('L4', 60, [3], [1]),
+    ];
+    const v = voiceOf(separateMeasureVoices(notes, grid, 0));
+    for (const id of ['u1', 'u2', 'u3', 'u4', 'u5']) {
+      expect(v.get(id)).toBe(0);
+    }
+    for (const id of ['L1', 'L2', 'L3', 'L4']) {
+      expect(v.get(id)).toBe(1);
+    }
+  });
+
+  it('a unison with equal durations keeps today choice (first listed to the lower line)', () => {
+    const lines = assignTwoLines([
+      mk('a0', 66, [0], [1]),
+      mk('b0', 66, [0], [1]),
+      mk('a1', 70, [1], [2]),
+      mk('b1', 60, [1], [1]),
+      mk('b2', 60, [2], [1]),
+    ]);
+    expect(lines?.get('a0')).toBe(1);
+    expect(lines?.get('b0')).toBe(0);
+  });
+
+  it('a unison of different lengths with no note in the window keeps today choice', () => {
+    const lines = assignTwoLines([
+      mk('a0', 66, [0], [1, 2]),
+      mk('b0', 66, [0], [1]),
+      mk('c1', 78, [1], [1]),
+    ]);
+    expect(lines?.get('a0')).toBe(1);
+    expect(lines?.get('b0')).toBe(0);
+  });
+
+  it('a unison of different lengths followed by the unison pitch keeps today choice', () => {
+    const lines = assignTwoLines([
+      mk('a0', 66, [0], [1, 2]),
+      mk('b0', 66, [0], [1]),
+      mk('c1', 66, [1, 2], [1, 4]),
+    ]);
+    expect(lines?.get('a0')).toBe(1);
+    expect(lines?.get('b0')).toBe(0);
+  });
+
+  it('a note after a legato overhang goes to the line that truly ended', () => {
+    const grid = buildMeasureGrid(rat(4));
+    const notes = [
+      mk('A', 66, [0], [1, 2]),
+      mk('S', 66, [0], [9, 16]),
+      mk('L', 54, [1, 2], [1, 2]),
+    ];
+    const lines = assignTwoLines(notes);
+    expect(lines?.get('A')).toBe(1);
+    expect(lines?.get('S')).toBe(0);
+    expect(lines?.get('L')).toBe(1);
+    const measures = separateMeasureVoices(notes, grid, 0);
+    const v = voiceOf(measures);
+    expect(v.get('L')).toBe(1);
+    expect(v.get('A')).toBe(1);
+    expect(v.get('S')).toBe(0);
+    const items = measures.flatMap((m) => m.voices.flatMap((x) => x.items));
+    expect(items.some((i) => i.kind === 'chord')).toBe(false);
   });
 });

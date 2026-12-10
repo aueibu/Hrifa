@@ -60,14 +60,7 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 
 ### M2d: Remaining wrong-voice notes
 
-- Human 2026-12-09: "add m2d" (after asking why the remaining wrong-voice notes were not fixed).
-- Scope: cause count of the 3,455 wrong-voice notes (full corpus, PC); `arcs/expressive-midi/SCENARIOS.wrongvoice.md` (orchestrator) with real bars per cause; then the fix in `src/lib/notation/lineFollowing.ts` / `voiceSeparation.ts` and their tests; raise the ratchet.
-- Acceptance:
-  - [ ] Every wrong-voice note falls in a named cause; counts per cause and 2 to 3 real bars each in `SCENARIOS.wrongvoice.md`
-  - [ ] Human picks the target output per cause; quoted under `Checkpoint decisions`; `DECISIONS.md` row if splitter behavior changes
-  - [ ] Splitter tests pin each scenario bar; corpus test passes; wrong voice lower than 3,455 and no other class rises; ratchet raised to the new sample figure
-  - [ ] Human looks at the scenario bars in the chorale demo (port 5175) before review and commit
-- Human checkpoint after: yes
+- DONE 2026-12-09 (no box ticked), `EXPRESSIVEMIDI-4`: human "add m2d", then "yes to all" (`SCENARIOS.wrongvoice.md`). Full corpus 97.58% correct (74,744/76,599), wrong voice 3,455 → 473 (nearly all real crossings, kept by choice), 1,382 identical unisons scored as `unisonSame`; sample ratchet 825/868. Reviewer PASS, legato tie-break + 3 Low fixed. Also built: five original chorale demos (`EXPRESSIVEMIDI-5`, human: "for fun can you generate your own original 5 chorales").
 
 ### M3a: Rule baseline scenarios (behavior first, rule 7)
 

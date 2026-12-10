@@ -60,13 +60,13 @@ describe('voice splitter on the sample chorales', () => {
     checkCorpus('sample (5 chorales)', fixtures);
   });
 
-  // Ratchet (expressive-midi M2c, option D, human looked 2026-12-09): the splitter placed 813 of
-  // the 868 sample notes in the expected voice. A splitter change may raise this, never lower it;
-  // raise the floor when it improves.
-  it('keeps at least 813 of 868 sample notes in the expected voice', () => {
+  // Ratchet (expressive-midi M2d, EXPRESSIVEMIDI-4): the splitter places 825 of the 868 sample
+  // notes in the expected voice (32 more are unisonSame, 11 wrongVoice). A splitter change may
+  // raise this, never lower it; raise the floor when it improves.
+  it('keeps at least 825 of 868 sample notes in the expected voice', () => {
     const score = scoreCorpus(fixtures, false);
     expect(score.overall.total).toBe(868);
-    expect(score.overall.correct).toBeGreaterThanOrEqual(813);
+    expect(score.overall.correct).toBeGreaterThanOrEqual(825);
   });
 });
 
@@ -135,6 +135,25 @@ describe('note classifier', () => {
     for (const id of ['s0', 's1', 's2', 'a0']) {
       expect(r.get(id)?.crossing).toBe(true);
     }
+  });
+
+  it('unisonSame: wrong voice, but the other part has the same pitch, onset and duration', () => {
+    // Same pitch and rhythm in both parts at the start; S then rises, A then falls. Whichever
+    // note lands in the other voice is counted as unisonSame, never as wrongVoice.
+    const r = byId(
+      twoBars([
+        note('s0', 'S', 66, 0, 1),
+        note('a0', 'A', 66, 0, 1),
+        note('s1', 'S', 72, 1, 3),
+        note('a1', 'A', 60, 1, 1),
+        note('a2', 'A', 60, 2, 2),
+      ])
+    );
+    const classes = [r.get('s0')?.cls, r.get('a0')?.cls];
+    expect(classes.every((c) => c === 'unisonSame' || c === 'correct' || c === 'chordMerged')).toBe(
+      true
+    );
+    expect(classes).not.toContain('wrongVoice');
   });
 
   it('classifyPieces covers every outcome', () => {

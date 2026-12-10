@@ -15,6 +15,7 @@ import {
 import { PITCH_SET_TYPE_ID } from './dataBlocks/types/pitchSet';
 import { type DemoNoteSpec, makeNotesBlock } from './demoBlocks';
 import { BACH_CHORALE_DEMO } from './demoChorales';
+import { ORIGINAL_CHORALE_DEMOS } from './demoOriginalChorales';
 import type { ProjectRecord } from './deskStore';
 import type { DataItem } from './model';
 import { rational } from './musicalTime';
@@ -1295,4 +1296,5 @@ export const DEMO_PROJECTS: readonly DemoProjectMeta[] = [
     build: buildSagittalDemo,
   },
   BACH_CHORALE_DEMO,
+  ...ORIGINAL_CHORALE_DEMOS,
 ];

@@ -1,0 +1,109 @@
+== Db major (db-major): 20 chords, 24 quarters, cost 85, problems: none
+  bar 1 beat 1: I                      S Ab4 A F4 T Ab3 B Db3
+  bar 1 beat 2: CTo7                   S Bb4 A E4 T G3 B Db3
+  bar 1 beat 3: I                      S Ab4 A F4 T Ab3 B Db3
+  bar 1 beat 4: V6                     S Ab4 A Eb4 T Ab3 B C3
+  bar 2 beat 1: I                      S F4 A Db4 T Ab3 B Db3
+  bar 2 beat 2: IV                     S Bb4 A Db4 T Bb3 B Gb2
+  bar 2 beat 3: ii6                    S Bb4 A Eb4 T Bb3 B Gb2
+  bar 2 beat 4: V                      S C5 A Eb4 T Ab3 B Ab2
+  bar 3 beat 1: I6                     S Db5 A Db4 T Ab3 B F2
+  bar 3 beat 2: V                      S C5 A Eb4 T Ab3 B Ab2
+  bar 3 beat 3: I                      S Db5 A F4 T Ab3 B Db3
+  bar 4 beat 1: I                      S F4 A Db4 T Ab3 B Db3
+  bar 4 beat 2: V6                     S Eb4 A Ab3 T Eb3 B C3
+  bar 4 beat 3: vi                     S Db4 A Bb3 T F3 B Bb2
+  bar 4 beat 4: IV                     S Db4 A Bb3 T Gb3 B Gb2
+  bar 5 beat 1: I6                     S Db5 A Db4 T Ab3 B F2
+  bar 5 beat 2: bII6 (Neapolitan)      S D5 A Gb4 T A3 B Gb2
+  bar 5 beat 3: cad 6/4                S Db5 A F4 T Ab3 B Ab2
+  bar 5 beat 4: V7                     S C5 A Gb4 T Ab3 B Ab2
+  bar 6 beat 1: I                      S Db5 A F4 T Ab3 B Db3
+  passing eighths: 3
+== G minor (g-minor): 20 chords, 24 quarters, cost 96, problems: none
+  bar 1 beat 1: i                      S Bb4 A D4 T G3 B G2
+  bar 1 beat 2: V6                     S A4 A D4 T A3 B Gb2
+  bar 1 beat 3: i                      S G4 A D4 T Bb3 B G2
+  bar 1 beat 4: i6                     S D5 A D4 T G3 B Bb2
+  bar 2 beat 1: iv6                    S C5 A G4 T G3 B Eb3
+  bar 2 beat 2: V                      S D5 A Gb4 T A3 B D3
+  bar 2 beat 3: i                      S Bb4 A G4 T Bb3 B G2
+  bar 2 beat 4: iv                     S C5 A G4 T Eb4 B C3
+  bar 3 beat 1: V                      S A4 A Gb4 T D4 B D3
+  bar 3 beat 2: V7                     S C5 A Gb4 T D4 B D3
+  bar 3 beat 3: VI (deceptive)         S Bb4 A G4 T Bb3 B Eb3
+  bar 4 beat 1: III                    S D5 A F4 T Bb3 B Bb2
+  bar 4 beat 2: V6/5 of III            S C5 A F4 T Eb4 B A2
+  bar 4 beat 3: III                    S D5 A F4 T D4 B Bb2
+  bar 4 beat 4: iv6                    S C5 A G4 T Eb4 B Eb3
+  bar 5 beat 1: i                      S Bb4 A G4 T D4 B G2
+  bar 5 beat 2: bII6 (Neapolitan)      S Ab4 A Eb4 T C4 B C3
+  bar 5 beat 3: cad 6/4                S G4 A D4 T Bb3 B D3
+  bar 5 beat 4: V7                     S Gb4 A D4 T C4 B D3
+  bar 6 beat 1: i                      S G4 A D4 T Bb3 B G3
+  passing eighths: 2
+== C minor (c-minor): 20 chords, 24 quarters, cost 96, problems: none
+  bar 1 beat 1: i                      S C5 A Eb4 T G3 B C3
+  bar 1 beat 2: V4/2 of iv             S C5 A E4 T G3 B Bb2
+  bar 1 beat 3: iv6                    S C5 A F4 T C4 B Ab2
+  bar 1 beat 4: V                      S B4 A G4 T D4 B G2
+  bar 2 beat 1: i                      S C5 A G4 T Eb4 B C3
+  bar 2 beat 2: iio6                   S D5 A Ab4 T F4 B F2
+  bar 2 beat 3: V                      S D5 A G4 T B3 B G2
+  bar 2 beat 4: i                      S Eb5 A G4 T C4 B C3
+  bar 3 beat 1: iv6                    S C5 A F4 T C4 B Ab2
+  bar 3 beat 2: V                      S B4 A G4 T D4 B G2
+  bar 3 beat 3: i                      S C5 A G4 T Eb4 B C3
+  bar 4 beat 1: i                      S Eb5 A G4 T C4 B C3
+  bar 4 beat 2: V6                     S D5 A G4 T D4 B B2
+  bar 4 beat 3: i                      S Eb5 A G4 T C4 B C3
+  bar 4 beat 4: iv                     S F5 A Ab4 T C4 B F2
+  bar 5 beat 1: iv6                    S C5 A F4 T C4 B Ab2
+  bar 5 beat 2: Fr+6                   S C5 A Gb4 T D4 B Ab2
+  bar 5 beat 3: V                      S B4 A G4 T D4 B G2
+  bar 5 beat 4: V7                     S B4 A G4 T F4 B G2
+  bar 6 beat 1: I (Picardy third)      S C5 A G4 T E4 B C3
+  passing eighths: 3
+== Ab major (ab-major): 19 chords, 24 quarters, cost 92, problems: none
+  bar 1 beat 1: I                      S C5 A Eb4 T Eb3 B Ab2
+  bar 1 beat 2: CTo7                   S B4 A D4 T F3 B Ab2
+  bar 1 beat 3: I                      S C5 A Eb4 T Ab3 B Ab2
+  bar 1 beat 4: V                      S Bb4 A Eb4 T G3 B Eb3
+  bar 2 beat 1: I                      S Ab4 A C4 T Ab3 B Ab2
+  bar 2 beat 2: IV6                    S Db5 A Db4 T Ab3 B F2
+  bar 2 beat 3: ii                     S Db5 A F4 T Bb3 B Bb2
+  bar 2 beat 4: V                      S Eb5 A G4 T Bb3 B Eb3
+  bar 3 beat 1: I                      S C5 A Eb4 T Ab3 B Ab2
+  bar 3 beat 2: V                      S Bb4 A Eb4 T G3 B Eb3
+  bar 3 beat 3: I                      S Ab4 A Eb4 T C4 B Ab2
+  bar 4 beat 1: vi                     S C5 A F4 T Ab3 B F2
+  bar 4 beat 2: IV                     S Db5 A F4 T Ab3 B Db3
+  bar 4 beat 3: I6                     S Eb5 A Eb4 T Ab3 B C3
+  bar 4 beat 4: IV6                    S Db5 A F4 T Ab3 B F2
+  bar 5 beat 1: Fr+6                   S Bb4 A D4 T Ab3 B E2
+  bar 5 beat 2: cad 6/4                S C5 A Eb4 T Ab3 B Eb2
+  bar 5 beat 3: V7                     S Bb4 A Db4 T G3 B Eb2
+  bar 6 beat 1: I                      S C5 A C4 T Ab3 B Ab2
+  passing eighths: 3
+== E major (e-major): 20 chords, 24 quarters, cost 144, problems: none
+  bar 1 beat 1: I                      S Ab4 A E4 T B3 B E3
+  bar 1 beat 2: CTo7                   S G4 A Db4 T Bb3 B E3
+  bar 1 beat 3: I                      S Ab4 A E4 T B3 B E3
+  bar 1 beat 4: V6                     S Gb4 A B3 T Gb3 B Eb3
+  bar 2 beat 1: I                      S Ab4 A E4 T B3 B E3
+  bar 2 beat 2: IV                     S A4 A E4 T Db4 B A2
+  bar 2 beat 3: V                      S Gb4 A Eb4 T B3 B B2
+  bar 2 beat 4: I                      S Ab4 A E4 T B3 B E3
+  bar 3 beat 1: ii6                    S Gb4 A Db4 T Gb3 B A2
+  bar 3 beat 2: V                      S Gb4 A Eb4 T B3 B B2
+  bar 3 beat 3: I                      S Ab4 A E4 T B3 B E3
+  bar 4 beat 1: I                      S B4 A E4 T Ab3 B E3
+  bar 4 beat 2: V/V/V7 (C#7)           S B4 A F4 T Ab3 B Db3
+  bar 4 beat 3: V/V7 (F#7)             S Bb4 A E4 T Gb3 B Gb2
+  bar 4 beat 4: V7 (B7)                S B4 A Eb4 T A3 B B2
+  bar 5 beat 1: I                      S Ab4 A E4 T B3 B E3
+  bar 5 beat 2: IV                     S A4 A E4 T Db4 B A3
+  bar 5 beat 3: cad 6/4                S Ab4 A E4 T B3 B B2
+  bar 5 beat 4: V7                     S Gb4 A Eb4 T A3 B B2
+  bar 6 beat 1: I                      S E4 A B3 T Ab3 B E2
+  passing eighths: 6

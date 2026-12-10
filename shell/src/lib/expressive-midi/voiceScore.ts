@@ -29,10 +29,17 @@ export interface VoiceFixture {
   readonly notes: readonly FixtureNote[];
 }
 
-export type NoteClass = 'correct' | 'wrongVoice' | 'chordMerged' | 'split' | 'missing';
+export type NoteClass =
+  | 'correct'
+  | 'wrongVoice'
+  | 'unisonSame'
+  | 'chordMerged'
+  | 'split'
+  | 'missing';
 export const NOTE_CLASSES: readonly NoteClass[] = [
   'correct',
   'wrongVoice',
+  'unisonSame',
   'chordMerged',
   'split',
   'missing',
@@ -91,6 +98,17 @@ function isCrossing(note: FixtureNote, notes: readonly FixtureNote[]): boolean {
     }
   }
   return false;
+}
+
+/** True when another part has a note with the same pitch, onset and duration (a looks-the-same unison). */
+export function hasTwin(note: FixtureNote, notes: readonly FixtureNote[]): boolean {
+  return notes.some(
+    (o) =>
+      o.part !== note.part &&
+      o.midi === note.midi &&
+      cmp(o.onset, note.onset) === 0 &&
+      cmp(o.duration, note.duration) === 0
+  );
 }
 
 /** Where one piece of a source note landed: its voice, and whether its chord mixes two parts. */
@@ -156,7 +174,10 @@ export function scoreFixture(fixture: VoiceFixture, divisi: boolean): readonly N
     }
   }
   return fixture.notes.map((note) => {
-    const cls = classifyPieces(pieces.get(note.id), note.expectedVoice);
+    let cls = classifyPieces(pieces.get(note.id), note.expectedVoice);
+    if (cls === 'wrongVoice' && hasTwin(note, fixture.notes)) {
+      cls = 'unisonSame';
+    }
     return {
       pieceId: fixture.pieceId,
       staff: fixture.staff,
@@ -182,7 +203,7 @@ export function emptyTally(): Tally {
     correct: 0,
     nonCrossingTotal: 0,
     nonCrossingCorrect: 0,
-    classes: { correct: 0, wrongVoice: 0, chordMerged: 0, split: 0, missing: 0 },
+    classes: { correct: 0, wrongVoice: 0, unisonSame: 0, chordMerged: 0, split: 0, missing: 0 },
   };
 }
 
@@ -247,7 +268,9 @@ const pct = (x: number): string => `${(x * 100).toFixed(2)}%`;
 /** One compact table (under 40 lines) for console output. */
 export function formatReport(title: string, base: CorpusScore, divisi: CorpusScore): string {
   const lines = [`== ${title}: ${base.fixtureCount} fixtures, ${base.overall.total} notes ==`];
-  lines.push('scope    | notes | agree  | divisi | nonCross | correct wrongV chordM split missing');
+  lines.push(
+    'scope    | notes | agree  | divisi | nonCross | correct wrongV unisonS chordM split missing'
+  );
   const row = (name: string, a: Tally, d: Tally): string =>
     [
       name.padEnd(8),
@@ -255,9 +278,7 @@ export function formatReport(title: string, base: CorpusScore, divisi: CorpusSco
       pct(agreement(a.correct, a.total)).padStart(6),
       pct(agreement(d.correct, d.total)).padStart(6),
       pct(agreement(a.nonCrossingCorrect, a.nonCrossingTotal)).padStart(8),
-      ...(['correct', 'wrongVoice', 'chordMerged', 'split', 'missing'] as const).map((c) =>
-        String(a.classes[c]).padStart(c === 'correct' ? 7 : 6)
-      ),
+      ...NOTE_CLASSES.map((c) => String(a.classes[c]).padStart(c === 'correct' ? 7 : 6)),
     ].join(' | ');
   for (const [staff, tally] of base.byStaff) {
     lines.push(row(staff, tally, divisi.byStaff.get(staff) ?? emptyTally()));

@@ -4,7 +4,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 
 ## Status
 - Arc: expressive-midi (`arcs/expressive-midi`)
-- Current milestone: M2d (human 2026-12-09: "add m2d", the remaining 3,455 wrong-voice notes)
+- Current milestone: M3a (M2d done 2026-12-09)
 - State: active, approved 2026-12-09 ("yes add row and approve arc and begin"; Humdrum row added to M4)
 
 ## Log
@@ -24,6 +24,8 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 | M2 | Splitter scored per staff (one clip per staff, tied pieces merged, 3 grace notes dropped). Full: 76,599 notes, 39.24% expected voice, 53.9% chord-merged, 6.7% wrong voice, 124 split, 0 missing; without chord-merged 85.1%. Sample: 868 notes, 36.98%, without chord-merged 90.4%. `divisi` changes nothing (acts after chords form, `voiceSeparation.ts:961`). Worst: bwv278 b8 bass 19; bwv324 b6 bass 18, treble 18; bwv180.7 b8 bass 16; bwv227.7 b6 bass 16 | vitest `voiceSeparationCorpus.test.ts` 8 passed; pytest `test_export_voice_fixtures.py` 6 passed (me) | Builder 94k + resume 9k. Reviewer FAIL (2 Medium: split class, classifier untested), fixed by builder, focused re-review PASS; I added the grace-note proof test (Low). 2 `[workbench]` items in `BACKLOG.md` (Known small issues). Sample JSON 124 KB (cap is for .ts only): human |
 
 | M2b/M2c | Human: "D pls" (`EXPRESSIVEMIDI-2`). Option D built (`lineFollowing.ts`, shared 25% legato tolerance). Full: 95.49% expected voice (73,144/76,599), wrong voice 3,455 (4.5%), chord-merged 0, split 0; sample 813/868 (93.66%). Chorale demo `bach-chorale-bwv66-6` (`EXPRESSIVEMIDI-3`), served from this worktree on port 5175; human after the look: "looks great!". Low alto F#3 in bwv66.6 bar 7 is in the source MusicXML (check against Humdrum at M4). Ratchet: sample ≥ 813/868 | voiceSeparation 12, ScorePanel 12, scoreAdapter 7, corpus 9, demoProjects 3, projects 44 passed; typecheck 0; boundaries ok (me) | Builder M2c (stopped on legato, I chose the shared tolerance); demo builder 100k/58 calls; I moved `makeNotesBlock` to `demoBlocks.ts` (import cycle). Reviewer PASS (69k, 17 calls): 1 Medium (lower line entering first labeled upper; fix: higher mean pitch = upper line) + 4 Low (multi-stream line fusion, 2 doc wordings, missing tests), all fixed (builder 77k, 19 calls; docs by me). Rechecked: voiceSeparation 16, corpus 9, scoreAdapter 7, ScorePanel 12, demoProjects 3; figures unchanged |
+
+| M2d | Causes counted (throwaway simulation matched 3,453 of 3,455): 94.6% start at a unison. Human "yes to all" (`EXPRESSIVEMIDI-4`). Built: unison look-ahead + `unisonSame` class. Full: correct 73,144 → 74,744 (97.58%), wrongVoice 3,455 → 473, unisonSame 1,382; sample 825/868 (11 wrong, 32 unisonSame); ratchet 825 | voiceSeparation 19, corpus 10, scoreAdapter 7, ScorePanel 12, demoProjects 3; typecheck 0 (me) | Builder 94k, 41 calls. Reviewer PASS (48k, 7 calls): legato tie-break (Low-Medium) + 3 Low, fixed (builder 70k; +2 correct). Human asked for 5 original chorales (`EXPRESSIVEMIDI-5`): composed by me in `research/expressive-midi/original-chorales/` (part-writing search, all checks clean); demo builder 80k, 19 calls. Rechecked: voiceSeparation 22, corpus 10, scoreAdapter 7, ScorePanel 12, demoProjects 4, projects 44, typecheck 0, boundaries ok |
 
 ## C0 results
 - Arcs active: expressive-midi, workbench, interval-placement, ratio-rhythm. Locks: none committed on `main`; the main checkout has workbench's uncommitted `ARCHITECTURE.md` row (not ours).
@@ -47,4 +49,4 @@ None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
 - The `check:expressive-midi` precondition is checked before M2, not M1: M1 is Python only and touches no TS, and this worktree needs `node_modules` first.
 
 ## Next action
-M2d: count the causes of the 3,455 wrong-voice notes on the full corpus (PC), write `SCENARIOS.wrongvoice.md` with real bars per cause, then ask the human for the target output per cause. Splitter locks stay held.
+M3a: write `SCENARIOS.rules.md` (rule-baseline scenarios, behavior first) and ask the human. Splitter locks can be released at the next commit unless M3 needs them.
