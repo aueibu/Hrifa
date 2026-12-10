@@ -48,8 +48,9 @@ export interface BuildScoreObjectBandsInput {
 }
 
 const MIN_BAND_WIDTH_PX = 16;
-const BAND_TOP_PAD_PX = 6;
-const BAND_BOTTOM_PAD_PX = 6;
+const BRACKET_HEIGHT_PX = 8;
+const BRACKET_STAFF_GAP_PX = 2;
+const RAIL_BRACKET_GAP_PX = 4;
 const BAND_BARLINE_INSET_PX = 2;
 const RAIL_ROW_STEP_PX = 4;
 const PILL_HEIGHT_PX = 16;
@@ -242,17 +243,13 @@ export function buildScoreObjectBands({
     items.sort((a, b) => a.startQuarter - b.startQuarter || b.endQuarter - a.endQuarter);
 
     let minTopLineY = Number.POSITIVE_INFINITY;
-    let maxBottomLineY = Number.NEGATIVE_INFINITY;
     for (const s of trackStaves) {
       if (s.topLineY < minTopLineY) {
         minTopLineY = s.topLineY;
       }
-      if (s.bottomLineY > maxBottomLineY) {
-        maxBottomLineY = s.bottomLineY;
-      }
     }
-    const topPx = Math.max(0, minTopLineY - BAND_TOP_PAD_PX);
-    const heightPx = Math.max(24, maxBottomLineY + BAND_BOTTOM_PAD_PX - topPx);
+    const topPx = Math.max(0, minTopLineY - BRACKET_HEIGHT_PX - BRACKET_STAFF_GAP_PX);
+    const heightPx = BRACKET_HEIGHT_PX;
     const paletteIdx = trackOrderIndex.get(trackId) ?? fallbackTrackIdx;
     const trackBlock = byId.get(trackId);
 
@@ -270,7 +267,7 @@ export function buildScoreObjectBands({
       const leftPx = bandStartX(layout, item.startQuarter);
       const rightPx = bandEndX(layout, item.endQuarter);
       const widthPx = Math.max(MIN_BAND_WIDTH_PX, rightPx - leftPx);
-      const railTopPx = Math.max(2, topPx - subRow * RAIL_ROW_STEP_PX);
+      const railTopPx = Math.max(2, topPx - RAIL_BRACKET_GAP_PX - subRow * RAIL_ROW_STEP_PX);
       const pillTopPx = Math.max(2, railTopPx - PILL_HEIGHT_PX - 2);
 
       bands.push({
@@ -436,7 +433,10 @@ export function ScoreObjectBandBackdrop({
                 '--band-color': band.colorCss,
               } as CSSProperties
             }
-          />
+          >
+            <span className={classes.bracketStart} data-bracket="start" />
+            <span className={classes.bracketEnd} data-bracket="end" />
+          </div>
         );
       })}
     </div>

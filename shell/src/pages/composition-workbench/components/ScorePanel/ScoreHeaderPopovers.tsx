@@ -61,6 +61,7 @@ interface TreeCollectionNode {
   readonly name: string;
   readonly depth: number;
   readonly descendantTrackIds: readonly string[];
+  readonly descendantObjectIds: readonly string[];
 }
 
 type SubsetTreeNode =
@@ -152,12 +153,17 @@ function buildSubsetTree(
     seenCollections.add(id);
     const isRoot = id === rootId;
     if (!isRoot) {
+      const descendantTrackIds = collectDescendantTrackIds(id, new Set());
+      const descendantObjectIds = descendantTrackIds.flatMap((trackId) =>
+        (objectsByTrack.get(trackId) ?? []).map((obj) => obj.id)
+      );
       nodes.push({
         kind: 'collection',
         id,
         name: block.name,
         depth,
-        descendantTrackIds: collectDescendantTrackIds(id, new Set()),
+        descendantTrackIds,
+        descendantObjectIds,
       });
     }
     const nextDepth = isRoot ? depth : depth + 1;
@@ -245,20 +251,25 @@ export function ScoreSubsetPopover({
 
   const handleToggleCollection = (col: TreeCollectionNode) => {
     const colTracks = new Set(col.descendantTrackIds);
+    const colObjects = new Set(col.descendantObjectIds);
     const allChecked =
       col.descendantTrackIds.length > 0 && col.descendantTrackIds.every((id) => trackSet.has(id));
     if (allChecked) {
       updateScoreSession({
         customTrackIds: session.customTrackIds.filter((id) => !colTracks.has(id)),
+        customObjectIds: session.customObjectIds.filter((id) => !colObjects.has(id)),
       });
     } else {
-      const next = [...session.customTrackIds];
+      const nextTracks = [...session.customTrackIds];
       for (const id of col.descendantTrackIds) {
         if (!trackSet.has(id)) {
-          next.push(id);
+          nextTracks.push(id);
         }
       }
-      updateScoreSession({ customTrackIds: next });
+      updateScoreSession({
+        customTrackIds: nextTracks,
+        customObjectIds: session.customObjectIds.filter((id) => !colObjects.has(id)),
+      });
     }
   };
 
@@ -319,7 +330,10 @@ export function ScoreSubsetPopover({
                   const allChecked =
                     node.descendantTrackIds.length > 0 &&
                     checkedCount === node.descendantTrackIds.length;
-                  const someChecked = checkedCount > 0 && !allChecked;
+                  const hasDescendantObjects = node.descendantObjectIds.some((id) =>
+                    objectSet.has(id)
+                  );
+                  const someChecked = !allChecked && (checkedCount > 0 || hasDescendantObjects);
                   return (
                     <div
                       key={node.id}

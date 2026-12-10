@@ -5,9 +5,6 @@ Actionable items for `src/pages/composition-workbench/`, `src/lib/notation/`, an
 ---
 
 ## 1. Score & Microtonal Notation
-- [polish] **Move Score object color bracket off notes** — `ScoreObjectBands.tsx` / `ScorePanel.module.css` currently draws `.objectBand` over the staff on hover/lock; replace with start/end bounding ticks or rail-only bounds so notes stay unobstructed. *(2026-12-09)*
-- [polish] **`ScoreSubsetPopover` uncheck & indeterminate state** — When unchecking a Collection, also clear individually checked descendant `customObjectIds` (matching `handleToggleTrack`) and reflect partial-object membership via checkbox `indeterminate` (Carbon Low #1). *(2026-12-09)*
-- [feature] **Click-to-preview notes in Score & Note Editor** — Clicking/selecting a note in `ScorePanel.tsx` (`handleStageClick`) or `NotesEditor.tsx` should audition it through the track's instrument & volume (currently only draw/move auditions in NotesEditor, nothing in Score). *(2026-12-09)*
 - [feature] **Dorico-style note gate lengths & per-note Piano Roll articulation markers** — Separate playback gate length from notated duration and draw Eclectic-style articulation markers (staccato, tenuto, accent, slur) directly on Piano Roll notes to drive both playback and Score engraving (replaces heuristic duration inference). *(2026-12-09)*
 - [feature] **Expression (CC11) & continuous dynamic swells** — Separate intra-note CC11 expression contours from attack velocity so hairpins and dynamic swells reflect real expression lanes. *(2026-12-09)*
 - [feature] **Per-object color overrides** — Share custom per-object colors between Arranger clips and Score object boundary rails (replacing the deterministic multi-hue fallback for overlapping objects). *(2026-12-09)*
@@ -17,16 +14,10 @@ Actionable items for `src/pages/composition-workbench/`, `src/lib/notation/`, an
 ---
 
 ## 2. Arranger & Timeline
-- [bug] **Timeline ruler subdivision labels clipped at bottom** — `ArrangerRuler.tsx` nests `.markLabel` inside bottom-anchored `.rulerTick`, clipping beat/subdivision labels; render inline at top like `PianoRollLayers.tsx` with zoom-based reveal. *(2026-12-03)*
-- [bug] **Arranger drag snapping ignores grid/zoom level** — Creation/drop uses `gridLevel`, but move/resize/shared-edge drags (`arrangerGeometry.ts:60`) still hardcode `beatStep(meter)` (1 beat). *(2026-12-03)*
-- [feature] **Arranger grid selector & snap controls** — Add a grid selector menu (`gridLevel` override) and snap on/off + snap-to-events ("Bitwig Events") on the Arranger (needs one concrete grid example from human). *(2026-11-30 / 2026-11-24)*
-- [feature] **`Ctrl+L` to set loop length from selection** — Support `Ctrl+L` / `Mod+L` on time or note selection across Arranger, Note Editor, and Rhythm Roll. *(2026-12-03)*
+- [feature] **Arranger snap-to-events ("Bitwig Events")** — Extend the Arranger grid menu (`W-181`) with optional snap-to-events against neighboring clip boundaries. *(2026-11-30 / 2026-11-24)*
 - [feature] **Arranger Pencil & Paint clip-drawing tools** — `W-172` added Marquee and Knife; add Pencil/Paint mouse-down → drag → mouse-up clip creation (decide blank datablock vs. linked object behavior). *(2026-12-03)*
-- [polish] **Empty Arranger styling & full-height track header column** — Keep empty Arranger clickable with subtle dimmed grid lines (check slight blue tint) and extend the sticky track-header column top-to-bottom so the timeline never slides underneath it. *(2026-12-03)*
-- [polish] **Sticky Returns & Master at bottom of Outliner** — Returns and Master currently sort to the end of `OutlinerPanel`; pin them CSS-sticky to the bottom of the Outliner viewport to match the Arranger. *(2026-12-03)*
 - [polish] **Arranger header double-click rename** — Collection bands and Track headers in the Arranger cannot be renamed inline (rename exists only in Outliner & Properties). *(2026-11-26)*
 - [feature] **Split notes / interference pattern across tracks** — Split a note or interference pattern over a selection of tracks so each lane can be shaped independently. *(2026-12-03)*
-- [feature] **Scene playback status display (`fixes-2` M3 leftover)** — Since Play moved to the header (`AUDITFIXES-6`), `useScenePlayback`'s status/error messages are rendered nowhere and header Play only lights after sound starts; decide placement and unskip `ArrangerPanel.test.tsx:362`. *(2026-11-30)*
 - [feature] **Quantized transport jumps while playing** — Optional launch quantization (off / beat / bar) so clicking the ruler or typing a position during playback jumps cleanly on the next beat/bar in `RollingScheduler`. *(2026-12-02)*
 - [feature] **Position parsing across meter changes** — Make `transportPosition.ts` (`W-143`) carry bar.beat across mixed meters once meter changes exist. *(2026-12-02)*
 - [feature] **Edge-drag modifier to move content with edge** — Modifier key on Arranger edge drag to slide content with the edge ("option A") instead of trimming/revealing. *(2026-11-24)*
@@ -37,11 +28,7 @@ Actionable items for `src/pages/composition-workbench/`, `src/lib/notation/`, an
 ---
 
 ## 3. Note & Rhythm Editors
-- [bug] **Rhythm Roll time-tool click-off fails to deselect range** — `RhythmRollEditor.tsx:504` guards `tool !== 'time'`, leaving `selectedRange` visible when clicking off in Time mode (already fixed in Arranger & `NotesEditor`). *(2026-11-30)*
-- [bug] **Editing datablock `Start` permanently scrunches loop length** — `NotesPropertiesPanel.tsx:178-190` clamps `loopEnd` to `latest.length`, shrinking loop length permanently when `Start` moves near `End` and back. *(2026-12-03)*
-- [bug] **Rhythm packet edit quirks (`fixes-2` M2 leftover)** — In `rhythmPacketEdits.ts`: leading rest double-counts `frame.origin`; same-start multi-voice hits dedupe silently; ties merge on round-trip; frameless packets drop trailing rests. *(2026-11-30)*
 - [bug] **EDO field commits on every keystroke** — `CompositionSettingsPanel` applies EDO while typing ("12" passes through "1"), resetting a hand-edited project pitch set; commit on blur/Enter or confirm reset. *(2026-11-13)*
-- [polish] **Live green playback dots on Workbench `PitchRing`** — Shared `PitchRing` supports green `.dotLit` via `sounding`, but `PitchRingRadar.tsx` and `PitchSetRingControl.tsx` do not wire live playback notes yet. *(2026-12-03)*
 - [polish] **Polyrhythm meter two-color grids** — Differentiate `P` vs. `Q` subdivisions with two subtle colors in `ratioGridSourceFor` (`rhythmRollModel.ts`). *(2026-11-27)*
 - [decision] **Rhythm blocks vs. Notes + drum mapping & per-lane metadata** — Producers (`Interference`, `Fractioning`, `Pair Composition`) do not emit `metadata.rhythmLanes`, and Arranger plays all rhythm hits on one sound; decide whether to invest in rhythm as an arrangeable clip with per-lane audio or add a "Rhythm to Notes with drum mapping" workflow. *(2026-12-03 / 2026-12-04)*
 - [feature] **Tuplet grids (`5t` quintuplet, `7t` septuplet)** — Extend the Piano Roll grid menu beyond `3t` (`W-125`) with `1/2 5t` and `1/2 7t`. *(2026-12-01)*
@@ -56,11 +43,7 @@ Actionable items for `src/pages/composition-workbench/`, `src/lib/notation/`, an
 ---
 
 ## 4. Audio, Mixer, Synths & DSP
-- [bug] **Safety limiter update** — Replace `new tone.Limiter(-1)` (`audioGraph.ts:183`) with an instantaneous 0 ms attack / -0.3 dBFS (`0.9660509`) peak limiter + NaN/Inf sanitization. *(2026-11-30 / 2026-12-03)*
-- [bug] **Note preview in MIDI roll ignores track volume & instrument** — `NotesEditor.tsx` routes preview through `PREVIEW_BUS_ID` instead of the active track's instrument/synth patch and channel gain. *(2026-11-30)*
-- [feature] **Pre/Post fader toggle UI on sends & Receives menu** — Backend `SendConfig.preFader` is already wired (`a554648c`), but `ChannelStripInspector.tsx` and `MixerStrips.tsx` lack the Pre/Post toggle and Receives menu (also tint Properties send bars to match return color). *(2026-11-30 / 2026-12-03)*
-- [bug] **WAV export clipped-samples warning (`fixes-2` M1b leftover)** — `wavEncoder.ts` M1 fixes shipped (`e231231d`), but `ExportWavModal.tsx` still needs the `clippedSamples` warning. *(2026-11-30)*
-- [polish] **Relabel stylized modal acoustic geometries (`fixes-2` M5 leftover)** — Add `(stylized)` to `"Square Plate"` and `"Gamelan"` in `WorkletSynthPatchControls.tsx:27-28` (human approved 2026-12-01). *(2026-11-30)*
+- [feature] **Receives menu on Return tracks** — Pre/Post fader send toggles shipped in `W-180`; add a Receives inspector/menu on Return tracks showing incoming sends from source tracks. *(2026-11-30 / 2026-12-03)*
 - [feature] **Dual-Resonator Coupled Acoustic Synth + `SYNTH_REGISTRY` (D15)** — Chromaphone 3 / Rippler-inspired dual-resonator synth (`Parallel`, `Serial`, `Bidirectional Coupling`, Mallet + Noise/Bow/Breath exciters, JI/EDO or Fixed Hz) paired with `SYNTH_REGISTRY` (declaring each synth param once to generate validator, defaults, UI, and parity tests, with `fm` as second consumer) and multi-section DeviceChain/Properties UI design. *(2026-11-29 / 2026-11-30)*
 - [feature] **Device/FX Browser, Synth/FX Preset Saving, Macros & Return/Master Automation Lanes** — Searchable browser with preview audition, user-saved JSON presets for synths/FX/chains, pinned favorite params & track macros, "Automate param" wiring to Curve lanes, and collapsible Return/Master automation lanes pinned at bottom of Arranger. *(2026-11-29 / 2026-11-30)*
 - [feature] **Csound Insert FX & Visual DSP Grid / Modular Patcher** — Extend `@csound/browser` host to stereo audio-in insert FX and/or build a Bitwig Grid–style visual modular synth patcher. *(2026-11-29)*
@@ -73,7 +56,6 @@ Actionable items for `src/pages/composition-workbench/`, `src/lib/notation/`, an
 
 ## 5. Objects, Modifiers, Nodes & Desk
 - [polish] **Desk background theming tokens** — `DeskView.module.css` uses `--panel-slot` (`#525150`) and `--panel-body` (`#5d5c5b`), reading noticeably lighter than `--panel` / `--surface`; verify intended contrast. *(2026-12-03)*
-- [bug] **`PropertiesObjectTab` `Start`/`Duration` bad typing** — `PropertiesObjectTab.tsx:191,212` still route bad typing to `onError={setMessage}` instead of reverting silently (`W-148`). *(2026-12-02)*
 - [bug] **Searchable Preset select second commit** — Switching between two `preset` tracks with different instruments triggers a second commit in Mantine `Select`. *(2026-12-02)*
 - [feature] **Data-block `Shift+Space` preview (`fixes-2` M4 leftover)** — `W-126` kept `Shift+Space` (no header button); extend it cleanly to data-blocks. *(2026-12-01)*
 - [feature] **Scale cage, quick modifiers & non-destructive realization masks** — Add a Scale cage, one-click transforms (add octave/interval above, double every note, 3-part division), and non-destructive per-item selection/realization masks over stable item IDs (instead of baking via `Apply`). *(2026-11-23 / 2026-11-24)*

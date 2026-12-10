@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pitchFromMidicents } from '../../../../lib/pitch-output/pitch';
@@ -555,6 +556,16 @@ describe('ScorePanel', () => {
     expect(leadPill.style.top).not.toBe(harmonyPill.style.top);
 
     // Hovering a rail applies slight dim ('hover') to other objects and highlights the hovered object's notes.
+    expect(leadBand.querySelector('[data-bracket="start"]')).not.toBeNull();
+    expect(leadBand.querySelector('[data-bracket="end"]')).not.toBeNull();
+    const leadBandHeight = Number.parseFloat(leadBand.style.height);
+    expect(leadBandHeight).toBeGreaterThan(0);
+    expect(leadBandHeight).toBeLessThanOrEqual(12);
+    // Above-staff corner brackets sit below the pill/rail and strictly above the staff top line (62px at 100% zoom).
+    const leadBandTop = Number.parseFloat(leadBand.style.top);
+    expect(leadBandTop).toBeGreaterThan(Number.parseFloat(leadRail.style.top));
+    expect(leadBandTop + leadBandHeight).toBeLessThanOrEqual(62);
+
     fireEvent.mouseMove(leadRail);
     await waitFor(() => {
       expect(host.dataset.objectFocus).toBe('hover');
@@ -771,5 +782,94 @@ describe('ScorePanel', () => {
     ) as HTMLSpanElement;
     expect(mutedRail.dataset.muted).toBe('true');
     expect(activeRail.dataset.muted).toBeUndefined();
+  });
+
+  it('shows indeterminate Collection checkbox for descendant objects and clears descendant customObjectIds on uncheck', async () => {
+    await seedDesk([
+      notesBlock('vn-a-notes', [{ at: 0, pitches: [7200], length: 2 }]),
+      notesBlock('vn-b-notes', [{ at: 0, pitches: [7400], length: 2 }]),
+      notesBlock('va-a-notes', [{ at: 0, pitches: [6000], length: 4 }]),
+      notesBlock('vc-a-notes', [{ at: 0, pitches: [4800], length: 2 }]),
+      notesBlock('vc-b-notes', [{ at: 0, pitches: [5000], length: 2 }]),
+      trackBlock('violin', false, 'Violin'),
+      trackBlock('viola', false, 'Viola'),
+      trackBlock('cello', false, 'Cello'),
+      objectBlock(
+        'vn-a',
+        { primaryDataRef: { id: 'vn-a-notes' }, trackRef: { id: 'violin' }, start: 0, duration: 2 },
+        'Phrase A'
+      ),
+      objectBlock(
+        'vn-b',
+        { primaryDataRef: { id: 'vn-b-notes' }, trackRef: { id: 'violin' }, start: 2, duration: 2 },
+        'Phrase B'
+      ),
+      objectBlock(
+        'va-a',
+        { primaryDataRef: { id: 'va-a-notes' }, trackRef: { id: 'viola' }, start: 0, duration: 4 },
+        'Viola Part'
+      ),
+      objectBlock(
+        'vc-a',
+        { primaryDataRef: { id: 'vc-a-notes' }, trackRef: { id: 'cello' }, start: 0, duration: 2 },
+        'Cello A'
+      ),
+      objectBlock(
+        'vc-b',
+        { primaryDataRef: { id: 'vc-b-notes' }, trackRef: { id: 'cello' }, start: 2, duration: 2 },
+        'Cello B'
+      ),
+      collectionBlock('upper-strings', ['violin', 'viola'], {}, 'Upper Strings'),
+      collectionBlock('strings', ['upper-strings'], {}, 'Strings'),
+      collectionBlock('root', ['strings', 'cello']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-a' });
+
+    renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
+    fireEvent.click(screen.getByRole('button', { name: /Subset/i }));
+
+    const stringsBox = (await screen.findByRole('checkbox', {
+      name: 'Strings',
+    })) as HTMLInputElement;
+    const upperStringsBox = screen.getByRole('checkbox', {
+      name: 'Upper Strings',
+    }) as HTMLInputElement;
+    const phraseABox = screen.getByRole('checkbox', { name: 'Phrase A' }) as HTMLInputElement;
+    const celloABox = screen.getByRole('checkbox', { name: 'Cello A' }) as HTMLInputElement;
+
+    // Select one object outside Strings and one object inside nested Upper Strings.
+    fireEvent.click(celloABox);
+    fireEvent.click(phraseABox);
+
+    expect(scoreSessionStore.get().customObjectIds).toEqual(['vc-a', 'vn-a']);
+    expect(scoreSessionStore.get().customTrackIds).toEqual([]);
+    expect(stringsBox.checked).toBe(false);
+    expect(stringsBox.indeterminate).toBe(true);
+    expect(upperStringsBox.checked).toBe(false);
+    expect(upperStringsBox.indeterminate).toBe(true);
+
+    // Clicking the indeterminate Collection selects all descendant tracks and strips redundant descendant objects.
+    fireEvent.click(stringsBox);
+    expect(stringsBox.checked).toBe(true);
+    expect(stringsBox.indeterminate).toBe(false);
+    expect(scoreSessionStore.get().customTrackIds).toEqual(['violin', 'viola']);
+    expect(scoreSessionStore.get().customObjectIds).toEqual(['vc-a']);
+
+    // Even if a descendant object ID remained in customObjectIds alongside checked tracks, unchecking clears both.
+    act(() => {
+      scoreSessionStore.set({
+        ...scoreSessionStore.get(),
+        customObjectIds: ['vc-a', 'vn-a'],
+      });
+    });
+    fireEvent.click(stringsBox);
+    expect(stringsBox.checked).toBe(false);
+    expect(stringsBox.indeterminate).toBe(false);
+    expect(scoreSessionStore.get().customTrackIds).toEqual([]);
+    expect(scoreSessionStore.get().customObjectIds).toEqual(['vc-a']);
   });
 });
