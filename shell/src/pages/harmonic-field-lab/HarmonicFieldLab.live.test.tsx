@@ -455,13 +455,16 @@ describe('saved subsets', () => {
 
   it('export is disabled with nothing selected, and exports the current subset as a .scl download', () => {
     const blobs: Blob[] = [];
-    const urlApi = URL as unknown as { createObjectURL?: unknown; revokeObjectURL?: unknown };
-    const prev = [urlApi.createObjectURL, urlApi.revokeObjectURL];
-    urlApi.createObjectURL = (b: Blob) => {
+    const names = ['createObjectURL', 'revokeObjectURL'] as const;
+    const prev = names.map((name) => Object.getOwnPropertyDescriptor(URL, name));
+    // defineProperty works even when the environment made the property non-writable (assignment throws).
+    const stub = (name: (typeof names)[number], value: unknown) =>
+      Object.defineProperty(URL, name, { value, configurable: true, writable: true });
+    stub('createObjectURL', (b: Blob) => {
       blobs.push(b);
       return 'blob:test';
-    };
-    urlApi.revokeObjectURL = () => undefined;
+    });
+    stub('revokeObjectURL', () => undefined);
     const click = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
@@ -480,7 +483,14 @@ describe('saved subsets', () => {
         expect(t).toMatch(/ 5\/4\n 3\/2\n 2\/1\n$/);
       });
     } finally {
-      [urlApi.createObjectURL, urlApi.revokeObjectURL] = prev;
+      names.forEach((name, i) => {
+        const descriptor = prev[i];
+        if (descriptor) {
+          Object.defineProperty(URL, name, descriptor);
+        } else {
+          delete (URL as unknown as Record<string, unknown>)[name];
+        }
+      });
       click.mockRestore();
     }
   });
