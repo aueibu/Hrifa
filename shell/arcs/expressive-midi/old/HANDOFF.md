@@ -5,7 +5,7 @@ For the next conversation, which starts this arc. This file replaces the chat th
 ## Read order
 
 1. Root `CLAUDE.md`, `shell/CLAUDE.md`, `shell/WORKFLOW.md` (orchestrator rules).
-2. `arcs/expressive-midi/ARC.md` (status: DRAFT) and `PROGRESS.md` (open questions, Next action).
+2. `arcs/expressive-midi/old/ARC.baselines.md` (status: DRAFT) and `old/PROGRESS.baselines.md` (open questions, Next action).
 3. This file. `_Ideas/Cloud VM handoff.md` before any VM step.
 
 ## Where the draft is
@@ -18,8 +18,8 @@ For the next conversation, which starts this arc. This file replaces the chat th
 - On the plan: "okay that would be cool. What would next steps be after that?" (Stage 0 accepted; roadmap asked for).
 - On the process: "Lets do this via a proper arc itself - can you draft the arc + handoff and then I will start a new conversation?"
 - Correction during drafting: follow the repo's instructions (`CLAUDE.md`, `WORKFLOW.md`, `.claude/agents/`, the templates), not the style of other arcs.
-- Answers on 2026-12-09 (quoted in `PROGRESS.md` Log): name `expressive-midi`; chorales only as a proof; samples plus manifest; Python on the PC; the Eclectic sentence below is the intended rule.
-- Arc approved 2026-12-09 ("yes add row and approve arc and begin"). Humdrum `**kern` score collections were added to M4's dataset table (score-only use: voice separation, phrase ends, written dynamics; no performance data). Still open: every `Human checkpoint` in `ARC.md`.
+- Answers on 2026-12-09 (quoted in `old/PROGRESS.baselines.md` Log): name `expressive-midi`; chorales only as a proof; samples plus manifest; Python on the PC; the Eclectic sentence below is the intended rule.
+- Arc approved 2026-12-09 ("yes add row and approve arc and begin"). Humdrum `**kern` score collections were added to M4's dataset table (score-only use: voice separation, phrase ends, written dynamics; no performance data). Still open: every `Human checkpoint` in `old/ARC.baselines.md`.
 
 ## Roadmap (this arc = Stages 0 and 1)
 
@@ -45,6 +45,6 @@ The human asked what the `.onnx` files in their installed Eclectic app do. Findi
 
 ## Environment facts
 
-- This arc's Python runs on the PC in `research/expressive-midi/.venv` (not created yet; the PC's Python is 3.15 at `C:\Python315`). If music21 or numpy won't install there, stop and ask (`ARC.md`, Parameters, Compute).
+- This arc's Python runs on the PC in `research/expressive-midi/.venv` (not created yet; the PC's Python is 3.15 at `C:\Python315`). If music21 or numpy won't install there, stop and ask (`old/ARC.baselines.md`, Parameters, Compute).
 - `src/lib/notation/` belongs to the workbench arc, which had uncommitted edits there on 2026-12-09 (`voiceSeparation.ts`, `types.ts`). Import only; voice splitter findings go to `BACKLOG.md` as `[workbench]`.
 - `separateMeasureVoices(notes, measureGrid, keyFifths, options)` splits voices per measure and per staff for engraving, so M2 scores it per staff (S+A, T+B), not as a four-voice separator.

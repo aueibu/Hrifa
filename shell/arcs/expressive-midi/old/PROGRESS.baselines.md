@@ -10,7 +10,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 ## Log
 | Milestone | Result | Test status | Notes / decisions made |
 | --------- | ------ | ----------- | ---------------------- |
-| Draft | `ARC.md`, `PROGRESS.md`, `HANDOFF.md` drafted 2026-12-09 | none run | Human: "Lets do this via a proper arc itself - can you draft the arc + handoff and then I will start a new conversation" |
+| Draft | `old/ARC.baselines.md`, `old/PROGRESS.baselines.md`, `old/HANDOFF.md` drafted 2026-12-09 | none run | Human: "Lets do this via a proper arc itself - can you draft the arc + handoff and then I will start a new conversation" |
 | Draft answers | 2026-12-09, open questions closed | none run | Name: "expressive midi is fine". Scope: "chorales for now as a proof - others later". Data: samples plus manifest ("sounds good"). Compute: "we can run on my pc for now". Eclectic: "the text in handoff is the intended text" (plain `.onnx` files usable for reference and training) |
 
 | Setup | Branch rebased onto `main` `b333eb1`; `check:expressive-midi` added to `package.json` | not run (rule 15 check deferred to the M1 precondition: this worktree has no `node_modules` yet) | Arc works on branch `worktree-expressive-midi-arc-draft` (worktree); the human merges it into `main` |
@@ -47,7 +47,7 @@ Orchestrator only; keep <= 60 lines (hard ceiling 75, exactly one `## Next actio
 - `src/pages/composition-workbench/demoProjects.ts`, its test, `demoChorales.ts`, `demoBlocks.ts`: locked 2026-12-09 for the M2c look demo (`EXPRESSIVEMIDI-3`).
 
 ## Open questions for human
-None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
+None. (License: "choice 1", notes-only samples; see `old/ARC.baselines.md` C0.)
 
 ## Notes
 - The `check:expressive-midi` precondition is checked before M2, not M1: M1 is Python only and touches no TS, and this worktree needs `node_modules` first.

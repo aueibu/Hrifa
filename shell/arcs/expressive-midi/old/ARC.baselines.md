@@ -1,21 +1,21 @@
 # ARC: Expressive MIDI, score data and baselines (`expressive-midi`)
 
-Status: **CLOSED 2026-12-09** (gate exit 0, `RECEIPTS.md`; next arc chosen in `PROPOSAL.next-arc.md`). Was: **APPROVED 2026-12-09** (human: "yes add row and approve arc and begin"; `WORKFLOW.md` rule 16). Folder name `expressive-midi` confirmed by the human 2026-12-09 ("expressive midi is fine"); M1 covers the Bach chorales only, as a proof ("chorales for now as a proof - others later").
+Status: **CLOSED 2026-12-09** (gate exit 0, `old/RECEIPTS.baselines.md`; next arc chosen in `PROPOSAL.next-arc.md`). Was: **APPROVED 2026-12-09** (human: "yes add row and approve arc and begin"; `WORKFLOW.md` rule 16). Folder name `expressive-midi` confirmed by the human 2026-12-09 ("expressive midi is fine"); M1 covers the Bach chorales only, as a proof ("chorales for now as a proof - others later").
 
 ## Goal
 
-Start Hrifa's own expressive-MIDI line (per-note dynamics, CC1, timing and length shaping, later small trained models) from public-domain score data. This arc delivers the ground floor only: a music21 pipeline that turns the Bach chorales into one table row per note with our own documented feature list; a corpus score for the existing engraving voice splitter (`src/lib/notation/voiceSeparation.ts`); and a rule-based expression baseline the human judges by ear. Why: every later model (Stage 2 onward in `HANDOFF.md`) needs this table as input and must beat this baseline to earn a place. The arc ends with the human choosing the next arc from a written proposal.
+Start Hrifa's own expressive-MIDI line (per-note dynamics, CC1, timing and length shaping, later small trained models) from public-domain score data. This arc delivers the ground floor only: a music21 pipeline that turns the Bach chorales into one table row per note with our own documented feature list; a corpus score for the existing engraving voice splitter (`src/lib/notation/voiceSeparation.ts`); and a rule-based expression baseline the human judges by ear. Why: every later model (Stage 2 onward in `old/HANDOFF.md`) needs this table as input and must beat this baseline to earn a place. The arc ends with the human choosing the next arc from a written proposal.
 
 ## Parameters
 
 - Owned paths: `arcs/expressive-midi/`, `src/lib/expressive-midi/` (this arc: corpus test and fixtures only); outside `shell/`: `../research/expressive-midi/` (`arc.mjs` reads paths relative to `shell/`; Python, its tests, `FEATURES.md`, manifest, small committed samples).
 - Shared paths it may touch: `package.json` (rule 16 setup: `check:expressive-midi` only), `DECISIONS.md` and `BACKLOG.md` (own rows; findings about the voice splitter go to `BACKLOG.md` tagged `[workbench]`).
 - Splitter edits (human 2026-12-09: "why would we not improve the splitter while we are here so we can retest and confirm?"): `src/lib/notation/voiceSeparation.ts`, `src/lib/notation/voiceSeparation.test.ts` and at most one new helper file in `src/lib/notation/` for M2c, each under a lock. Locked 2026-12-09 after the workbench score-notation arc closed (`330c6dcb`, archived `50ffbe29`), so `src/lib/notation/` has no active owner; the `EXPRESSIVEMIDI-2` row records the change. The rest of the notation library stays import-only (workbench arc). Import by file, never through its barrel file.
-- Check command: `corepack yarn check:expressive-midi`, added at setup under the `package.json` lock: `npm run typecheck && npm run check:boundaries && oxfmt -c oxfmt.config.mjs --check --no-error-on-unmatched-pattern "src/lib/expressive-midi/**/*.{ts,tsx}" && oxlint -c oxlint.config.mjs --no-error-on-unmatched-pattern src/lib/expressive-midi && stylelint "src/lib/expressive-midi/**/*.css" --cache --allow-empty-input && vitest run --passWithNoTests src/lib/expressive-midi`. The Python side is not in the gate; its named pytest files run in the PC virtual environment (Compute) and their pass/fail counts are logged in `PROGRESS.md`.
+- Check command: `corepack yarn check:expressive-midi`, added at setup under the `package.json` lock: `npm run typecheck && npm run check:boundaries && oxfmt -c oxfmt.config.mjs --check --no-error-on-unmatched-pattern "src/lib/expressive-midi/**/*.{ts,tsx}" && oxlint -c oxlint.config.mjs --no-error-on-unmatched-pattern src/lib/expressive-midi && stylelint "src/lib/expressive-midi/**/*.css" --cache --allow-empty-input && vitest run --passWithNoTests src/lib/expressive-midi`. The Python side is not in the gate; its named pytest files run in the PC virtual environment (Compute) and their pass/fail counts are logged in `old/PROGRESS.baselines.md`.
 - Concurrency: same checkout/branch; milestone commits via `node scripts/arc.mjs commit expressive-midi -m "..." --agent <tool>`; `DECISIONS.md` prefix `EXPRESSIVEMIDI`, registered by `EXPRESSIVEMIDI-1` (M1) and in the prefix registry.
 - **Compute:** this arc's Python (installs, table builds, pytest) runs on the human's PC (human 2026-12-09: "we can run on my pc for now") in a gitignored virtual environment, `research/expressive-midi/.venv`, with at most 6 worker processes so the PC stays usable. Why: the whole arc is about 10 to 15 minutes of compute (full table build about 2 to 4 minutes), too small to pay for VM start, copying and per-run connection time. If music21 or numpy will not install on the PC's Python 3.15, stop and ask (VM fallback, `_Ideas/Cloud VM handoff.md`). Later stages (performance data, training) go back to the VM.
 - **Data and licenses:** every row carries its source file and a license note. Composer public domain does not make an encoding or recording free: C0 records the music21 corpus license terms for the chorales. Non-commercial or unclear sources are never committed. Full tables stay in the gitignored `research/expressive-midi/out/`; the repo holds the code, `FEATURES.md`, a manifest and small samples (human 2026-12-09: samples plus manifest; size set at M1).
-- **Eclectic:** the plain (unencrypted) `.onnx` files from the installed Eclectic app can be used for reference and training (human 2026-12-09, `HANDOFF.md`, "Background"). This arc trains nothing, so here they are background only.
+- **Eclectic:** the plain (unencrypted) `.onnx` files from the installed Eclectic app can be used for reference and training (human 2026-12-09, `old/HANDOFF.md`, "Background"). This arc trains nothing, so here they are background only.
 - **Exact time:** onsets and durations are exact quarter-note fractions (music21 `Fraction`), written as `num/den`; fixtures for the TS side use `NotationRational` (`src/lib/notation/types.ts`).
 - **Audio:** agents never play sound. The human listens to exported `.mid` files in their own player.
 - American spelling and plain words in all files and output.
@@ -29,19 +29,19 @@ Start Hrifa's own expressive-MIDI line (per-note dynamics, CC1, timing and lengt
 
 - No UI, page, route or Workbench panel change; no edit to other arcs' paths except the splitter files named in Parameters (M2c).
 - No new npm dependency (ONNX runtime in the browser is a later arc's decision).
-- No model training, no performance (audio) datasets, no audio extraction: Stages 2 to 5 in `HANDOFF.md` are later arcs.
+- No model training, no performance (audio) datasets, no audio extraction: Stages 2 to 5 in `old/HANDOFF.md` are later arcs.
 
 ## Milestones
 
 Keep each milestone small enough for one builder run; collapse finished milestones to 1 line before committing.
 
-Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.md` logs the gate command + counts AND `node scripts/gate-receipt.mjs check:expressive-midi --arc expressive-midi` has written a passing `RECEIPTS.md` staged with the tick (or human approval quoted for manual boxes).
+Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `old/PROGRESS.baselines.md` logs the gate command + counts AND `node scripts/gate-receipt.mjs check:expressive-midi --arc expressive-midi` has written a passing `old/RECEIPTS.baselines.md` staged with the tick (or human approval quoted for manual boxes).
 
 ### C0: Context scan
 
 - Read `shell/ARCHITECTURE.md` (by heading), `DECISIONS.md` (grep only: `W-1`, `W-176`, `W-177`, prefix registry), `BACKLOG.md`, `node scripts/arc.mjs status`, and `arcs/LOCKS.md` (delegate to `scout`). Confirm the exact `Pitch` shape for 12-EDO notes (`src/lib/pitch-output/pitch.ts`, `EdoPitch`) and the `MeasureSpan` shape the voice splitter takes. On the PC: create the virtual environment, install music21, list the chorale files in its corpus, record the corpus license terms.
 - Acceptance:
-  - [ ] `PROGRESS.md` records C0 scan results (arcs, locks, relevant decisions/backlog, cross-page importers, `Pitch`/`MeasureSpan` shapes, Python and music21 versions, corpus license)
+  - [ ] `old/PROGRESS.baselines.md` records C0 scan results (arcs, locks, relevant decisions/backlog, cross-page importers, `Pitch`/`MeasureSpan` shapes, Python and music21 versions, corpus license)
 - Human checkpoint after: no (yes if the corpus license is unclear)
 - Checkpoint decisions:
   - 2026-12-09, license unclear (no rights or encoder line in any of the 414 Bach files; only `music21/corpus/license.txt`). Human: "choice 1". The repo holds notes-only samples of about 5 chorales (part, measure, onset, duration, MIDI pitch, fermata; re-derived by our code, no encoder files or layout). Full tables stay in gitignored `research/expressive-midi/out/`. Nothing is shipped as a model before the license is checked again.
@@ -56,19 +56,19 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 
 ### M2b/M2c: Splitter fix (option D) and retest
 
-- DONE 2026-12-09 (no box ticked), `EXPRESSIVEMIDI-2`, `EXPRESSIVEMIDI-3`: human "D pls"; full corpus 95.49% expected voice (73,144/76,599), wrong voice 3,455 (4.5%), chord-merged 0, split 0; sample 813/868. Look via the chorale demo on port 5175, human: "looks great!". Reviewer PASS with 1 Medium (lower line entering first was labeled upper) + 4 Low, all fixed. Ratchet: sample at least 813/868. Contract and orchestrator details: `SCENARIOS.splitter.md`.
+- DONE 2026-12-09 (no box ticked), `EXPRESSIVEMIDI-2`, `EXPRESSIVEMIDI-3`: human "D pls"; full corpus 95.49% expected voice (73,144/76,599), wrong voice 3,455 (4.5%), chord-merged 0, split 0; sample 813/868. Look via the chorale demo on port 5175, human: "looks great!". Reviewer PASS with 1 Medium (lower line entering first was labeled upper) + 4 Low, all fixed. Ratchet: sample at least 813/868. Contract and orchestrator details: `old/SCENARIOS.splitter.md`.
 
 ### M2d: Remaining wrong-voice notes
 
-- DONE 2026-12-09 (no box ticked), `EXPRESSIVEMIDI-4`: human "add m2d", then "yes to all" (`SCENARIOS.wrongvoice.md`). Full corpus 97.58% correct (74,744/76,599), wrong voice 3,455 → 473 (nearly all real crossings, kept by choice), 1,382 identical unisons scored as `unisonSame`; sample ratchet 825/868. Reviewer PASS, legato tie-break + 3 Low fixed. Also built: five original chorale demos (`EXPRESSIVEMIDI-5`, human: "for fun can you generate your own original 5 chorales").
+- DONE 2026-12-09 (no box ticked), `EXPRESSIVEMIDI-4`: human "add m2d", then "yes to all" (`old/SCENARIOS.wrongvoice.md`). Full corpus 97.58% correct (74,744/76,599), wrong voice 3,455 → 473 (nearly all real crossings, kept by choice), 1,382 identical unisons scored as `unisonSame`; sample ratchet 825/868. Reviewer PASS, legato tie-break + 3 Low fixed. Also built: five original chorale demos (`EXPRESSIVEMIDI-5`, human: "for fun can you generate your own original 5 chorales").
 
 ### M3a: Rule baseline scenarios (behavior first, rule 7)
 
-- DONE 2026-12-09 (no box ticked): `SCENARIOS.rules.md` (bwv66.6 phrase 5, 36 notes, 5 rules x 2 strengths; numbers in `research/expressive-midi/scenarios/rules.bwv66.6-phrase5.csv`). Human: "use the Gmin and Db maj original chorale / otherwise - yes to all". Curve on CC11 (General MIDI loudness) plus CC1 copies for sample libraries.
+- DONE 2026-12-09 (no box ticked): `old/SCENARIOS.rules.md` (bwv66.6 phrase 5, 36 notes, 5 rules x 2 strengths; numbers in `research/expressive-midi/scenarios/rules.bwv66.6-phrase5.csv`). Human: "use the Gmin and Db maj original chorale / otherwise - yes to all". Curve on CC11 (General MIDI loudness) plus CC1 copies for sample libraries.
 
 ### M3b: Rule baseline build
 
-- DONE 2026-12-09 (no box ticked): `rules.py`, `render_midi.py`, `tests/test_rules.py` (96 tests); 7 files per chorale in `research/expressive-midi/samples/midi/` (deadpan, low, high, low-cc1, high-cc1, tuned, tuned-cc1). Human verdict per variable (quotes in `SCENARIOS.rules.md`): high velocity too jumpy, tempo fine at high, fermatas a little much, eighths choppy at high; tuned = velocity low, tempo high, fermata 175 %, short notes low, smooth phrase swell 54 to 74 (version A: "If I consider the total dynamic range of a Chorale, A is a better idea"). `tuned` is the baseline a learned model must beat.
+- DONE 2026-12-09 (no box ticked): `rules.py`, `render_midi.py`, `tests/test_rules.py` (96 tests); 7 files per chorale in `research/expressive-midi/samples/midi/` (deadpan, low, high, low-cc1, high-cc1, tuned, tuned-cc1). Human verdict per variable (quotes in `old/SCENARIOS.rules.md`): high velocity too jumpy, tempo fine at high, fermatas a little much, eighths choppy at high; tuned = velocity low, tempo high, fermata 175 %, short notes low, smooth phrase swell 54 to 74 (version A: "If I consider the total dynamic range of a Chorale, A is a better idea"). `tuned` is the baseline a learned model must beat.
 
 ### M4: Next-arc proposal
 

@@ -1,11 +1,11 @@
 # DIGEST: expressive-midi
 
-Builder summary (cost rule 6). Read this plus your milestone section in `ARC.md`; skip `DECISIONS.md` and `ARCHITECTURE.md`. Orchestrator overwrites it at milestone end.
+Builder summary (cost rule 6). Read this plus your milestone section in `old/ARC.baselines.md`; skip `DECISIONS.md` and `ARCHITECTURE.md`. Orchestrator overwrites it at milestone end.
 
 ## Contracts and shapes
 
 - Exact time: onsets, durations and beats are quarter-note fractions from music21 (`Fraction`), written `num/den` (`3/2`, `0/1`). Never floats for time.
-- Note table (M1): one row per notated note of each Bach chorale (`corpus.chorales.Iterator`, 371 pieces). Column list and meanings live in `research/expressive-midi/FEATURES.md` once M1 lands; the column list is in `ARC.md` M1.
+- Note table (M1): one row per notated note of each Bach chorale (`corpus.chorales.Iterator`, 371 pieces). Column list and meanings live in `research/expressive-midi/FEATURES.md` once M1 lands; the column list is in `old/ARC.baselines.md` M1.
 - Committed data (C0 decision, "choice 1"): notes-only samples of about 5 chorales with only `piece_id, part, measure, onset, duration, midi, fermata`. Full tables stay in gitignored `research/expressive-midi/out/`. Why: the Bach encodings carry no license line.
 - TS side (M2), import by file, never `src/lib/notation/index.ts` (barrel):
   - `separateMeasureVoices(notes, measureGrid: readonly MeasureSpan[], keyFifths = 0, options?: Partial<EngraveOptions>): readonly ScoreMeasure[]` (`src/lib/notation/voiceSeparation.ts:869`). Per measure, voices sorted by mean pitch, highest = `voiceIndex` 0; an empty bar is one voice 0 of rests.
@@ -20,7 +20,7 @@ Builder summary (cost rule 6). Read this plus your milestone section in `ARC.md`
 
 - Owned: `shell/arcs/expressive-midi/`, `shell/src/lib/expressive-midi/`, `research/expressive-midi/`. Everything else is read-only; never edit `src/lib/notation/` (workbench arc). Splitter problems go to the orchestrator for `BACKLOG.md`.
 - Python runs on the PC in `research/expressive-midi/.venv` (Python 3.15.2, music21 10.5.2, pytest 9.2.0), at most 6 worker processes. Why: the human's PC stays usable; the VM is not used in this arc.
-- Agents never play audio. American spelling. Builders never commit and never edit `ARC.md`, `PROGRESS.md` or this file.
+- Agents never play audio. American spelling. Builders never commit and never edit `old/ARC.baselines.md`, `old/PROGRESS.baselines.md` or this file.
 
 ## Key files
 
