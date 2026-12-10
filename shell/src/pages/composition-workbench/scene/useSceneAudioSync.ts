@@ -47,6 +47,7 @@ function pruneSyncedTopology(engine: Partial<AudioEngine>, next: SyncedEngineTop
         for (const oldTarget of oldTargets) {
           if (!nextTargets?.has(oldTarget)) {
             engine.setChannelParam(busId, `send:${oldTarget}`, 0);
+            engine.setChannelParam(busId, `send-pre:${oldTarget}`, false);
           }
         }
       }

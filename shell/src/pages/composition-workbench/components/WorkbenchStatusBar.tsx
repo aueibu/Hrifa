@@ -3,6 +3,7 @@ import { Text } from '@mantine/core';
 import { sharedAudioContextHost } from '../../../lib/audio';
 import { ActionIcon, GearGlyph } from '../../../ui';
 import { audioTelemetryStore, resetAudioUnderruns } from '../audio/audioTelemetryStore';
+import { playbackStatusStore } from '../scene/scenePlaybackStore';
 import { audioSyncFaultStore } from '../scene/useSceneAudioSync';
 import { AudioTelemetryModal } from './AudioTelemetryModal';
 import { useHoverInfo } from './hoverInfo';
@@ -56,6 +57,10 @@ export function WorkbenchStatusBar({
   const telemetry = useSyncExternalStore(
     audioTelemetryStore.subscribeReact,
     audioTelemetryStore.get
+  );
+  const playbackStatus = useSyncExternalStore(
+    playbackStatusStore.subscribeReact,
+    playbackStatusStore.get
   );
   const [contextStatus, setContextStatus] = useState(readContextStatus);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
@@ -133,6 +138,16 @@ export function WorkbenchStatusBar({
         {info || idleText}
       </Text>
       <div className={classes.side} data-end="true">
+        <span
+          className={classes.playbackPill}
+          data-role="scene-playback-status"
+          data-empty={playbackStatus.text ? 'false' : 'true'}
+          data-tone={playbackStatus.tone}
+          role="status"
+          title={playbackStatus.text || undefined}
+        >
+          {playbackStatus.text}
+        </span>
         {telemetry.loading.activeCount > 0 && (
           <span
             className={classes.loadPill}

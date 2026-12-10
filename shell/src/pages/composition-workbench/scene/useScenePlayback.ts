@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import { useStore } from '../../../lib/core/react';
 import { volumePercentToGain } from '../audio';
 import { useAudioEngine } from '../audio/AudioEngineProvider';
@@ -19,7 +26,12 @@ import {
   type SceneEvaluationContextValue,
   type SceneEvaluationResult,
 } from './SceneEvaluationContext';
-import { playbackNoteStore, seekScene } from './scenePlaybackStore';
+import {
+  playbackNoteStore,
+  playbackStatusStore,
+  seekScene,
+  type PlaybackStatusTone,
+} from './scenePlaybackStore';
 import { applyScorePlaybackFilter, scorePlaybackFilterStore } from './scorePlaybackFilter';
 
 /**
@@ -216,6 +228,14 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
   const runtime = usePlaybackRuntimeFor(engine);
   const note = useStore(playbackNoteStore);
   const setNote = playbackNoteStore.set;
+  const isErrorNoteRef = useRef(false);
+  const setStatusNote = useCallback(
+    (next: string, tone: PlaybackStatusTone = 'info') => {
+      isErrorNoteRef.current = tone === 'error' && next.length > 0;
+      setNote(next);
+    },
+    [setNote]
+  );
   const supportsRolling =
     typeof engine.triggerAt === 'function' && typeof engine.ensureReady === 'function';
 
@@ -268,8 +288,9 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
         runtime.stopActiveScheduler();
       }
       engine.stopSource(previous);
+      setStatusNote('');
     }
-  }, [engine, runtime, sceneId]);
+  }, [engine, runtime, sceneId, setStatusNote]);
 
   // Space and Play always start the transport on a scene, even an empty one (human 2026-12-01: "space just
   // starts playing the playhead on an empty timeline"): an empty plan runs open-ended with no sound.
@@ -288,7 +309,7 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
       } else {
         engine.stopSource(sceneId);
       }
-      setNote('');
+      setStatusNote('');
       return;
     }
     const filteredPlan = evaluation
@@ -302,7 +323,7 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
       return;
     }
     const request = runtime.beginRequest(sceneId);
-    setNote('');
+    setStatusNote('');
     const settle = () => {
       runtime.settleRequest(sceneId, request);
     };
@@ -333,7 +354,7 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
             transportStore.registerController(null);
             // Reaching the end is a stop like Space: back to the play start (M11 rows 1 and 6, M11 review).
             transportStore.setPlayheadQuarters(transportStore.getSnapshot().playStartQuarters);
-            setNote('Preview complete.');
+            setStatusNote('');
           },
         });
         runtime.replaceScheduler(scheduler);
@@ -354,7 +375,7 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
         busGains: { preview: volumePercentToGain(SCENE_VOLUME) },
         followTransport: true,
         loop: false,
-        onComplete: () => setNote('Preview complete.'),
+        onComplete: () => setStatusNote(''),
       });
       if (!runtime.isCurrentRequest(sceneId, request)) {
         session.stop();
@@ -368,7 +389,7 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
       }
       const msg = error instanceof Error ? error.message : 'The scene could not start.';
       recordAudioTelemetryEvent('playback-error', msg);
-      setNote(msg);
+      setStatusNote(msg, 'error');
     }
   }
 
@@ -405,11 +426,30 @@ export function useScenePlayback(sceneId: string | null, evaluation: Evaluation)
     transportStore.toggleLoop();
   }, []);
 
+  const status = playing ? 'Playing the scene.' : note;
+  const statusTone: PlaybackStatusTone =
+    !playing && note && isErrorNoteRef.current ? 'error' : 'info';
+
+  useLayoutEffect(() => {
+    const current = playbackStatusStore.get();
+    if (current.text !== status || current.tone !== statusTone) {
+      playbackStatusStore.set({ text: status, tone: statusTone });
+    }
+  }, [status, statusTone]);
+
+  useEffect(
+    () => () => {
+      playbackNoteStore.reset();
+      playbackStatusStore.reset();
+    },
+    []
+  );
+
   return {
     playing,
     starting,
     refusal,
-    status: playing ? 'Playing the scene.' : note,
+    status,
     toggle,
     playheadQuarters: transportStore.getSnapshot().playheadQuarters,
     loop: transport.loop,

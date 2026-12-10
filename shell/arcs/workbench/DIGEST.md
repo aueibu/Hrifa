@@ -1,19 +1,17 @@
 # DIGEST: workbench (active arc: Workbench Polish & Etude Arc 2; builders read this + milestone section in `arcs/workbench/ARC.md`)
 
-Overwritten by orchestrator at each milestone end. Cap 100 lines. Locks: see `arcs/LOCKS.md`. Next `DECISIONS.md` ID: `W-179`.
+Overwritten by orchestrator at each milestone end. Cap 100 lines. Locks: see `arcs/LOCKS.md` (currently empty). Next `DECISIONS.md` ID: `W-180`.
 
 ## Contracts and shapes
 - Data-blocks & scene (`dataBlocks/`, `scene/sceneTypes.ts`, `W-177`): desk blocks are `StoredDataBlock` (`{ id, typeId, name, payload, ... }`); scene records use `payload: { kind: 'record', data }` read via `sceneDataOf`/`trackDataOf`/`collectionDataOf`/`objectDataOf`. `MASTER_SELECTION_ID` = `'master'` (`scene/sceneSession.ts`). Properties tabs resolve via `scene/selectWithTab.ts`.
-- Audio graph, worklets & live audition (`src/lib/audio/`, `audio/audioGraph.ts`, `audio/ToneAudioEngine.ts`, `audio/liveAudition.ts`, `W-114`, `W-136`, `W-150`):
-  - Channels/groups/returns/reverb -> `masterInput` -> `masterInserts` -> `masterGain` -> safety limiter + `masterMeter` -> destination.
-  - Worklets live in `src/lib/audio/worklets/*.worklet.ts` (pure DSP in `src/lib/audio/dsp/*.ts`), loaded via `ensureWorkletModule`/`createWorkletNode` (`src/lib/audio/workletHost.ts`) with Vite `?worker&url` imports and synchronous fallback + crossfade (`insertFxFactory.ts` pattern). `offlineBounce.ts` preloads required worklets onto `OfflineAudioContext`.
-  - `useSceneAudioSync.ts` syncs track `ChannelConfig` (`instrumentId`, `synthPatch`, `gain`, `pan`, `muted`, `solo`, `inserts`, `sends`) onto `AudioEngine` continuously. `ToneAudioEngine.noteOn(busId, voiceKey, pitch, vel, options)` plays through `busId`'s configured synthPatch/instrument and channel strip when `options?.instrumentId` is omitted.
-  - `useEditorPlayhead.ts` resolves DataBlock placements in the active scene without extra redraws using `useSharedStructuralBlocks()` + `useSceneSessionSelector`.
+- Audio graph, worklets & live audition (`src/lib/audio/`, `audio/audioGraph.ts`, `audio/ToneAudioEngine.ts`, `audio/liveAudition.ts`, `scene/auditionBus.ts`, `W-114`, `W-136`, `W-150`, `W-179`):
+  - Channels/groups/returns/reverb -> `masterInput` -> `masterInserts` -> `masterGain` -> 0 ms / -0.3 dBFS (`0.9660509`) safety limiter + NaN/Inf sanitizer (`createSafetyLimiterSync`, `hrifa-safety-limiter-processor`, preloaded synchronously in `offlineBounce.ts` via `isWorkletModuleLoaded`) + `masterMeter` -> destination.
+  - `useSceneAudioSync.ts` syncs track `ChannelConfig` (`synthPatch`, `gain`, `pan`, `muted`, `solo`, `inserts`, `sends` incl. `SendConfig.preFader`) onto `AudioEngine` continuously. `ToneAudioEngine.noteOn` resolves preset `synthPatch.instrumentId` and routes Note Editor / Score previews through active tracks (`useAuditionBusId`, `auditionOnBus`), gated by persisted `Note preview` toggle (`hrifa.note-preview-enabled.v1`) in `TransportBar`.
 - Pitch & Notation (`src/lib/pitch-output/`, `src/lib/notation/`, `components/ScorePanel/`, `W-88`, `W-175..W-178`): canonical `Pitch` union (`pitch.ts`), VexFlow 5 chunk-virtualized `ScorePanel` with `ScoreNoteAnchor` (`noteId`, `sourceNoteId`, `sourceObjectId`, `trackId`, `onsetQuarter`, `durationQuarter`), `ScoreObjectBands`, `ScoreSubsetPopover`.
 - Scrubbers, inputs, persistence & redraws (`W-131..W-133`, `W-148`, `FOUNDATION-1`, `FOUNDATION-2`): selector-only store hooks (`useDeskSelector`, `useCompositionSettingsSelector`, `useSceneSessionSelector`, `useSharedStructuralBlocks`); persistence via `createPersistedStore` (`src/lib/core/store.ts`, zero raw `localStorage`); 60 fps hot paths via `subscribeFrame` (`src/lib/core/frameLoop.ts`, zero per-frame React `setState`); non-modal `role="dialog"` overlays need `data-non-modal-overlay="true"` (`W-174`).
 
 ## Boundaries
-- Locks (`arcs/LOCKS.md`): check before editing any shared path (`src/lib/audio/` locked for M1). **Never touch `src/theme/`** (active uncommitted edits from another session).
+- Locks (`arcs/LOCKS.md`): check before editing any shared path (currently empty). **Never touch `src/theme/`** (active uncommitted edits from another session).
 - File-size cap (`scripts/check-boundaries.mjs`, `GOVERNANCE-15`): non-test `.ts`/`.tsx` capped at `40 KiB` (`<= +1 KiB`/commit if already over at `HEAD`). Watch `audioGraph.ts` (~39.4 KiB — extract new limiter/helpers into dedicated modules) and `NotesEditor.tsx` (~60.1 KiB — keep diff <= +1 KiB).
 - Mechanical guards (`GOVERNANCE-15`, `GOVERNANCE-22`): zero cross-page imports; zero raw `AudioContext` outside `contextHost.ts`; no hand-made controls (`W-155`); no new raw `addEventListener('keydown')` or global `listen(window|document, 'keydown')`; zero raw `localStorage`; zero ad-hoc TSX typography (`W-114`).
 - Builders NEVER edit `ARC.md`, `PROGRESS.md`, `arcs/LOCKS.md`, `docs/`, or `redrawGuard.page.test.tsx`, and NEVER commit.

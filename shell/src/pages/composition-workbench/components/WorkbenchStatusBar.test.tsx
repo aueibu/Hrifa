@@ -1,6 +1,12 @@
-import { fireEvent, render, screen } from '@test-utils';
+import { act, fireEvent, render, screen } from '@test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { playbackStatusStore } from '../scene/scenePlaybackStore';
 import { InfoBarActiveContext, InfoTooltip } from './hoverInfo';
 import { WorkbenchStatusBar } from './WorkbenchStatusBar';
+
+beforeEach(() => {
+  playbackStatusStore.reset();
+});
 
 function Harness({ onToggle = vi.fn(), onSettings = vi.fn(), open = false, settingsOpen = false }) {
   return (
@@ -83,5 +89,26 @@ describe('workbench status bar', () => {
     expect(container.querySelector('[data-info]')?.getAttribute('data-info')).toBe(
       'Explains the phase'
     );
+  });
+
+  it('displays scene playback status, start errors, and clears on stop', () => {
+    render(<Harness />);
+    const status = document.querySelector('[data-role="scene-playback-status"]') as HTMLElement;
+    expect(status).not.toBeNull();
+    expect(status).toHaveTextContent(/^$/);
+    expect(status).toHaveAttribute('data-empty', 'true');
+
+    act(() => playbackStatusStore.set({ text: 'Playing the scene.', tone: 'info' }));
+    expect(status).toHaveTextContent('Playing the scene.');
+    expect(status).toHaveAttribute('data-empty', 'false');
+    expect(status).toHaveAttribute('data-tone', 'info');
+
+    act(() => playbackStatusStore.set({ text: 'Audio device unavailable', tone: 'error' }));
+    expect(status).toHaveTextContent('Audio device unavailable');
+    expect(status).toHaveAttribute('data-tone', 'error');
+
+    act(() => playbackStatusStore.set({ text: '', tone: 'info' }));
+    expect(status).toHaveTextContent(/^$/);
+    expect(status).toHaveAttribute('data-empty', 'true');
   });
 });

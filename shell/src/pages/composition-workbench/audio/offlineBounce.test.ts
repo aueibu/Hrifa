@@ -5,7 +5,7 @@ import { collectionBlock, sceneBlock, trackBlock } from '../scene/sceneTestHelpe
 import { bounceSceneToWav } from './offlineBounce';
 import type { MusicalPerformancePlan } from './types';
 
-function createMockToneForOffline(renderedFrames = 2400) {
+function createMockToneForOffline(renderedFrames = 2400, amplitude = 0.4) {
   let activeContext: unknown = { kind: 'live-ctx' };
   const triggered: Array<{ freq: number; dur: number; time: number; vel: number }> = [];
 
@@ -75,8 +75,8 @@ function createMockToneForOffline(renderedFrames = 2400) {
       const left = new Float32Array(renderedFrames);
       const right = new Float32Array(renderedFrames);
       for (let i = 0; i < renderedFrames; i += 1) {
-        left[i] = 0.4 * Math.sin((2 * Math.PI * 440 * i) / this.sampleRate);
-        right[i] = 0.4 * Math.cos((2 * Math.PI * 440 * i) / this.sampleRate);
+        left[i] = amplitude * Math.sin((2 * Math.PI * 440 * i) / this.sampleRate);
+        right[i] = amplitude * Math.cos((2 * Math.PI * 440 * i) / this.sampleRate);
       }
       return {
         numberOfChannels: 2,
@@ -159,8 +159,34 @@ describe('offlineBounce (bounceSceneToWav)', () => {
     expect(result.sampleRate).toBe(48000);
     expect(result.bitDepth).toBe(24);
     expect(result.frameCount).toBe(1024);
+    expect(result.clippedSamples).toBe(0);
+    expect(result.peak).toBeCloseTo(0.4, 2);
     expect(result.wavBuffer.byteLength).toBe(68 + 1024 * 2 * 3); // 24-bit uses the 68-byte EXTENSIBLE header
     expect(progressCalls[progressCalls.length - 1]).toBe(1);
+  });
+
+  it('reports clippedSamples when unnormalized audio exceeds full scale and avoids clipping when normalized', async () => {
+    const hotMock = createMockToneForOffline(1024, 1.5);
+    const unnormalized = await bounceSceneToWav({
+      plan: makeSimplePlan(),
+      blocks: [],
+      sceneId: 'scene-1',
+      normalize: false,
+      loadTone: async () => hotMock.tone,
+    });
+    expect(unnormalized.peak).toBeGreaterThan(1);
+    expect(unnormalized.clippedSamples).toBeGreaterThan(0);
+
+    const normalizedMock = createMockToneForOffline(1024, 1.5);
+    const normalized = await bounceSceneToWav({
+      plan: makeSimplePlan(),
+      blocks: [],
+      sceneId: 'scene-1',
+      normalize: true,
+      loadTone: async () => normalizedMock.tone,
+    });
+    expect(normalized.peak).toBeGreaterThan(1);
+    expect(normalized.clippedSamples).toBe(0);
   });
 
   it('respects rangeQuarters slicing and AbortSignal cancellation', async () => {

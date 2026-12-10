@@ -1,6 +1,6 @@
 import { memo, Profiler, type CSSProperties } from 'react';
 import { Menu } from '@mantine/core';
-import { MuteButton, SoloButton } from '../../../ui';
+import { Button, MuteButton, SoloButton } from '../../../ui';
 import {
   createInsertFxSlot,
   dbToLinearGain,
@@ -173,6 +173,33 @@ export const MixerTrackStrip = memo(function MixerTrackStrip({
     );
   }
 
+  function toggleStripSendPreFader(
+    target: MixerStripItem,
+    sendBus: SendBusDefinition,
+    nextPreFader: boolean
+  ) {
+    if (!writable) {
+      return;
+    }
+    api.engine().setChannelParam?.(target.id, `send-pre:${sendBus.id}`, nextPreFader);
+    api.commit((list) =>
+      updateBusSendsInList(list, target.id, (cur) => {
+        const existing = cur.find((s) => s.targetBusId === sendBus.id);
+        return existing
+          ? cur.map((s) => (s.targetBusId === sendBus.id ? { ...s, preFader: nextPreFader } : s))
+          : [
+              ...cur,
+              {
+                id: `send-${sendBus.id}`,
+                targetBusId: sendBus.id,
+                gainDb: null,
+                preFader: nextPreFader,
+              },
+            ];
+      })
+    );
+  }
+
   return (
     <Profiler
       id={`mixer-strip:${strip.id}`}
@@ -246,54 +273,80 @@ export const MixerTrackStrip = memo(function MixerTrackStrip({
             {sendBuses.map((sdef) => {
               const send = strip.sends.find((s) => s.targetBusId === sdef.id);
               const sendPct = send ? sendGainDbToPct(send.gainDb) : 0;
+              const preFader = Boolean(send?.preFader);
               return (
-                <div
-                  key={sdef.id}
-                  className={classes.sendBar}
-                  role="slider"
-                  tabIndex={writable ? 0 : -1}
-                  aria-label={`${sdef.label} send for ${strip.name}`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={sendPct}
-                  data-active={String(sendPct > 0)}
-                  style={{ '--send-color': trackColorCss(sdef.colorHue) } as CSSProperties}
-                  onDoubleClick={(e) => {
-                    e.stopPropagation();
-                    if (writable) {
-                      setStripSendPct(strip, sdef, 0);
-                    }
-                  }}
-                  onPointerDown={(e) =>
-                    startMixerSendDrag(e, {
-                      writable,
-                      initialPct: sendPct,
-                      onPreview: (nextPct) =>
-                        api
-                          .engine()
-                          .setChannelParam?.(strip.id, `send:${sdef.id}`, pctToSendLinear(nextPct)),
-                      onCommit: (nextPct) => setStripSendPct(strip, sdef, nextPct),
-                    })
-                  }
-                >
+                <div key={sdef.id} className={classes.sendRow}>
                   <div
-                    data-role="send-fill"
-                    className={classes.sendFill}
-                    style={{ width: `${sendPct}%` }}
-                  />
-                  <span className={classes.sendName}>{sdef.label}</span>
-                  <span data-role="send-val" className={classes.sendVal}>
-                    {sendPct > 0 ? (
-                      `${sendPct}%`
-                    ) : (
-                      <>
-                        <span className={classes.sendZeroIdle}>—</span>
-                        <span data-role="send-live" className={classes.sendZeroHover}>
-                          0%
-                        </span>
-                      </>
-                    )}
-                  </span>
+                    className={classes.sendBar}
+                    role="slider"
+                    tabIndex={writable ? 0 : -1}
+                    aria-label={`${sdef.label} send for ${strip.name}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={sendPct}
+                    data-active={String(sendPct > 0)}
+                    style={{ '--send-color': trackColorCss(sdef.colorHue) } as CSSProperties}
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      if (writable) {
+                        setStripSendPct(strip, sdef, 0);
+                      }
+                    }}
+                    onPointerDown={(e) =>
+                      startMixerSendDrag(e, {
+                        writable,
+                        initialPct: sendPct,
+                        onPreview: (nextPct) =>
+                          api
+                            .engine()
+                            .setChannelParam?.(
+                              strip.id,
+                              `send:${sdef.id}`,
+                              pctToSendLinear(nextPct)
+                            ),
+                        onCommit: (nextPct) => setStripSendPct(strip, sdef, nextPct),
+                      })
+                    }
+                  >
+                    <div
+                      data-role="send-fill"
+                      className={classes.sendFill}
+                      style={{ width: `${sendPct}%` }}
+                    />
+                    <span className={classes.sendName}>{sdef.label}</span>
+                    <span data-role="send-val" className={classes.sendVal}>
+                      {sendPct > 0 ? (
+                        `${sendPct}%`
+                      ) : (
+                        <>
+                          <span className={classes.sendZeroIdle}>—</span>
+                          <span data-role="send-live" className={classes.sendZeroHover}>
+                            0%
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <Button
+                    size="compact-xs"
+                    variant={preFader ? 'filled' : 'default'}
+                    className={classes.sendPreBtn}
+                    disabled={!writable}
+                    aria-pressed={preFader}
+                    aria-label={`${sdef.label} pre-fader for ${strip.name}`}
+                    title={
+                      preFader
+                        ? 'Pre-fader: send taps before the track fader'
+                        : 'Post-fader: send follows the track fader'
+                    }
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleStripSendPreFader(strip, sdef, !preFader);
+                    }}
+                  >
+                    {preFader ? 'Pre' : 'Post'}
+                  </Button>
                 </div>
               );
             })}

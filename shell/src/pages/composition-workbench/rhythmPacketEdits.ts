@@ -269,11 +269,26 @@ export function rhythmPacketToRoll(
         voice,
       };
     });
+    rawEntries.sort(
+      (a, b) =>
+        a.startQuarters - b.startQuarters ||
+        a.voice.order - b.voice.order ||
+        a.id.localeCompare(b.id)
+    );
+    if (source.domain !== 'rhythmPattern') {
+      const itemsEndPulses =
+        rhythmOrigin(source) +
+        source.items.reduce((acc, item) => {
+          const val = Number(item.value);
+          return Number.isFinite(val) ? acc + Math.abs(val) : acc;
+        }, 0);
+      spanPulses = Math.max(spanPulses, itemsEndPulses);
+    }
   } else {
     const cyclic = source.frame?.topology === 'cyclic';
     const steps = stepsFromRhythmPacket(source);
     const realized = rhythmAttacks(steps, rhythmOrigin(source), { cyclic });
-    spanPulses = realized.spanPulses;
+    spanPulses = realized.endPulses;
 
     const itemById = new Map<string, DataItem>();
     for (const item of source.items) {
@@ -479,6 +494,195 @@ function buildLaneMetadata(
   };
 }
 
+interface TieChain {
+  items: DataItem<number>[];
+  totalPulses: number;
+}
+
+interface CyclicWrapTie {
+  prefixItems: DataItem<number>[];
+  prefixPulses: number;
+  headDurPulses: number;
+  tailItemId: string;
+  tailItems: DataItem<number>[];
+  tailPulses: number;
+}
+
+interface PacketRhythmState {
+  chainsByItemId: Map<string, TieChain>;
+  cyclicWrap: CyclicWrapTie | null;
+  trailingRestPulses: number;
+  baseSpanPulses: number;
+}
+
+function extractPacketRhythmState(basePacket: DataPacket): PacketRhythmState {
+  const chainsByItemId = new Map<string, TieChain>();
+  if (basePacket.domain === 'rhythmPattern') {
+    return { chainsByItemId, cyclicWrap: null, trailingRestPulses: 0, baseSpanPulses: 0 };
+  }
+  let baseSpanPulses = 0;
+  let trailingRestPulses = 0;
+  const prefixItems: DataItem<number>[] = [];
+  let prefixPulses = 0;
+  let seenPositive = false;
+  const chains: Array<{ id: string; items: DataItem<number>[]; totalPulses: number }> = [];
+  let currentChain: { id: string; items: DataItem<number>[]; totalPulses: number } | null = null;
+  let tiedIn = false;
+
+  for (const item of basePacket.items) {
+    const val = Number(item.value);
+    if (!Number.isFinite(val) || val === 0) {
+      continue;
+    }
+    const mag = Math.abs(val);
+    baseSpanPulses = cleanPulse(baseSpanPulses + mag);
+    if (val < 0) {
+      trailingRestPulses = cleanPulse(trailingRestPulses + mag);
+      if (!seenPositive) {
+        prefixItems.push({ id: item.id, value: val, provenance: [...item.provenance] });
+        prefixPulses = cleanPulse(prefixPulses + mag);
+      }
+      currentChain = null;
+      tiedIn = false;
+    } else {
+      seenPositive = true;
+      trailingRestPulses = 0;
+      const cloned: DataItem<number> = {
+        id: item.id,
+        value: val,
+        ...(item.tie ? { tie: true } : {}),
+        provenance: [...item.provenance],
+      };
+      if (tiedIn && currentChain) {
+        currentChain.items.push(cloned);
+        currentChain.totalPulses = cleanPulse(currentChain.totalPulses + val);
+      } else {
+        currentChain = { id: item.id, items: [cloned], totalPulses: cleanPulse(val) };
+        chains.push(currentChain);
+      }
+      tiedIn = Boolean(item.tie);
+    }
+  }
+
+  let cyclicWrap: CyclicWrapTie | null = null;
+  if (basePacket.frame?.topology === 'cyclic' && tiedIn && currentChain && chains.length > 1) {
+    const first = chains[0];
+    cyclicWrap = {
+      prefixItems: [
+        ...prefixItems,
+        ...first.items.map((it) => ({ ...it, provenance: [...it.provenance] })),
+      ],
+      prefixPulses: cleanPulse(prefixPulses + first.totalPulses),
+      headDurPulses: first.totalPulses,
+      tailItemId: currentChain.id,
+      tailItems: currentChain.items.map((it) => ({ ...it, provenance: [...it.provenance] })),
+      tailPulses: currentChain.totalPulses,
+    };
+  }
+
+  for (const chain of chains) {
+    if (chain.items.length > 1) {
+      const cleanItems = chain.items.map((it, idx) =>
+        idx === chain.items.length - 1
+          ? { id: it.id, value: it.value, provenance: [...it.provenance] }
+          : { ...it, provenance: [...it.provenance] }
+      );
+      chainsByItemId.set(chain.id, { items: cleanItems, totalPulses: chain.totalPulses });
+    }
+  }
+
+  return { chainsByItemId, cyclicWrap, trailingRestPulses, baseSpanPulses };
+}
+
+type AttackWithPulse = {
+  id: string;
+  rowId?: string;
+  startQuarters: number;
+  durationQuarters?: number;
+  velocity?: number;
+  explicitDuration?: boolean;
+  provenance: Provenance[];
+  pulseAt: number;
+};
+
+function groupCompositeOnsets(
+  attacks: ReadonlyArray<{
+    id: string;
+    rowId?: string;
+    startQuarters: number;
+    durationQuarters?: number;
+    velocity?: number;
+    explicitDuration?: boolean;
+    provenance: Provenance[];
+  }>,
+  pulseQuarters: number,
+  tieState: PacketRhythmState
+): AttackWithPulse[] {
+  const sorted: AttackWithPulse[] = [...attacks]
+    .map((entry) => ({
+      ...entry,
+      pulseAt: cleanPulse(Math.max(0, entry.startQuarters / pulseQuarters)),
+    }))
+    .sort((a, b) => a.pulseAt - b.pulseAt);
+
+  const groups: AttackWithPulse[][] = [];
+  for (const entry of sorted) {
+    const lastGroup = groups[groups.length - 1];
+    if (!lastGroup || Math.abs(entry.pulseAt - lastGroup[0].pulseAt) > 1e-4) {
+      groups.push([entry]);
+    } else {
+      lastGroup.push(entry);
+    }
+  }
+
+  return groups.map((group) => {
+    const tieCandidate = group.find(
+      (e) => tieState.chainsByItemId.has(e.id) || e.id === tieState.cyclicWrap?.tailItemId
+    );
+    const longest = group.reduce(
+      (best, cur) => ((cur.durationQuarters ?? 0) > (best.durationQuarters ?? 0) ? cur : best),
+      group[0]
+    );
+    const primary = tieCandidate ?? longest;
+    const hasDuration = group.some((e) => e.durationQuarters !== undefined);
+    const maxDurationQuarters = hasDuration
+      ? Math.max(...group.map((e) => e.durationQuarters ?? pulseQuarters))
+      : undefined;
+    const allExplicit = group.every((e) => e.explicitDuration === true);
+    return {
+      ...primary,
+      pulseAt: group[0].pulseAt,
+      durationQuarters: maxDurationQuarters,
+      explicitDuration: allExplicit,
+    };
+  });
+}
+
+function emitHitOrChain(
+  current: AttackWithPulse,
+  dur: number,
+  chainsByItemId: ReadonlyMap<string, TieChain>,
+  nextItems: DataItem<number>[]
+): void {
+  const chain = chainsByItemId.get(current.id);
+  if (chain && Math.abs(dur - chain.totalPulses) <= 1e-4) {
+    chain.items.forEach((item, idx) => {
+      nextItems.push({
+        id: item.id,
+        value: item.value,
+        ...(item.tie ? { tie: true } : {}),
+        provenance: idx === 0 ? [...current.provenance] : [...item.provenance],
+      });
+    });
+    return;
+  }
+  nextItems.push({
+    id: current.id,
+    value: dur,
+    provenance: [...current.provenance],
+  });
+}
+
 /**
  * Rebuilds a valid `list | duration` or `rhythmPattern` packet from edited attack onsets while
  * preserving `kind`, `domain`, `role`, `frame`, item provenance, and authoritative multi-lane hits
@@ -498,22 +702,11 @@ export function attacksToRhythmPacket(
   pulseQuarters: number,
   options?: { lanes?: readonly RhythmLaneDef[] }
 ): DataPacket {
-  const sorted = [...attacks]
-    .map((entry) => ({
-      ...entry,
-      pulseAt: cleanPulse(Math.max(0, entry.startQuarters / pulseQuarters)),
-    }))
-    .sort((a, b) => a.pulseAt - b.pulseAt);
-
-  const deduped: typeof sorted = [];
-  for (const entry of sorted) {
-    if (
-      deduped.length === 0 ||
-      Math.abs(entry.pulseAt - deduped[deduped.length - 1].pulseAt) > 1e-4
-    ) {
-      deduped.push(entry);
-    }
-  }
+  const tieState = extractPacketRhythmState(basePacket);
+  const deduped = groupCompositeOnsets(attacks, pulseQuarters, tieState);
+  const prevOrigin = rhythmOrigin(basePacket);
+  const nextOrigin = deduped.length > 0 && deduped[0].pulseAt < prevOrigin - 1e-4 ? 0 : prevOrigin;
+  const isCyclic = basePacket.frame?.topology === 'cyclic';
 
   let resultPacket: DataPacket;
 
@@ -522,7 +715,7 @@ export function attacksToRhythmPacket(
     const oldVal = existing?.value as
       | { length?: number; requestedOffset?: number; effectiveOffset?: number }
       | undefined;
-    const hitSteps = deduped.map((entry) => Math.max(0, Math.round(entry.pulseAt)));
+    const hitSteps = deduped.map((entry) => Math.max(0, Math.round(entry.pulseAt - nextOrigin)));
     const len = Math.max(
       oldVal?.length ?? basePacket.frame?.extent ?? 4,
       (hitSteps.at(-1) ?? 0) + 1
@@ -536,6 +729,9 @@ export function attacksToRhythmPacket(
     const impulses = bits.reduce((acc, b) => acc + (b ? 1 : 0), 0);
     resultPacket = {
       ...basePacket,
+      ...(basePacket.frame && (basePacket.frame.origin !== undefined || nextOrigin !== 0)
+        ? { frame: { ...basePacket.frame, origin: nextOrigin } }
+        : {}),
       items: [
         {
           id: existing?.id ?? 'pattern:0',
@@ -559,14 +755,47 @@ export function attacksToRhythmPacket(
   } else {
     const nextItems: DataItem<number>[] = [];
     let restIdx = 0;
-    if (deduped[0].pulseAt > 1e-4) {
-      nextItems.push({
-        id: `rhythm:rest:${(restIdx += 1)}`,
-        value: -deduped[0].pulseAt,
-        provenance: [],
-      });
-    }
     const prevExtent = basePacket.frame?.extent ?? 0;
+    const frameEndPulses = prevExtent > 0 ? (isCyclic ? nextOrigin + prevExtent : prevExtent) : 0;
+
+    const wrap = tieState.cyclicWrap;
+    const lastEntry = deduped[deduped.length - 1];
+    const lastRequestedPulses =
+      lastEntry.explicitDuration && lastEntry.durationQuarters !== undefined
+        ? Math.max(1 / 64, cleanPulse(lastEntry.durationQuarters / pulseQuarters))
+        : null;
+    const canUseCyclicWrap =
+      wrap !== null &&
+      deduped[0].pulseAt >= nextOrigin + wrap.prefixPulses - 1e-4 &&
+      lastEntry.id === wrap.tailItemId &&
+      lastRequestedPulses !== null &&
+      Math.abs(lastRequestedPulses - (wrap.tailPulses + wrap.headDurPulses)) <= 1e-4 &&
+      (frameEndPulses === 0 ||
+        Math.abs(lastEntry.pulseAt + wrap.tailPulses - frameEndPulses) <= 1e-4);
+
+    if (canUseCyclicWrap && wrap) {
+      for (const item of wrap.prefixItems) {
+        nextItems.push({ ...item, provenance: [...item.provenance] });
+      }
+      const restAfterPrefix = cleanPulse(deduped[0].pulseAt - (nextOrigin + wrap.prefixPulses));
+      if (restAfterPrefix > 1e-4) {
+        nextItems.push({
+          id: `rhythm:rest:${(restIdx += 1)}`,
+          value: -restAfterPrefix,
+          provenance: [],
+        });
+      }
+    } else {
+      const leadingRest = cleanPulse(deduped[0].pulseAt - nextOrigin);
+      if (leadingRest > 1e-4) {
+        nextItems.push({
+          id: `rhythm:rest:${(restIdx += 1)}`,
+          value: -leadingRest,
+          provenance: [],
+        });
+      }
+    }
+
     for (let i = 0; i < deduped.length; i += 1) {
       const current = deduped[i];
       const requestedPulses =
@@ -576,38 +805,37 @@ export function attacksToRhythmPacket(
       if (i < deduped.length - 1) {
         const gap = Math.max(1 / 64, cleanPulse(deduped[i + 1].pulseAt - current.pulseAt));
         if (requestedPulses !== null && requestedPulses < gap - 1e-4) {
-          nextItems.push({
-            id: current.id,
-            value: requestedPulses,
-            provenance: [...current.provenance],
-          });
+          emitHitOrChain(current, requestedPulses, tieState.chainsByItemId, nextItems);
           nextItems.push({
             id: `rhythm:rest:${(restIdx += 1)}`,
             value: -cleanPulse(gap - requestedPulses),
             provenance: [],
           });
         } else {
-          nextItems.push({
-            id: current.id,
-            value: gap,
-            provenance: [...current.provenance],
-          });
+          emitHitOrChain(current, gap, tieState.chainsByItemId, nextItems);
         }
+      } else if (canUseCyclicWrap && wrap) {
+        wrap.tailItems.forEach((item, idx) => {
+          nextItems.push({
+            id: item.id,
+            value: item.value,
+            ...(item.tie ? { tie: true } : {}),
+            provenance: idx === 0 ? [...current.provenance] : [...item.provenance],
+          });
+        });
       } else {
         // Room left in the frame after the last attack (null without a frame, or past its end).
         const remaining =
-          prevExtent > current.pulseAt + 1e-4 ? cleanPulse(prevExtent - current.pulseAt) : null;
+          frameEndPulses > current.pulseAt + 1e-4
+            ? cleanPulse(frameEndPulses - current.pulseAt)
+            : null;
         const dur =
           requestedPulses !== null
             ? remaining !== null
               ? Math.min(requestedPulses, remaining)
               : requestedPulses
             : Math.max(1, remaining ?? 1);
-        nextItems.push({
-          id: current.id,
-          value: dur,
-          provenance: [...current.provenance],
-        });
+        emitHitOrChain(current, dur, tieState.chainsByItemId, nextItems);
         // Keep the cycle length: a last hit shorter than the frame is followed by a trailing rest.
         if (remaining !== null && dur < remaining - 1e-4) {
           nextItems.push({
@@ -615,6 +843,16 @@ export function attacksToRhythmPacket(
             value: -cleanPulse(remaining - dur),
             provenance: [],
           });
+        } else if (prevExtent === 0 && tieState.trailingRestPulses > 1e-4) {
+          const baseEndPulses = cleanPulse(prevOrigin + tieState.baseSpanPulses);
+          const lastHitEnd = cleanPulse(current.pulseAt + dur);
+          if (lastHitEnd < baseEndPulses - 1e-4) {
+            nextItems.push({
+              id: `rhythm:rest:${(restIdx += 1)}`,
+              value: -cleanPulse(baseEndPulses - lastHitEnd),
+              provenance: [],
+            });
+          }
         }
       }
     }
@@ -626,7 +864,10 @@ export function attacksToRhythmPacket(
         ? {
             frame: {
               ...basePacket.frame,
-              extent: Math.max(prevExtent, totalSpan),
+              ...(basePacket.frame.origin !== undefined || nextOrigin !== 0
+                ? { origin: nextOrigin }
+                : {}),
+              extent: Math.max(prevExtent, isCyclic ? totalSpan : nextOrigin + totalSpan),
             },
           }
         : {}),

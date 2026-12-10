@@ -24,8 +24,11 @@ export const MODAL_RATIO_PRESETS: Record<string, { label: string; ratios: number
     ratios: [1, 1.593, 2.136, 2.295, 2.653, 2.917, 3.155, 3.5],
   },
   drumhead: { label: 'Drumhead', ratios: [1, 1.593, 2.136, 2.295, 2.917, 3.598] },
-  plate: { label: 'Square Plate', ratios: [1, 1.618, 2.0, 2.5, 3.2, 3.85, 4.4, 5.1] },
-  gamelan: { label: 'Gamelan Bronze', ratios: [1, 1.414, 2.02, 2.83, 3.65, 4.48, 5.32] },
+  plate: { label: 'Square Plate (stylized)', ratios: [1, 1.618, 2.0, 2.5, 3.2, 3.85, 4.4, 5.1] },
+  gamelan: {
+    label: 'Gamelan Bronze (stylized)',
+    ratios: [1, 1.414, 2.02, 2.83, 3.65, 4.48, 5.32],
+  },
 };
 
 export function WorkletSynthPatchControls({

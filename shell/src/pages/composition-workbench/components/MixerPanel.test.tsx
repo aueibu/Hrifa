@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngineProvider } from '../audio/AudioEngineProvider';
 import { silentAudioEngine } from '../audio/audioTestUtils';
 import { CompositionSettingsProvider } from '../compositionSettings';
@@ -138,5 +138,70 @@ describe('DockStage MixerPanel', () => {
         'false'
       )
     );
+  });
+
+  it('toggles Pre/Post fader sends on Track and Group strips without selecting strip or starting send drag, and preserves preFader on send drag', async () => {
+    const setChannelParam = vi.fn();
+    await seedDesk([
+      sceneBlock('s1', 'root'),
+      ...DEFAULT_RETURN_BUSES.map((bus) =>
+        returnTrackBlock(`s1:return:${bus.id}`, bus.name, { inserts: bus.inserts })
+      ),
+      collectionBlock('root', ['drums', 's1:return:reverb', 's1:return:delay']),
+      collectionBlock('drums', ['kick'], {}, 'DRUMS'),
+      trackBlock('kick', false, 'kick'),
+    ]);
+    // Select DRUMS initially so clicking kick's Pre/Post button proves it does not steal strip selection.
+    writeSceneSession({ activeSceneId: 's1', selectedId: 'drums' });
+
+    render(
+      <AudioEngineProvider engine={silentAudioEngine({ setChannelParam })}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <MixerPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
+    );
+
+    const kickPreBtn = await screen.findByRole('button', { name: 'Reverb pre-fader for kick' });
+    const drumsPreBtn = screen.getByRole('button', { name: 'Reverb pre-fader for DRUMS' });
+    expect(kickPreBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(kickPreBtn).toHaveTextContent('Post');
+    expect(drumsPreBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(drumsPreBtn).toHaveTextContent('Post');
+
+    const kickStrip = screen.getByLabelText('Reverb send for kick').closest('[data-kind="track"]');
+    const drumsStrip = screen
+      .getByLabelText('Reverb send for DRUMS')
+      .closest('[data-kind="group"]');
+    expect(drumsStrip).toHaveAttribute('data-selected', 'true');
+    expect(kickStrip).toHaveAttribute('data-selected', 'false');
+
+    // Toggle kick's Reverb send to Pre-fader
+    fireEvent.pointerDown(kickPreBtn, { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.click(kickPreBtn);
+    await waitFor(() => expect(kickPreBtn).toHaveAttribute('aria-pressed', 'true'));
+    expect(kickPreBtn).toHaveTextContent('Pre');
+    expect(setChannelParam).toHaveBeenCalledWith('kick', 'send-pre:s1:return:reverb', true);
+    // Selection stayed on DRUMS
+    expect(drumsStrip).toHaveAttribute('data-selected', 'true');
+    expect(kickStrip).toHaveAttribute('data-selected', 'false');
+
+    // Toggle DRUMS group send to Pre-fader
+    fireEvent.click(drumsPreBtn);
+    await waitFor(() => expect(drumsPreBtn).toHaveAttribute('aria-pressed', 'true'));
+    expect(setChannelParam).toHaveBeenCalledWith('drums', 'send-pre:s1:return:reverb', true);
+
+    // Dragging send level on kick preserves preFader: true
+    const kickSendBar = screen.getByRole('slider', { name: 'Reverb send for kick' });
+    fireEvent.pointerDown(kickSendBar, { button: 0, clientX: 10, clientY: 50, pointerId: 2 });
+    fireEvent.pointerMove(kickSendBar, { clientX: 45, clientY: 50, pointerId: 2 });
+    fireEvent.pointerUp(kickSendBar, { clientX: 45, clientY: 50, pointerId: 2 });
+
+    await waitFor(() =>
+      expect(Number(kickSendBar.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
+    );
+    expect(kickPreBtn).toHaveAttribute('aria-pressed', 'true');
   });
 });

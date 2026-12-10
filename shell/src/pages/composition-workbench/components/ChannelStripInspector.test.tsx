@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import { silentAudioEngine } from '../audio/audioTestUtils';
 import { INSERT_FX_REGISTRY } from '../audio/insertFxRegistry';
 import type { StoredDataBlock } from '../dataBlocks/registry';
 import { sceneBlock, trackBlock } from '../scene/sceneTestHelpers';
@@ -164,5 +165,79 @@ describe('ChannelStripInspector', () => {
       />
     );
     expect(screen.queryByLabelText('Track clef')).toBeNull();
+  });
+
+  it('toggles send Pre/Post fader mode, preserves gainDb and preFader, and tints send bars by return color', () => {
+    let blocks: readonly StoredDataBlock[] = [trackBlock('t1', false, 'Lead')];
+    const apply = vi.fn(
+      (
+        fn: (list: readonly StoredDataBlock[]) => {
+          ok: boolean;
+          blocks?: readonly StoredDataBlock[];
+        }
+      ) => {
+        const res = fn(blocks);
+        if (res.ok && res.blocks) {
+          blocks = res.blocks;
+        }
+      }
+    );
+    const setChannelParam = vi.fn();
+    const engine = silentAudioEngine({ setChannelParam });
+    const returns = [
+      { id: 'ret1', name: 'Reverb', color: 'violet' as const },
+      { id: 'ret2', name: 'Plain' },
+    ];
+    const draw = () => (
+      <ChannelStripInspector
+        busId="t1"
+        sceneId="s1"
+        hasScene
+        returns={returns}
+        track={trackDataOf(blocks[0])!}
+        disabled={false}
+        engine={engine}
+        apply={apply}
+      />
+    );
+    const { rerender } = render(draw());
+
+    // Return color tint on ScrubNumber
+    const revScrub = screen.getByRole('spinbutton', { name: 'Reverb Send' });
+    expect(revScrub.style.getPropertyValue('--accent')).toBe('var(--track-violet)');
+    expect(revScrub.style.getPropertyValue('--accent-border')).toBe('var(--track-violet)');
+    expect(revScrub.style.getPropertyValue('--accent-line')).toBe('var(--track-violet)');
+    const plainScrub = screen.getByRole('spinbutton', { name: 'Plain Send' });
+    expect(plainScrub.style.getPropertyValue('--accent')).toBe('');
+
+    // Default Post-fader state
+    const revPreBtn = screen.getByRole('button', { name: 'Reverb send mode' });
+    expect(revPreBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(revPreBtn).toHaveTextContent('Post');
+
+    // Toggle to Pre-fader when no send entry exists yet
+    fireEvent.click(revPreBtn);
+    expect(setChannelParam).toHaveBeenCalledWith('t1', 'send-pre:ret1', true);
+    expect(trackDataOf(blocks[0])?.sends).toEqual([
+      { id: 'send-ret1', targetBusId: 'ret1', gainDb: null, preFader: true },
+    ]);
+    rerender(draw());
+    const revPreBtnOn = screen.getByRole('button', { name: 'Reverb send mode' });
+    expect(revPreBtnOn).toHaveAttribute('aria-pressed', 'true');
+    expect(revPreBtnOn).toHaveTextContent('Pre');
+
+    // Changing send level via ArrowUp preserves preFader: true
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Reverb Send' }), { key: 'ArrowUp' });
+    const afterLevel = trackDataOf(blocks[0])?.sends?.find((s) => s.targetBusId === 'ret1');
+    expect(afterLevel?.gainDb).not.toBeNull();
+    expect(afterLevel?.preFader).toBe(true);
+
+    // Toggle back to Post-fader preserves existing gainDb
+    rerender(draw());
+    fireEvent.click(screen.getByRole('button', { name: 'Reverb send mode' }));
+    expect(setChannelParam).toHaveBeenCalledWith('t1', 'send-pre:ret1', false);
+    const afterPost = trackDataOf(blocks[0])?.sends?.find((s) => s.targetBusId === 'ret1');
+    expect(afterPost?.gainDb).toBe(afterLevel?.gainDb);
+    expect(afterPost?.preFader).toBe(false);
   });
 });

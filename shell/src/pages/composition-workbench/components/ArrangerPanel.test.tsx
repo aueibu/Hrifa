@@ -25,6 +25,7 @@ import { OpenDeviceChainContext } from './OpenDataBlockContext';
 import { mockEngine, mockEngineState } from './sceneEngineMock';
 import { OutlinerPanel, PropertiesPanel } from './ScenePanels';
 import { TransportBar } from './TransportBar';
+import { WorkbenchStatusBar } from './WorkbenchStatusBar';
 
 const testEngine = Object.defineProperties(
   silentAudioEngine(),
@@ -71,6 +72,12 @@ async function renderArranger() {
           <ArrangerPanel />
           <PropertiesPanel />
           <TransportBar selectedInstanceId={null} />
+          <WorkbenchStatusBar
+            inspectorOpen={false}
+            onToggleInspector={() => undefined}
+            settingsOpen={false}
+            onToggleSettings={() => undefined}
+          />
         </DeskProvider>
       </CompositionSettingsProvider>
     </AudioEngineProvider>
@@ -312,7 +319,8 @@ describe('a click on a block (no dead zone used to move it)', () => {
 });
 
 describe('Play while the engine is still starting', () => {
-  const outlinerLine = () => screen.getAllByRole('status')[0];
+  const playbackStatus = () =>
+    document.querySelector('[data-role="scene-playback-status"]') as HTMLElement;
   const expectNotPlaying = () => expect(playButton()).toHaveAttribute('aria-pressed', 'false');
 
   beforeEach(() => {
@@ -355,17 +363,13 @@ describe('Play while the engine is still starting', () => {
     await waitFor(() => expect(playButton()).toHaveAttribute('aria-pressed', 'true'));
   });
 
-  // Skipped (human 2026-11-30: "Backlog it"; BACKLOG "Scene playback messages are shown nowhere"):
-  // since AUDITFIXES-6 the Outliner status line shows only op errors and warnings, and
-  // `useScenePlayback`'s `status` ("Playing the scene.", "Preview complete.", start errors) is
-  // rendered nowhere. Unskip with the place the workbench arc picks for them.
-  it.skip("the Outliner's status line follows the engine, not the control that started", async () => {
+  it('the bottom status bar follows the engine, not the control that started', async () => {
     await startPending();
-    expect(outlinerLine()).toHaveTextContent('Playing the scene.');
+    expect(playbackStatus()).toHaveTextContent('Playing the scene.');
     act(() => mockEngineState.resolvePending());
     await waitFor(() => expect(mockEngineState.live()).toEqual(['scene-1']));
     await userEvent.click(stopButton());
-    await waitFor(() => expect(outlinerLine()).toHaveTextContent(/^$/));
+    await waitFor(() => expect(playbackStatus()).toHaveTextContent(/^$/));
   });
 
   it('the header Play clears when the engine ends the session without a completion callback', async () => {

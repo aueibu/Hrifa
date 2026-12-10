@@ -46,6 +46,7 @@ export function ExportWavModal({ opened, onClose }: ExportWavModalProps) {
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [clipWarning, setClipWarning] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -56,6 +57,7 @@ export function ExportWavModal({ opened, onClose }: ExportWavModalProps) {
       setProgress(0);
       setPhase('');
       setError(null);
+      setClipWarning(null);
     }
   }, [opened]);
 
@@ -73,6 +75,7 @@ export function ExportWavModal({ opened, onClose }: ExportWavModalProps) {
       return;
     }
     setError(null);
+    setClipWarning(null);
     setBouncing(true);
     setProgress(0.05);
     setPhase('Preparing offline bounce…');
@@ -118,7 +121,13 @@ export function ExportWavModal({ opened, onClose }: ExportWavModalProps) {
       const base = sanitizeFileBase(currentProject?.name || 'hrifa-scene');
       const suffix = rangeQuarters ? '-loop' : '';
       downloadWavBuffer(`${base}${suffix}-${sr / 1000}k-${depth}bit.wav`, result.wavBuffer);
-      onClose();
+      if (result.clippedSamples > 0) {
+        setClipWarning(
+          `Exported with ${result.clippedSamples.toLocaleString()} clipped ${result.clippedSamples === 1 ? 'sample' : 'samples'}. Enable Normalize or lower the master fader to prevent clipping.`
+        );
+      } else {
+        onClose();
+      }
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         setPhase('Export cancelled.');
@@ -240,6 +249,12 @@ export function ExportWavModal({ opened, onClose }: ExportWavModalProps) {
         {error && (
           <Text size="sm" c="red">
             {error}
+          </Text>
+        )}
+
+        {clipWarning && (
+          <Text size="sm" c="orange" role="alert">
+            {clipWarning}
           </Text>
         )}
 

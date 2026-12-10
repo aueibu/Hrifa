@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import type { TrackClefSetting } from '../../../lib/notation';
@@ -59,8 +60,10 @@ import {
 } from '../scene/sceneOps';
 import {
   isTrackClefSetting,
+  trackColorCss,
   type CollectionData,
   type SceneData,
+  type TrackColor,
   type TrackData,
 } from '../scene/sceneTypes';
 import { setTrackClef } from '../scene/trackOps';
@@ -699,6 +702,8 @@ const SynthSection = memo(function SynthSection({
   );
 });
 
+type SendTarget = { id: string; name: string; color?: TrackColor | null };
+
 /** The send levels of one bus. Memoized on the sends list and the target lists (kept by value by the caller). */
 const SendsSection = memo(function SendsSection({
   busId,
@@ -712,13 +717,14 @@ const SendsSection = memo(function SendsSection({
   busId: string;
   sends: SendConfig[];
   /** The scene's return tracks; omitted when there is no scene (the default buses show). */
-  returns?: { id: string; name: string }[];
-  sceneTracks?: { id: string; name: string }[];
+  returns?: SendTarget[];
+  sceneTracks?: SendTarget[];
   disabled: boolean;
   engine?: AudioEngine | null;
   apply: ChannelApplyOp;
 }) {
-  const returnBuses = returns ?? DEFAULT_SEND_BUSES.map((b) => ({ id: b.id, name: b.label }));
+  const returnBuses: SendTarget[] =
+    returns ?? DEFAULT_SEND_BUSES.map((b) => ({ id: b.id, name: b.label, color: b.colorHue }));
 
   function updateSendPct(targetBusId: string, pct: number) {
     const clamped = Math.max(0, Math.min(100, Math.round(pct)));
@@ -735,11 +741,30 @@ const SendsSection = memo(function SendsSection({
     );
   }
 
-  const rowTargets = [...returnBuses];
+  function updateSendPreFader(targetBusId: string, nextPreFader: boolean) {
+    engine?.setChannelParam?.(busId, `send-pre:${targetBusId}`, nextPreFader);
+    apply((list) =>
+      updateBusSendsInList(list, busId, (cur) => {
+        const existing = cur.find((s) => s.targetBusId === targetBusId);
+        return existing
+          ? cur.map((s) => (s.targetBusId === targetBusId ? { ...s, preFader: nextPreFader } : s))
+          : [
+              ...cur,
+              { id: `send-${targetBusId}`, targetBusId, gainDb: null, preFader: nextPreFader },
+            ];
+      })
+    );
+  }
+
+  const rowTargets: SendTarget[] = [...returnBuses];
   for (const send of sends) {
     if (!rowTargets.some((target) => target.id === send.targetBusId)) {
       const named = sceneTracks?.find((candidate) => candidate.id === send.targetBusId);
-      rowTargets.push({ id: send.targetBusId, name: named?.name ?? send.targetBusId });
+      rowTargets.push({
+        id: send.targetBusId,
+        name: named?.name ?? send.targetBusId,
+        color: named?.color,
+      });
     }
   }
   const addSendOptions = (sceneTracks ?? [])
@@ -751,7 +776,8 @@ const SendsSection = memo(function SendsSection({
       existing && existing.gainDb !== null && existing.gainDb > GAIN_DB_MIN
         ? Math.round(dbToLinearGain(Math.min(0, existing.gainDb)) * 100)
         : 0;
-    return { sendBus, pct };
+    const preFader = Boolean(existing?.preFader);
+    return { sendBus, pct, preFader };
   });
   const activeSendLabel = sendRows
     .filter((entry) => entry.pct > 0)
@@ -770,32 +796,59 @@ const SendsSection = memo(function SendsSection({
           ) : undefined
         }
       >
-        {sendRows.map(({ sendBus, pct }) => (
-          <Row key={sendBus.id} name={sendBus.name}>
-            <ScrubNumber
-              aria-label={`${sendBus.name} Send`}
-              value={pct}
-              range={[0, 100]}
-              step={1}
-              defaultValue={0}
-              suffix="%"
-              disabled={disabled}
-              onPreview={
-                engine
-                  ? (value) => {
-                      const rounded = Math.max(0, Math.min(100, Math.round(value)));
-                      engine.setChannelParam?.(
-                        busId,
-                        `send:${sendBus.id}`,
-                        rounded <= 0 ? 0 : Math.min(1, rounded / 100)
-                      );
-                    }
-                  : undefined
-              }
-              onChange={(value) => updateSendPct(sendBus.id, value)}
-            />
-          </Row>
-        ))}
+        {sendRows.map(({ sendBus, pct, preFader }) => {
+          const sendColor = trackColorCss(sendBus.color);
+          return (
+            <Row key={sendBus.id} name={sendBus.name}>
+              <ScrubNumber
+                aria-label={`${sendBus.name} Send`}
+                value={pct}
+                range={[0, 100]}
+                step={1}
+                defaultValue={0}
+                suffix="%"
+                disabled={disabled}
+                style={
+                  sendColor
+                    ? ({
+                        '--accent': sendColor,
+                        '--accent-border': sendColor,
+                        '--accent-line': sendColor,
+                      } as CSSProperties)
+                    : undefined
+                }
+                onPreview={
+                  engine
+                    ? (value) => {
+                        const rounded = Math.max(0, Math.min(100, Math.round(value)));
+                        engine.setChannelParam?.(
+                          busId,
+                          `send:${sendBus.id}`,
+                          rounded <= 0 ? 0 : Math.min(1, rounded / 100)
+                        );
+                      }
+                    : undefined
+                }
+                onChange={(value) => updateSendPct(sendBus.id, value)}
+              />
+              <Button
+                size="compact-xs"
+                variant={preFader ? 'filled' : 'default'}
+                disabled={disabled}
+                aria-pressed={preFader}
+                aria-label={`${sendBus.name} send mode`}
+                title={
+                  preFader
+                    ? 'Pre-fader: send taps before the track fader'
+                    : 'Post-fader: send follows the track fader'
+                }
+                onClick={() => updateSendPreFader(sendBus.id, !preFader)}
+              >
+                {preFader ? 'Pre' : 'Post'}
+              </Button>
+            </Row>
+          );
+        })}
         <Row name="Add send">
           <Select
             className={classes.grow}
@@ -853,9 +906,9 @@ export function ChannelStripInspector({
   /** Whether the scene exists (so `returns` is used); `scene` given counts as true. */
   hasScene?: boolean;
   /** The scene's return tracks (ids are Track ids); omitted when there is no scene. */
-  returns?: { id: string; name: string }[];
+  returns?: SendTarget[];
   /** Every track of the scene (ids and names): send targets and the names of existing sends. */
-  sceneTracks?: { id: string; name: string }[];
+  sceneTracks?: SendTarget[];
   /** Why the "Return" toggle cannot be used on this track, or null when it can. */
   returnToggleReason?: string | null;
   track?: TrackData;

@@ -16,8 +16,18 @@ import { useGatedStore } from '../PanelParkGate';
  * local note lives in a small store it writes where the note changes.
  */
 
-/** The host's note ("Preview complete.", a start error), written synchronously where it changes. */
+export type PlaybackStatusTone = 'info' | 'error';
+
+export interface PlaybackStatus {
+  text: string;
+  tone: PlaybackStatusTone;
+}
+
+/** The host's note (a start error), written synchronously where it changes. */
 export const playbackNoteStore = createStore<string>('');
+
+/** Live scene playback status ("Playing the scene.", start errors, or empty when idle). */
+export const playbackStatusStore = createStore<PlaybackStatus>({ text: '', tone: 'info' });
 
 /** Whether the engine plays a rolling scheduler (mocked engines without `triggerAt` fall back to `engine.play`). */
 export function engineSupportsRolling(engine: AudioEngine): boolean {

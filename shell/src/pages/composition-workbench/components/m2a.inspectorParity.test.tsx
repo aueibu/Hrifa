@@ -67,6 +67,36 @@ describe('M2a: Inspector/DeviceChain parity & stale-closure safety', () => {
     ).toBeInTheDocument();
   });
 
+  it('tints Properties send scrubbers to match return track color', async () => {
+    await seedDesk([
+      sceneBlock('s1', 'root'),
+      returnTrackBlock('s1:return:reverb', 'Reverb', { color: 'violet' }),
+      returnTrackBlock('s1:return:delay', 'Delay', { color: 'cyan' }),
+      collectionBlock('root', ['t1', 's1:return:reverb', 's1:return:delay']),
+      trackBlock('t1', false, 'Lead'),
+    ]);
+    writeSceneSession({ activeSceneId: 's1', selectedId: 't1', propertiesTab: 'track' });
+
+    render(
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <PropertiesPanel />
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
+    );
+
+    const revScrub = await screen.findByRole(
+      'spinbutton',
+      { name: 'Reverb Send' },
+      { timeout: 4000 }
+    );
+    expect(revScrub.style.getPropertyValue('--accent')).toBe('var(--track-violet)');
+    const dlyScrub = screen.getByRole('spinbutton', { name: 'Delay Send' });
+    expect(dlyScrub.style.getPropertyValue('--accent')).toBe('var(--track-cyan)');
+  });
+
   it('shares SynthPatchControls including subtractive Sub Level across Inspector and DeviceChain', async () => {
     const t = trackBlock('t1', false, 'Lead');
     const subTrack = {

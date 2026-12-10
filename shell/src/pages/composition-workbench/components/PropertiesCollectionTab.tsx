@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { SectionGroup } from '../../../ui';
 import { useAudioEngine } from '../audio/AudioEngineProvider';
 import { useDeskSelector } from '../desk';
-import { arrangerLanes } from '../scene/arrangerLanes';
+import { arrangerLanes, DEFAULT_TRACK_PALETTE } from '../scene/arrangerLanes';
 import { returnBusesOf, returnToggleReason } from '../scene/returnTrackOps';
 import { objectsOnTrack } from '../scene/sceneOps';
 import { collectionDataOf, sceneDataOf, trackDataOf } from '../scene/sceneTypes';
@@ -67,10 +67,13 @@ function CollectionStrip({ target }: { target: PropertiesTarget }) {
     (snapshot) =>
       sceneId === null
         ? undefined
-        : returnBusesOf(sceneViewBlocks('mixer', snapshot.allDataBlocks), sceneId).map((bus) => ({
-            id: bus.id,
-            name: bus.name,
-          })),
+        : returnBusesOf(sceneViewBlocks('mixer', snapshot.allDataBlocks), sceneId).map(
+            (bus, idx) => ({
+              id: bus.id,
+              name: bus.name,
+              color: bus.color ?? DEFAULT_TRACK_PALETTE[(idx + 3) % DEFAULT_TRACK_PALETTE.length],
+            })
+          ),
     deepEqualData
   );
   const sceneTracks = useDeskSelector(
@@ -80,6 +83,7 @@ function CollectionStrip({ target }: { target: PropertiesTarget }) {
         : arrangerLanes(sceneViewBlocks('mixer', snapshot.allDataBlocks), sceneId).map((lane) => ({
             id: lane.id,
             name: lane.name,
+            color: lane.color,
           })),
     deepEqualData
   );

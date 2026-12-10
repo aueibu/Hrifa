@@ -5,7 +5,7 @@
   border-top: 1px solid color-mix(in srgb, var(--grid) 45%, transparent);
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: minmax(4rem, 1fr) minmax(0, 3fr) minmax(4rem, 1fr);
+  grid-template-columns: minmax(4rem, 1fr) minmax(0, 2fr) minmax(4rem, 1fr);
   height: 100%;
   padding-inline: 0.5rem;
 }
@@ -14,6 +14,7 @@
   align-items: center;
   display: flex;
   gap: 0.25rem;
+  min-width: 0;
 }
 
 .side[data-end='true'] {
@@ -26,6 +27,7 @@
 
 .faultPill,
 .loadPill,
+.playbackPill,
 .underrunPill,
 .statusPill {
   align-items: center;
@@ -54,10 +56,28 @@
   cursor: pointer;
 }
 
-.loadPill {
+.loadPill,
+.playbackPill[data-tone='info'] {
   background: var(--surface-raised, var(--surface));
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   color: var(--text);
+}
+
+.playbackPill[data-tone='error'] {
+  background: var(--tint-orange-bg);
+  border: 1px solid var(--mark-orange);
+  color: var(--mark-orange);
+  max-width: 18rem;
+}
+
+.playbackPill[data-empty='true'] {
+  border: 0;
+  height: 0;
+  overflow: hidden;
+  padding: 0;
+  pointer-events: none;
+  position: absolute;
+  width: 0;
 }
 
 .statusPill {

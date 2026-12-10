@@ -9,7 +9,7 @@
  */
 import {
   connectWorkletToDestination,
-  encodeWavPcm,
+  encodeWavPcmReport,
   ensureWorkletModule,
   getWorkletFxSpec,
   getWorkletSynthSpec,
@@ -72,6 +72,8 @@ export interface OfflineBounceResult {
   bitDepth: WavBitDepth;
   durationSeconds: number;
   frameCount: number;
+  clippedSamples: number;
+  peak: number;
 }
 
 function throwIfAborted(signal?: AbortSignal): void {
@@ -355,18 +357,20 @@ export async function bounceSceneToWav(
         report(0.9, `Encoding ${bitDepth}-bit PCM WAV…`);
         const left = rendered.getChannelData(0);
         const right = rendered.numberOfChannels > 1 ? rendered.getChannelData(1) : left;
-        const wavBuffer = encodeWavPcm([left, right], sampleRate, bitDepth, {
+        const wavReport = encodeWavPcmReport([left, right], sampleRate, bitDepth, {
           normalize,
           dither: bitDepth === 16,
         });
 
         report(1, 'Done');
         return {
-          wavBuffer,
+          wavBuffer: wavReport.buffer,
           sampleRate,
           bitDepth,
           durationSeconds: totalDurationSec,
           frameCount: left.length,
+          clippedSamples: wavReport.clippedSamples,
+          peak: wavReport.peak,
         };
       }
     );

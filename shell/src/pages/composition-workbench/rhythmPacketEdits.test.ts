@@ -469,4 +469,273 @@ describe('rhythmPacketEdits (M4 Option A)', () => {
     const view = rhythmPacketToRoll(scaled.packet, musicalDuration(1));
     expect(view.entries.map((e) => e.startQuarters)).toEqual([0, 2]);
   });
+
+  it('Q1: does not double-count frame.origin with or without leading rests across round-trips', () => {
+    const withOriginOnly = packet(
+      'list',
+      'duration',
+      [
+        { id: 'a', value: 2, provenance: [] },
+        { id: 'b', value: 2, provenance: [] },
+      ],
+      [],
+      {},
+      { role: 'interOnset', frame: { topology: 'linear', unit: 'pulse', extent: 6, origin: 2 } }
+    );
+    const rt1 = attacksToRhythmPacket(
+      withOriginOnly,
+      rhythmPacketToRoll(withOriginOnly, musicalDuration(1)).entries,
+      1
+    );
+    expect(rt1.items.map((i) => i.value)).toEqual([2, 2]);
+    expect(rt1.frame?.origin).toBe(2);
+    expect(rt1.frame?.extent).toBe(6);
+
+    const withOriginAndRest = packet(
+      'list',
+      'duration',
+      [
+        { id: 'r0', value: -1, provenance: [] },
+        { id: 'a', value: 2, provenance: [] },
+        { id: 'b', value: 1, provenance: [] },
+      ],
+      [],
+      {},
+      { role: 'interOnset', frame: { topology: 'linear', unit: 'pulse', extent: 6, origin: 2 } }
+    );
+    const r1 = rhythmPacketToRoll(withOriginAndRest, musicalDuration(1));
+    expect(r1.entries.map((e) => e.startQuarters)).toEqual([3, 5]);
+    const p1 = attacksToRhythmPacket(withOriginAndRest, r1.entries, 1);
+    expect(p1.items.map((i) => i.value)).toEqual([-1, 2, 1]);
+    expect(p1.frame?.origin).toBe(2);
+    expect(p1.frame?.extent).toBe(6);
+
+    // A second round-trip and a 1D fallback without metadata both land at [3, 5].
+    const r2 = rhythmPacketToRoll(p1, musicalDuration(1));
+    expect(r2.entries.map((e) => e.startQuarters)).toEqual([3, 5]);
+    const noMeta = { ...p1, metadata: {} };
+    expect(
+      rhythmPacketToRoll(noMeta, musicalDuration(1)).entries.map((e) => e.startQuarters)
+    ).toEqual([3, 5]);
+
+    // Cyclic frame with origin + leading rest keeps cycle extent intact.
+    const cyclicOrigin = packet(
+      'list',
+      'duration',
+      [
+        { id: 'r0', value: -1, provenance: [] },
+        { id: 'a', value: 2, provenance: [] },
+        { id: 'b', value: 3, provenance: [] },
+      ],
+      [],
+      {},
+      { role: 'interOnset', frame: { topology: 'cyclic', unit: 'pulse', extent: 6, origin: 2 } }
+    );
+    const cyclicOut = attacksToRhythmPacket(
+      cyclicOrigin,
+      rhythmPacketToRoll(cyclicOrigin, musicalDuration(1)).entries,
+      1
+    );
+    expect(cyclicOut.items.map((i) => i.value)).toEqual([-1, 2, 3]);
+    expect(cyclicOut.frame?.origin).toBe(2);
+    expect(cyclicOut.frame?.extent).toBe(6);
+
+    // Moving the first hit earlier than frame.origin resets origin to 0 so the hit stays put.
+    const movedEarlier = attacksToRhythmPacket(
+      withOriginOnly,
+      r1.entries.map((e) => (e.id === 'a' ? { ...e, startQuarters: 1 } : e)),
+      1
+    );
+    expect(movedEarlier.frame?.origin).toBe(0);
+    expect(
+      rhythmPacketToRoll(movedEarlier, musicalDuration(1)).entries.map((e) => e.startQuarters)
+    ).toEqual([1, 5]);
+  });
+
+  it('Q2: preserves distinct-lane hits at the same start and uses max composite duration', () => {
+    const base = packet('list', 'duration', [], [], {}, { role: 'interOnset' });
+    // Shorter hit on voice:2 precedes longer hit on voice:1 at startQuarters=0.
+    const edited = attacksToRhythmPacket(
+      base,
+      [
+        {
+          id: 'h2',
+          rowId: 'voice:2',
+          startQuarters: 0,
+          durationQuarters: 0.5,
+          velocity: 0.4,
+          explicitDuration: true,
+          provenance: [],
+        },
+        {
+          id: 'h1',
+          rowId: 'voice:1',
+          startQuarters: 0,
+          durationQuarters: 2,
+          velocity: 0.9,
+          explicitDuration: true,
+          provenance: [],
+        },
+        {
+          id: 'h3',
+          rowId: 'voice:1',
+          startQuarters: 3,
+          durationQuarters: 1,
+          velocity: 0.85,
+          explicitDuration: true,
+          provenance: [],
+        },
+      ],
+      1
+    );
+    expect(edited.items.map((i) => i.value)).toEqual([2, -1, 1]);
+    const meta = readRhythmLanesMetadata(edited);
+    expect(meta?.hits).toHaveLength(3);
+    const roll = rhythmPacketToRoll(edited, musicalDuration(1));
+    expect(roll.entries.map((e) => [e.id, e.rowId, e.startQuarters, e.durationQuarters])).toEqual([
+      ['h1', 'voice:1', 0, 2],
+      ['h2', 'voice:2', 0, 0.5],
+      ['h3', 'voice:1', 3, 1],
+    ]);
+  });
+
+  it('Q3: preserves linear and cyclic wrap ties across round-trips and breaks on resize', () => {
+    const linearTie = packet(
+      'list',
+      'duration',
+      [
+        { id: 'a', value: 2, tie: true, provenance: [] },
+        { id: 'b', value: 1, provenance: [] },
+        { id: 'c', value: 1, provenance: [] },
+      ],
+      [],
+      {},
+      { role: 'interOnset' }
+    );
+    const rt1 = attacksToRhythmPacket(
+      linearTie,
+      rhythmPacketToRoll(linearTie, musicalDuration(1)).entries,
+      1
+    );
+    expect(rt1.items.map((i) => ({ id: i.id, value: i.value, tie: i.tie }))).toEqual([
+      { id: 'a', value: 2, tie: true },
+      { id: 'b', value: 1, tie: undefined },
+      { id: 'c', value: 1, tie: undefined },
+    ]);
+    const rt2 = attacksToRhythmPacket(rt1, rhythmPacketToRoll(rt1, musicalDuration(1)).entries, 1);
+    expect(rt2.items.map((i) => ({ id: i.id, value: i.value, tie: i.tie }))).toEqual([
+      { id: 'a', value: 2, tie: true },
+      { id: 'b', value: 1, tie: undefined },
+      { id: 'c', value: 1, tie: undefined },
+    ]);
+
+    // Resizing the tied hit breaks the tie cleanly to the new duration.
+    const resized = attacksToRhythmPacket(
+      rt1,
+      rhythmPacketToRoll(rt1, musicalDuration(1)).entries.map((e) =>
+        e.id === 'a' ? { ...e, durationQuarters: 2, explicitDuration: true } : e
+      ),
+      1
+    );
+    expect(resized.items.map((i) => ({ id: i.id, value: i.value, tie: i.tie }))).toEqual([
+      { id: 'a', value: 2, tie: undefined },
+      { id: 'rhythm:rest:1', value: -1, tie: undefined },
+      { id: 'c', value: 1, tie: undefined },
+    ]);
+
+    // Cyclic wrap tie [1, 1, 2~] stays [1, 1, 2~] across round-trips.
+    const cyclicWrap = packet(
+      'list',
+      'duration',
+      [
+        { id: 'a', value: 1, provenance: [] },
+        { id: 'b', value: 1, provenance: [] },
+        { id: 'c', value: 2, tie: true, provenance: [] },
+      ],
+      [],
+      {},
+      { role: 'interOnset', frame: { topology: 'cyclic', unit: 'pulse', extent: 4, origin: 0 } }
+    );
+    const wrap1 = attacksToRhythmPacket(
+      cyclicWrap,
+      rhythmPacketToRoll(cyclicWrap, musicalDuration(1)).entries,
+      1
+    );
+    expect(wrap1.items.map((i) => ({ id: i.id, value: i.value, tie: i.tie }))).toEqual([
+      { id: 'a', value: 1, tie: undefined },
+      { id: 'b', value: 1, tie: undefined },
+      { id: 'c', value: 2, tie: true },
+    ]);
+    const wrap2 = attacksToRhythmPacket(
+      wrap1,
+      rhythmPacketToRoll(wrap1, musicalDuration(1)).entries,
+      1
+    );
+    expect(wrap2.items.map((i) => ({ id: i.id, value: i.value, tie: i.tie }))).toEqual([
+      { id: 'a', value: 1, tie: undefined },
+      { id: 'b', value: 1, tie: undefined },
+      { id: 'c', value: 2, tie: true },
+    ]);
+  });
+
+  it('Q4: preserves trailing rests on frameless packets without clamping extensions', () => {
+    const frameless = packet(
+      'list',
+      'duration',
+      [
+        { id: 'a', value: 1, provenance: [] },
+        { id: 'r1', value: -1, provenance: [] },
+        { id: 'b', value: 1, provenance: [] },
+        { id: 'r2', value: -2, provenance: [] },
+      ],
+      [],
+      {},
+      { role: 'interOnset' }
+    );
+    const roll1 = rhythmPacketToRoll(frameless, musicalDuration(1));
+    expect(roll1.durationQuarters).toBe(5);
+    const out1 = attacksToRhythmPacket(frameless, roll1.entries, 1);
+    expect(out1.items.map((i) => i.value)).toEqual([1, -1, 1, -2]);
+    const roll2 = rhythmPacketToRoll(out1, musicalDuration(1));
+    expect(roll2.durationQuarters).toBe(5);
+    const out2 = attacksToRhythmPacket(out1, roll2.entries, 1);
+    expect(out2.items.map((i) => i.value)).toEqual([1, -1, 1, -2]);
+
+    // Extending the last hit past the previous trailing rest grows freely without clamping.
+    const extended = attacksToRhythmPacket(
+      out1,
+      roll2.entries.map((e) =>
+        e.id === 'b' ? { ...e, durationQuarters: 4, explicitDuration: true } : e
+      ),
+      1
+    );
+    expect(extended.items.map((i) => i.value)).toEqual([1, -1, 4]);
+
+    // Combined: frame.origin without extent + leading rest + tie + trailing rest.
+    const combined = packet(
+      'list',
+      'duration',
+      [
+        { id: 'r0', value: -1, provenance: [] },
+        { id: 'a', value: 2, tie: true, provenance: [] },
+        { id: 'b', value: 1, provenance: [] },
+        { id: 'r1', value: -2, provenance: [] },
+      ],
+      [],
+      {},
+      { role: 'interOnset', frame: { topology: 'linear', unit: 'pulse', origin: 2 } }
+    );
+    const combinedOut = attacksToRhythmPacket(
+      combined,
+      rhythmPacketToRoll(combined, musicalDuration(1)).entries,
+      1
+    );
+    expect(combinedOut.items.map((i) => ({ value: i.value, tie: i.tie }))).toEqual([
+      { value: -1, tie: undefined },
+      { value: 2, tie: true },
+      { value: 1, tie: undefined },
+      { value: -2, tie: undefined },
+    ]);
+    expect(combinedOut.frame?.origin).toBe(2);
+  });
 });

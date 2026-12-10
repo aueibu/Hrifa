@@ -40,7 +40,7 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only after `PROGRESS
 
 ### M2: Pre/Post fader sends & paused `fixes-2` sweep
 - Scope: `components/ChannelStripInspector.tsx`, `components/MixerStrips.tsx`, `components/ExportWavModal.tsx`, `components/WorkletSynthPatchControls.tsx`, `dataBlocks/rhythmPacketEdits.ts`, `components/WorkbenchStatusBar.tsx` (scene playback status, `ArrangerPanel.test.tsx:362`).
-- Checkpoint decisions (2026-12-10): scene playback status ("Loading...", "Playing", start errors) renders in the bottom Workbench status bar (always visible even when Arranger/Outliner is closed).
+- Checkpoint decisions (2026-12-10): scene playback status ("Loading...", "Playing", start errors) renders in the bottom Workbench status bar (always visible even when Arranger/Outliner is closed); human deferred M2–M5 visual/ear checkpoints to one combined desktop pass before final gate (mobile).
 - Behavior:
   - Expose Pre/Post fader toggle per send in Mixer & Track Properties (wiring existing `SendConfig.preFader`, default Post) and tint Properties send bars to match their return track color.
   - Show `clippedSamples` warning in `ExportWavModal.tsx`; relabel `"Square Plate"` and `"Gamelan"` as `(stylized)`; display `useScenePlayback` status/error messages in `WorkbenchStatusBar.tsx` and unskip `ArrangerPanel.test.tsx:362`; fix `rhythmPacketEdits.ts` leading-rest / multi-voice / tie / frameless trailing-rest quirks.
