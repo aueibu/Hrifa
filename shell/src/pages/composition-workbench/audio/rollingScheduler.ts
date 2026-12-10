@@ -475,6 +475,7 @@ export class RollingScheduler {
       );
     }
     this.nextWindowAudioTime = firstWindowAudio;
+    this.deps.store.setCountInUntil(firstWindowAudio);
   }
 
   private scheduleClicks(

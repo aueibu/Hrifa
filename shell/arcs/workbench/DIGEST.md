@@ -1,6 +1,6 @@
 # DIGEST: workbench (active arc: Workbench Polish & Etude Arc 2; builders read this + milestone section in `arcs/workbench/ARC.md`)
 
-Overwritten by orchestrator at each milestone end. Cap 100 lines. Locks: see `arcs/LOCKS.md` (currently empty). Next `DECISIONS.md` ID: `W-182`.
+Overwritten by orchestrator at each milestone end. Cap 100 lines. Locks: see `arcs/LOCKS.md` (currently empty). Next `DECISIONS.md` ID: `W-183`.
 
 ## Contracts and shapes
 - Data-blocks & scene (`dataBlocks/`, `scene/sceneTypes.ts`, `W-177`): desk blocks are `StoredDataBlock` (`{ id, typeId, name, payload, ... }`); scene records use `payload: { kind: 'record', data }` read via `sceneDataOf`/`trackDataOf`/`collectionDataOf`/`objectDataOf`. `MASTER_SELECTION_ID` = `'master'` (`scene/sceneSession.ts`). Properties tabs resolve via `scene/selectWithTab.ts`.

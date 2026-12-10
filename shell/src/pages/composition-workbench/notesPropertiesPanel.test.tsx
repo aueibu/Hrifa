@@ -669,7 +669,7 @@ describe('the loop controls', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(current()).toMatchObject({ loopStart: rational(6), loopEnd: rational(8) });
     await enterLoop('Start', '1.3.1');
-    expect(current()).toMatchObject({ loopStart: rational(2), loopEnd: rational(4) });
+    expect(current()).toMatchObject({ loopStart: rational(2), loopEnd: rational(6) });
     await enterLoop('Length', '1.2.0');
     expect(current().loopEnd).toEqual(rational(8));
     // A loop that runs past the data-block's end makes the data-block that long too (M6).
@@ -678,6 +678,24 @@ describe('the loop controls', () => {
     // A data-block shorter than the loop's end is still refused.
     await enter(/^Length/, '1.0.0');
     expect(current().length).toEqual(rational(9));
+  });
+
+  it('moving Loop start near the end clamps loopEnd without permanently shrinking the loop length', async () => {
+    await open(legacyDataBlock('four-bars', 16));
+    await enterLoop('Length', '2.0.0');
+    expect(current()).toMatchObject({
+      length: rational(16),
+      loopStart: rational(0),
+      loopEnd: rational(8),
+    });
+
+    await enterLoop('Start', '4.1.1');
+    expect(current()).toMatchObject({ loopStart: rational(12), loopEnd: rational(16) });
+    expect(shown(loopField('Length'))).toBe('1.0.0.00');
+
+    await enterLoop('Start', '1.1.1');
+    expect(current()).toMatchObject({ loopStart: rational(0), loopEnd: rational(8) });
+    expect(shown(loopField('Length'))).toBe('2.0.0.00');
   });
 
   it('a loop longer than the data-block grows both, one undo restores both (M6)', async () => {

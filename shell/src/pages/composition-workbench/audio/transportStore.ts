@@ -308,6 +308,26 @@ export class TransportStore {
 
   setPlayheadAnchor(anchor: PlayheadAnchor | null): void {
     this.anchor = anchor;
+    if (anchor !== null) {
+      this.countInUntilAudioTime = null;
+    }
+  }
+
+  private countInUntilAudioTime: number | null = null;
+
+  setCountInUntil(audioTime: number | null): void {
+    this.countInUntilAudioTime = audioTime;
+  }
+
+  isCountingIn(audioNow?: number): boolean {
+    if (
+      this.countInUntilAudioTime === null ||
+      audioNow === undefined ||
+      !Number.isFinite(audioNow)
+    ) {
+      return false;
+    }
+    return audioNow < this.countInUntilAudioTime;
   }
 
   getInterpolatedPlayheadQuarters(audioNow?: number): number {
@@ -330,6 +350,7 @@ export class TransportStore {
     this.store.set((prev) => (prev.playing === playing ? prev : { ...prev, playing }));
     if (!playing) {
       this.anchor = null;
+      this.countInUntilAudioTime = null;
     }
     this.syncCoarse();
     this.notifyPlayhead();
@@ -408,6 +429,7 @@ export class TransportStore {
 
   reset(): void {
     this.anchor = null;
+    this.countInUntilAudioTime = null;
     this.controller = null;
     this.owners = [];
     this.refusal = null;

@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
-import { PitchRing, RING_R, type RingDotExtra } from '../../../components/PitchRing';
+import {
+  PitchRing,
+  RING_R,
+  type PitchRingGhost,
+  type RingDotExtra,
+} from '../../../components/PitchRing';
 import { Button, SegmentedControl, Select, TextInput } from '../../../ui';
+import { useLiveSoundingCents } from '../scene/soundingPitches';
 
 /** Outward radial clip-note tick length and open pinhead radius (in RING_R drawing units), matching ChangeTicks proportions. */
 const CLIP_TICK_LEN = 17;
@@ -10,7 +16,10 @@ import {
   PITCH_SET_PRESETS,
   buildRingDisplayNotes,
   circularDistanceCents,
+  foldCents,
+  formatCentsLabel,
   formatPitchSetText,
+  matchSoundingRingIndices,
   matchingPresetIdForEntries,
   nearestPitchEntry,
   parsePitchSetText,
@@ -24,6 +33,7 @@ export interface PitchSetRingControlProps {
   entries: readonly PitchSetEntry[];
   onCommitEntries?: (nextEntries: PitchSetEntry[]) => void;
   clipCents?: readonly number[];
+  soundingCents?: readonly number[];
   showSnapLines?: boolean;
   showClipPolygon?: boolean;
   clipLegendLabel?: string;
@@ -47,6 +57,7 @@ export function PitchSetRingControl({
   entries,
   onCommitEntries,
   clipCents,
+  soundingCents,
   showSnapLines = false,
   showClipPolygon = false,
   clipLegendLabel = 'Clip notes',
@@ -79,6 +90,24 @@ export function PitchSetRingControl({
     () => buildRingDisplayNotes(entries, effectiveRefMode, projectEdo, periodCents),
     [entries, effectiveRefMode, projectEdo, periodCents]
   );
+
+  const liveSoundingCents = useLiveSoundingCents(periodCents, soundingCents === undefined);
+  const activeSoundingCents = soundingCents ?? liveSoundingCents;
+  const matchedSounding = useMemo(
+    () => matchSoundingRingIndices(display.notes, activeSoundingCents, periodCents),
+    [display.notes, activeSoundingCents, periodCents]
+  );
+  const soundingGhosts = useMemo<PitchRingGhost[] | undefined>(() => {
+    if (matchedSounding.ghosts.length === 0 || periodCents <= 0) {
+      return undefined;
+    }
+    return matchedSounding.ghosts.map((cents, index) => ({
+      key: `sounding-ghost-${index}`,
+      turn: foldCents(cents, periodCents) / periodCents,
+      ariaLabel: `Sounding pitch ${formatCentsLabel(cents)}`,
+      title: formatCentsLabel(cents),
+    }));
+  }, [matchedSounding.ghosts, periodCents]);
 
   const matchingPresetId = useMemo(
     () => matchingPresetIdForEntries(entries, periodCents),
@@ -172,6 +201,8 @@ export function PitchSetRingControl({
           periodCents={periodCents}
           notes={display.notes}
           selected={display.selected}
+          sounding={matchedSounding.sounding}
+          ghosts={soundingGhosts}
           hover={hoverIndex}
           showSubsetPolygon
           showChordPolygon={showChordPoly}

@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngineProvider } from '../audio/AudioEngineProvider';
 import { silentAudioEngine } from '../audio/audioTestUtils';
+import { transportStore } from '../audio/transportStore';
 import { CompositionSettingsProvider } from '../compositionSettings';
 import type { PacketBlock } from '../dataBlock';
 import type { StoredDataBlock } from '../dataBlocks/registry';
@@ -15,6 +16,7 @@ import {
   writeNoteEditorPreferences,
 } from '../noteEditorPreferences';
 import { HARMONIC_SOLIDIFY_ID, SNAP_TO_PITCH_SET_ID } from '../scene/modifiers';
+import { SceneEvaluationProvider } from '../scene/SceneEvaluationContext';
 import { writeSceneSession } from '../scene/sceneSession';
 import {
   collectionBlock,
@@ -26,8 +28,10 @@ import {
   trackBlock,
 } from '../scene/sceneTestHelpers';
 import { objectDataOf } from '../scene/sceneTypes';
+import { useLiveSoundingCents } from '../scene/soundingPitches';
 import { ModifierChainStrip } from './ModifierChainStrip';
 import { NotesEditor } from './NotesEditor';
+import { PitchSetRingControl } from './PitchSetRingControl';
 import {
   PITCH_SET_PRESETS,
   buildPitchSetPacket,
@@ -421,5 +425,188 @@ describe('Option C: Split Pitch Set SequenceEditor', () => {
     expect(
       (desk.dataBlocks.find((b) => b.id === 'ps-1') as PacketBlock).payload.packet.items
     ).toHaveLength(2);
+  });
+});
+
+describe('Live sounding dots on PitchSetRingControl & PitchRingRadar', () => {
+  it('lights matching pitch-set dots green and shows ghosts for out-of-set soundingCents', () => {
+    const entries = [
+      { cents: 0, label: '1/1' },
+      { cents: 386.31, label: '5/4' },
+      { cents: 701.96, label: '3/2' },
+    ];
+    const { rerender } = render(
+      <PitchSetRingControl entries={entries} soundingCents={[0, 350, 700]} />
+    );
+
+    const dot11 = screen.getByRole('button', { name: /1\/1.*sounding/ });
+    const dot32 = screen.getByRole('button', { name: /3\/2.*sounding/ });
+    const dot54 = screen.getByRole('button', { name: /5\/4/ });
+    expect(dot11.getAttribute('class')).toMatch(/dotLit/);
+    expect(dot32.getAttribute('class')).toMatch(/dotLit/);
+    expect(dot54.getAttribute('aria-label')).not.toContain('sounding');
+    expect(screen.getByTestId('ring-ghost')).toHaveAttribute('aria-label', 'Sounding pitch 350c');
+
+    rerender(<PitchSetRingControl entries={entries} soundingCents={[]} />);
+    const dot11Stopped = screen.getByRole('button', { name: /1\/1/ });
+    expect(dot11Stopped.getAttribute('class')).not.toMatch(/dotLit/);
+    expect(screen.queryByTestId('ring-ghost')).toBeNull();
+  });
+
+  it('updates useLiveSoundingCents on pitch-set change only', async () => {
+    let latestCents: readonly number[] = [];
+    let renderCount = 0;
+    function Probe() {
+      renderCount += 1;
+      latestCents = useLiveSoundingCents();
+      return null;
+    }
+
+    const standalone = render(<Probe />);
+    expect(latestCents).toEqual([]);
+    standalone.unmount();
+
+    transportStore.reset();
+    renderCount = 0;
+    const notes = notesBlock(
+      'notes-1',
+      [
+        { at: 0, length: 1, pitches: [6000, 6700] },
+        { at: 1, length: 1, pitches: [6400] },
+      ],
+      'Lead'
+    );
+    const track = trackBlock('track-1', false, 'Track 1');
+    const obj = objectBlock(
+      'obj-1',
+      { primaryDataRef: { id: 'notes-1' }, trackRef: { id: 'track-1' } },
+      'Clip'
+    );
+    const col = collectionBlock('col-1', ['track-1', 'obj-1']);
+    const scene = sceneBlock('scene-1', 'col-1');
+
+    let rafCallbacks = new Map<number, (nowMs: number) => void>();
+    let nextRafId = 1;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      const id = nextRafId;
+      nextRafId += 1;
+      rafCallbacks.set(id, cb);
+      return id;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+      rafCallbacks.delete(id);
+    });
+
+    await seedDesk([scene, col, track, obj, notes]);
+    render(
+      <AudioEngineProvider engine={silentAudioEngine()}>
+        <CompositionSettingsProvider>
+          <DeskProvider>
+            <SceneEvaluationProvider>
+              <Probe />
+            </SceneEvaluationProvider>
+          </DeskProvider>
+        </CompositionSettingsProvider>
+      </AudioEngineProvider>
+    );
+    await waitFor(() => expect(renderCount).toBeGreaterThan(0));
+    expect(latestCents).toEqual([]);
+    expect(rafCallbacks.size).toBe(0);
+
+    const flushFrame = (nowMs: number) => {
+      const pending = Array.from(rafCallbacks.entries());
+      rafCallbacks = new Map();
+      for (const [, cb] of pending) {
+        cb(nowMs);
+      }
+    };
+
+    act(() => {
+      transportStore.setPlayheadQuarters(0.25);
+      transportStore.setPlaying(true);
+    });
+    await waitFor(() => expect(latestCents).toEqual([0, 700]));
+
+    const rendersAfterStart = renderCount;
+    // Frame inside the same note [0, 1) must NOT trigger a React re-render
+    act(() => {
+      transportStore.setPlayheadQuartersSilent(0.5);
+      flushFrame(100);
+    });
+    expect(renderCount).toBe(rendersAfterStart);
+    expect(latestCents).toEqual([0, 700]);
+
+    // Moving into second note [1, 2) updates to [400]
+    act(() => {
+      transportStore.setPlayheadQuartersSilent(1.25);
+      flushFrame(150);
+    });
+    expect(latestCents).toEqual([400]);
+
+    act(() => {
+      transportStore.setPlaying(false);
+    });
+    expect(latestCents).toEqual([]);
+    expect(rafCallbacks.size).toBe(0);
+
+    vi.restoreAllMocks();
+    transportStore.reset();
+  });
+
+  it('lights PitchRingRadar dots during live playback and clears when stopped', async () => {
+    transportStore.reset();
+    const ps = pitchSetBlock('ps-1', [6000, 6386.31, 6701.96], 'JI Triad');
+    const notes = notesBlock(
+      'notes-1',
+      [
+        { at: 0, length: 1, pitches: [6000, 6701.96] },
+        { at: 1, length: 1, pitches: [6350] },
+      ],
+      'Lead'
+    );
+    const obj = objectBlock(
+      'obj-1',
+      { primaryDataRef: { id: 'notes-1' }, trackRef: { id: 'track-1' } },
+      'Lead Clip'
+    );
+    const track = trackBlock('track-1', false, 'Track 1');
+    const col = collectionBlock('col-1', ['track-1', 'obj-1']);
+    const scene = sceneBlock('scene-1', 'col-1');
+
+    await renderWithDesk(
+      [scene, col, track, obj, notes, ps],
+      <SceneEvaluationProvider>
+        <NotesHarness />
+      </SceneEvaluationProvider>
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ring' }));
+    const radar = await screen.findByRole('dialog', { name: 'Pitch Ring radar' });
+
+    const dot11Idle = within(radar).getByRole('button', { name: /1\/1/ });
+    expect(dot11Idle.getAttribute('class')).not.toMatch(/dotLit/);
+
+    act(() => {
+      transportStore.setPlayheadQuarters(0.25);
+      transportStore.setPlaying(true);
+    });
+
+    await waitFor(() => {
+      const dot11Lit = within(radar).getByRole('button', { name: /1\/1.*sounding/ });
+      const dot32Lit = within(radar).getByRole('button', { name: /3\/2.*sounding/ });
+      expect(dot11Lit.getAttribute('class')).toMatch(/dotLit/);
+      expect(dot32Lit.getAttribute('class')).toMatch(/dotLit/);
+    });
+    const dot54 = within(radar).getByRole('button', { name: /5\/4/ });
+    expect(dot54.getAttribute('aria-label')).not.toContain('sounding');
+
+    act(() => {
+      transportStore.setPlaying(false);
+    });
+    await waitFor(() => {
+      const dot11Stopped = within(radar).getByRole('button', { name: /1\/1/ });
+      expect(dot11Stopped.getAttribute('class')).not.toMatch(/dotLit/);
+    });
+    transportStore.reset();
   });
 });

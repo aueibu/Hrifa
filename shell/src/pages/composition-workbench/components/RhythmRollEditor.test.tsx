@@ -407,5 +407,36 @@ describe('RhythmRollEditor shows the block length and loop like the Notes editor
       expect(fireEvent.keyDown(roll, { key: 'l', code: 'KeyL', metaKey: true })).toBe(false);
       expect(loopValues()).toEqual({ start: 0.5, end: 2.5 });
     });
+
+    it('clicking empty canvas in Time tool mode clears selectedRange and allows dragging a new range', async () => {
+      await openRhythm({
+        rhythmWindow: {
+          start: { numerator: 0, denominator: 1 },
+          loopOn: true,
+          loopStart: { numerator: 0, denominator: 1 },
+          loopEnd: { numerator: 4, denominator: 1 },
+        },
+      });
+      const roll = await screen.findByRole('group', { name: /Rhythm block roll/ });
+      roll.focus();
+      fireEvent.keyDown(roll, { key: '2' });
+
+      // Drag a time range first
+      fireEvent.pointerDown(roll, { clientX: 32, clientY: 11, pointerId: 5 });
+      fireEvent.pointerMove(roll, { clientX: 160, clientY: 11, pointerId: 5 });
+      fireEvent.pointerUp(roll, { clientX: 160, clientY: 11, pointerId: 5 });
+      expect(screen.getByTestId('roll-range')).toBeInTheDocument();
+
+      // Click empty canvas in Time tool mode -> clears selectedRange
+      fireEvent.pointerDown(roll, { clientX: 200, clientY: 11, pointerId: 6 });
+      fireEvent.pointerUp(roll, { clientX: 200, clientY: 11, pointerId: 6 });
+      expect(screen.queryByTestId('roll-range')).toBeNull();
+
+      // Dragging a new time range over empty space sets selectedRange cleanly
+      fireEvent.pointerDown(roll, { clientX: 300, clientY: 11, pointerId: 7 });
+      fireEvent.pointerMove(roll, { clientX: 364, clientY: 11, pointerId: 7 });
+      fireEvent.pointerUp(roll, { clientX: 364, clientY: 11, pointerId: 7 });
+      expect(screen.getByTestId('roll-range')).toBeInTheDocument();
+    });
   });
 });

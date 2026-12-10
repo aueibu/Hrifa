@@ -514,11 +514,11 @@ function RhythmRollEditorBody({ dataBlock }: DataBlockEditorProps) {
   const handleSelectionChange = useCallback(
     (ids: string[]) => {
       setSelectedIds(ids);
-      if (ids.length === 0 && tool !== 'time') {
+      if (ids.length === 0) {
         setSelectedRange(null);
       }
     },
-    [setSelectedIds, tool]
+    [setSelectedIds]
   );
 
   const handleMarqueeRange = useCallback(

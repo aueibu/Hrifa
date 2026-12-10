@@ -188,7 +188,6 @@ export function PropertiesObjectTab({ target }: { target: PropertiesTarget }) {
                     lock('start') ??
                     `Start as bar.beat.tick.% in ${meter}, counted from the parent start (or the scene start). Drag a part, or type 2, 1.3.5 or 1/4n.`
                   }
-                  onError={setMessage}
                   onCommit={(start) =>
                     apply((list) => setTimeSpan(list, id, { start }), `${id}:start`)
                   }
@@ -209,7 +208,6 @@ export function PropertiesObjectTab({ target }: { target: PropertiesTarget }) {
                 lock('duration') ??
                 `Length as bars.beats.ticks.% in ${meter}. Drag a part, or type 2, 0.1.2 or 1/4b.`
               }
-              onError={setMessage}
               onCommit={(duration) =>
                 apply((list) => setTimeSpan(list, id, { duration }), `${id}:duration`)
               }

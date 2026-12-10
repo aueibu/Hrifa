@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Stack } from '@mantine/core';
 import { TextInput } from '../../../ui';
 import type { PacketBlock } from '../dataBlock';
@@ -78,6 +78,12 @@ function PropertyField({ label, value, description, disabled, onCommit, ariaLabe
 export function NotesPropertiesPanel({ dataBlock }: { dataBlock: PacketBlock }) {
   const { commitDataBlockEditById, latestDataBlockById } = useDeskActions();
   const { loading, locked } = useDeskStatus();
+  const preservedLoopSpanRef = useRef<{
+    blockId: string;
+    span: Rational;
+    lastWrittenStart: Rational;
+    lastWrittenEnd: Rational;
+  } | null>(null);
   const applies = hasNotesProperties(dataBlock.payload.packet);
   const properties = readNotesProperties(dataBlock.payload.packet);
   const meter = properties.timeSignature;
@@ -150,7 +156,13 @@ export function NotesPropertiesPanel({ dataBlock }: { dataBlock: PacketBlock }) 
         'length',
         properties.length,
         'Total length as bars.beats.ticks.%. Drag a part, or type 2, 0.1.2 or 1/4b.',
-        (length) => apply({ length }, `${dataBlock.id}:length`)
+        (length) => {
+          const error = apply({ length }, `${dataBlock.id}:length`);
+          if (error === null) {
+            preservedLoopSpanRef.current = null;
+          }
+          return error;
+        }
       )}
       {timeField(
         'start',
@@ -177,17 +189,33 @@ export function NotesPropertiesPanel({ dataBlock }: { dataBlock: PacketBlock }) 
           'Loop start as bar.beat.tick.%. The loop end moves with it.',
           (loopStart) => {
             // Moving the loop's start keeps its length (the end moves with it), from the latest
-            // packet; where that would pass the data-block's end the length is shortened to fit. A start at
-            // or after the end of the data-block leaves no loop at all and is refused.
+            // packet; where that would pass the data-block's end the end clamps to fit while the
+            // original span is remembered so moving Start back restores it. A start at or after
+            // the end of the data-block leaves no loop at all and is refused.
             const latest = latestProperties();
             if (compareRational(loopStart, latest.length) >= 0) {
               return 'The loop start must be before the end of the data-block.';
             }
-            const end = addRational(loopStart, subtractRational(latest.loopEnd, latest.loopStart));
-            return apply(
-              { loopStart, loopEnd: compareRational(end, latest.length) > 0 ? latest.length : end },
-              `${dataBlock.id}:loopStart`
-            );
+            const preserved = preservedLoopSpanRef.current;
+            const desiredSpan =
+              preserved &&
+              preserved.blockId === dataBlock.id &&
+              compareRational(latest.loopStart, preserved.lastWrittenStart) === 0 &&
+              compareRational(latest.loopEnd, preserved.lastWrittenEnd) === 0
+                ? preserved.span
+                : subtractRational(latest.loopEnd, latest.loopStart);
+            const end = addRational(loopStart, desiredSpan);
+            const clampedEnd = compareRational(end, latest.length) > 0 ? latest.length : end;
+            const error = apply({ loopStart, loopEnd: clampedEnd }, `${dataBlock.id}:loopStart`);
+            if (error === null) {
+              preservedLoopSpanRef.current = {
+                blockId: dataBlock.id,
+                span: desiredSpan,
+                lastWrittenStart: loopStart,
+                lastWrittenEnd: clampedEnd,
+              };
+            }
+            return error;
           }
         )}
         {timeField(
@@ -199,8 +227,16 @@ export function NotesPropertiesPanel({ dataBlock }: { dataBlock: PacketBlock }) 
           'Loop length as bars.beats.ticks.%.',
           // The loop's length is a duration; the end stored is the start plus it. A loop longer
           // than the data-block makes the data-block that long too, in the same edit (one undo step).
-          (length) =>
-            apply(notesLoopLengthChange(latestProperties(), length), `${dataBlock.id}:loopLength`)
+          (length) => {
+            const error = apply(
+              notesLoopLengthChange(latestProperties(), length),
+              `${dataBlock.id}:loopLength`
+            );
+            if (error === null) {
+              preservedLoopSpanRef.current = null;
+            }
+            return error;
+          }
         )}
       </Stack>
       <PropertyField

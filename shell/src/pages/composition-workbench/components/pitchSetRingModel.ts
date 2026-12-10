@@ -481,3 +481,45 @@ export function matchingPresetIdForEntries(
   }
   return null;
 }
+
+const EMPTY_RING_SET: ReadonlySet<number> = new Set();
+
+/**
+ * Matches sounding pitch-class cents to displayed `<PitchRing>` note indices within `toleranceCents`.
+ * Sounding pitches without a matching ring dot are returned as folded `ghosts` cents.
+ */
+export function matchSoundingRingIndices(
+  notes: readonly { cents: number }[],
+  soundingCents: readonly number[],
+  periodCents = DEFAULT_PERIOD_CENTS,
+  toleranceCents = 6
+): { sounding: ReadonlySet<number>; ghosts: number[] } {
+  if (soundingCents.length === 0 || !Number.isFinite(periodCents) || periodCents <= 0) {
+    return { sounding: EMPTY_RING_SET, ghosts: [] };
+  }
+  const sounding = new Set<number>();
+  const ghosts: number[] = [];
+
+  for (const sc of soundingCents) {
+    if (!Number.isFinite(sc)) {
+      continue;
+    }
+    const folded = foldCents(sc, periodCents);
+    let bestIdx = -1;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < notes.length; i += 1) {
+      const dist = circularDistanceCents(notes[i].cents, folded, periodCents);
+      if (dist <= toleranceCents && dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    if (bestIdx >= 0) {
+      sounding.add(bestIdx);
+    } else if (!ghosts.some((g) => circularDistanceCents(g, folded, periodCents) < 0.1)) {
+      ghosts.push(folded);
+    }
+  }
+
+  return { sounding, ghosts };
+}

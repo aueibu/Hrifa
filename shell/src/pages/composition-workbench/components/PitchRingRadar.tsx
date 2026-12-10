@@ -25,6 +25,7 @@ import { newDataBlockId, useDeskActions, useDeskSelector, useDeskStatus } from '
 import { shouldYieldSpaceToControl } from '../inputScope';
 import type { DataPacket } from '../model';
 import { useNoteEditorPreferences } from '../noteEditorPreferences';
+import { useLiveSoundingCents } from '../scene/soundingPitches';
 import { PitchSetRingControl } from './PitchSetRingControl';
 import {
   PITCH_SET_PRESETS,
@@ -202,6 +203,7 @@ export function PitchRingRadar({
     () => extractNotePacketCents(outputPacket ?? sourcePacket, 1200, selectedIds),
     [outputPacket, sourcePacket, selectedIds]
   );
+  const soundingCents = useLiveSoundingCents();
 
   const startDrag = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) {
@@ -615,6 +617,7 @@ export function PitchRingRadar({
           <PitchSetRingControl
             entries={activeEntries}
             clipCents={clipCents}
+            soundingCents={soundingCents}
             showClipPolygon
             clipLegendLabel={outputPacket ? 'Modifier output' : 'Clip notes'}
             showPresetRow
