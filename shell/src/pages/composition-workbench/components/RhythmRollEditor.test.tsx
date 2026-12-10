@@ -331,4 +331,81 @@ describe('RhythmRollEditor shows the block length and loop like the Notes editor
     expect(await screen.findByTestId('roll-end-line')).toBeInTheDocument();
     expect(screen.queryByTestId('roll-loop-band')).toBeNull();
   });
+
+  describe('Ctrl+L / Mod+L loop from selection', () => {
+    const loopValues = () => {
+      const rw = desk.dataBlocks[0].payload.packet.metadata?.rhythmWindow as {
+        loopStart: { numerator: number; denominator: number };
+        loopEnd: { numerator: number; denominator: number };
+      };
+      return {
+        start: rw.loopStart.numerator / rw.loopStart.denominator,
+        end: rw.loopEnd.numerator / rw.loopEnd.denominator,
+      };
+    };
+
+    it('sets loop from selected hits (min start to max end) and supports undo', async () => {
+      await openRhythm({
+        rhythmWindow: {
+          start: { numerator: 0, denominator: 1 },
+          loopOn: true,
+          loopStart: { numerator: 0, denominator: 1 },
+          loopEnd: { numerator: 4, denominator: 1 },
+        },
+      });
+      const roll = await screen.findByRole('group', { name: /Rhythm block roll/ });
+      const hits = roll.querySelectorAll('[data-info]');
+      expect(hits).toHaveLength(4);
+      // Select hit 2 (1..2) and shift-select hit 3 (2..3)
+      fireEvent.pointerDown(hits[1], { button: 0, clientX: 64 * 1.2, clientY: 11, pointerId: 1 });
+      fireEvent.pointerUp(hits[1], { button: 0, clientX: 64 * 1.2, clientY: 11, pointerId: 1 });
+      fireEvent.pointerDown(hits[2], {
+        button: 0,
+        clientX: 64 * 2.2,
+        clientY: 11,
+        pointerId: 2,
+        shiftKey: true,
+      });
+      fireEvent.pointerUp(hits[2], {
+        button: 0,
+        clientX: 64 * 2.2,
+        clientY: 11,
+        pointerId: 2,
+        shiftKey: true,
+      });
+
+      roll.focus();
+      const notCanceled = fireEvent.keyDown(roll, { key: 'l', code: 'KeyL', ctrlKey: true });
+      expect(notCanceled).toBe(false);
+      expect(loopValues()).toEqual({ start: 1, end: 3 });
+
+      act(() => undo());
+      expect(loopValues()).toEqual({ start: 0, end: 4 });
+    });
+
+    it('sets loop from active time selection range with Cmd+L and ignores empty selection', async () => {
+      await openRhythm({
+        rhythmWindow: {
+          start: { numerator: 0, denominator: 1 },
+          loopOn: true,
+          loopStart: { numerator: 0, denominator: 1 },
+          loopEnd: { numerator: 4, denominator: 1 },
+        },
+      });
+      const roll = await screen.findByRole('group', { name: /Rhythm block roll/ });
+      roll.focus();
+      // Nothing selected: does nothing and does not prevent default
+      expect(fireEvent.keyDown(roll, { key: 'l', code: 'KeyL', ctrlKey: true })).toBe(true);
+      expect(loopValues()).toEqual({ start: 0, end: 4 });
+
+      // Time tool (2): marquee 0.5 to 2.5 quarters (32px to 160px)
+      fireEvent.keyDown(roll, { key: '2' });
+      fireEvent.pointerDown(roll, { clientX: 32, clientY: 11, pointerId: 3 });
+      fireEvent.pointerMove(roll, { clientX: 160, clientY: 11, pointerId: 3 });
+      fireEvent.pointerUp(roll, { clientX: 160, clientY: 11, pointerId: 3 });
+
+      expect(fireEvent.keyDown(roll, { key: 'l', code: 'KeyL', metaKey: true })).toBe(false);
+      expect(loopValues()).toEqual({ start: 0.5, end: 2.5 });
+    });
+  });
 });

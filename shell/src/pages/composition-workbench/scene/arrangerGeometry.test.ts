@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { rational, rationalToNumber } from '../musicalTime';
 import {
+  ARRANGER_GRID_OPTIONS,
   MAX_PIXELS_PER_QUARTER,
   MIN_PIXELS_PER_QUARTER,
   PIXELS_PER_QUARTER,
+  arrangerGridStep,
+  arrangerGridUnitQuarters,
+  arrangerLoopSelectionSpan,
   beatStep,
   clampArrangerZoom,
   DRAG_THRESHOLD_PX,
@@ -19,6 +23,7 @@ import {
   quartersToPx,
   sceneLengthQuarters,
   sharedEdgeOutcome,
+  snapQuarters,
   snapToStep,
 } from './arrangerGeometry';
 import { objectBlock } from './sceneTestHelpers';
@@ -247,5 +252,81 @@ describe('timeline zoom scaling', () => {
       96
     );
     expect(zoomed.start).toEqual(q(5));
+  });
+});
+
+describe('Arranger grid modes, grid-aware drags, and loop selection span', () => {
+  it('resolves exact grid steps and visual grid units for all Arranger grid modes', () => {
+    expect(ARRANGER_GRID_OPTIONS.map((o) => o.label)).toEqual([
+      'Auto',
+      'Bar',
+      'Beat',
+      '1/2',
+      '1/4',
+      '1/8',
+      '1/16',
+      'Off',
+    ]);
+    expect(arrangerGridStep('auto', '4/4', 0.25)).toEqual(q(1, 4));
+    expect(arrangerGridStep('auto', '4/4', 4)).toEqual(q(4));
+    expect(arrangerGridStep('bar', '3/4', 1)).toEqual(q(3));
+    expect(arrangerGridStep('beat', '6/8', 1)).toEqual(q(1, 2));
+    expect(arrangerGridStep('1/2', '4/4', 1)).toEqual(q(2));
+    expect(arrangerGridStep('1/4', '4/4', 1)).toEqual(q(1));
+    expect(arrangerGridStep('1/8', '4/4', 1)).toEqual(q(1, 2));
+    expect(arrangerGridStep('1/16', '4/4', 1)).toEqual(q(1, 4));
+    expect(arrangerGridStep('off', '4/4', 1)).toBeNull();
+
+    expect(arrangerGridUnitQuarters('auto', '4/4')).toBeUndefined();
+    expect(arrangerGridUnitQuarters('off', '4/4')).toBeUndefined();
+    expect(arrangerGridUnitQuarters('bar', '3/4')).toBe(3);
+    expect(arrangerGridUnitQuarters('1/8', '4/4')).toBe(0.5);
+  });
+
+  it('inverts snap on Shift for both fixed grid steps and Off mode', () => {
+    const eighth = q(1, 2);
+    expect(dragStep('4/4', false, eighth)).toEqual(eighth);
+    expect(dragStep('4/4', true, eighth)).toBeNull();
+    expect(dragStep('4/4', false, null)).toBeNull();
+    expect(dragStep('4/4', true, null)).toEqual(q(1));
+    expect(snapQuarters(2.3, '4/4', false, eighth)).toBe(2.5);
+    expect(snapQuarters(2.3, '4/4', false, null)).toBeCloseTo(2.3, 6);
+    expect(snapQuarters(2.3, '4/4', true, null)).toBe(2);
+  });
+
+  it('obeys gridStep in dragLive and dragRelease including sub-beat resize', () => {
+    const block = { worldStart: q(4), relativeStart: q(4), duration: q(2) };
+    const dx = 0.6 * PIXELS_PER_QUARTER;
+    let state = dragStart('a', 'move', block, 100, false);
+    state = dragMove(state, 100 + dx, false);
+    expect(dragLive(state, '4/4', PIXELS_PER_QUARTER, q(1, 2)).start).toEqual(q(9, 2));
+    expect(dragRelease(state, 100 + dx, false, '4/4', PIXELS_PER_QUARTER, q(1, 2))?.start).toEqual(
+      q(9, 2)
+    );
+    expect(dragRelease(state, 100 + dx, false, '4/4', PIXELS_PER_QUARTER, null)?.start).toEqual(
+      q(23, 5)
+    );
+
+    // Sub-beat resize on 1/16 grid clamps to 1/4 quarter instead of 1 full beat.
+    let resize = dragStart('a', 'resize', block, 100, false);
+    resize = dragMove(resize, 100 - 1.75 * PIXELS_PER_QUARTER, false);
+    expect(dragLive(resize, '4/4', PIXELS_PER_QUARTER, q(1, 4)).duration).toEqual(q(1, 4));
+  });
+
+  it('computes Ctrl+L loop span from active time range first, else min..max selected clips', () => {
+    const placed = new Map([
+      ['c1', { world: q(4), duration: q(4) }],
+      ['c2', { world: q(12), duration: q(6) }],
+    ]);
+    expect(arrangerLoopSelectionSpan({ start: 2, end: 10 }, new Set(['c1']), placed)).toEqual({
+      startQuarters: 2,
+      endQuarters: 10,
+    });
+    expect(arrangerLoopSelectionSpan(null, new Set(['c1', 'c2']), placed)).toEqual({
+      startQuarters: 4,
+      endQuarters: 18,
+    });
+    expect(arrangerLoopSelectionSpan({ start: 4, end: 4 }, new Set(), placed)).toBeNull();
+    expect(arrangerLoopSelectionSpan(null, new Set(), placed)).toBeNull();
   });
 });

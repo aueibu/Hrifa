@@ -1,4 +1,5 @@
 import type { PointerEvent } from 'react';
+import { Text } from '@mantine/core';
 import type { adaptiveBands, gridDensity } from '../../../components/PianoRoll/gridDensity';
 import { layerSpan, type TimelineLayout } from '../../../components/PianoRoll/timelineLayout';
 import classes from './ArrangerPanel.module.css';
@@ -77,10 +78,26 @@ export function ArrangerRuler({
                 data-kind={line.kind}
                 data-subdivision={line.subdivision ? 'true' : undefined}
                 style={{ left: span.left }}
+              />
+            );
+          })}
+          {gridLines.map((line) => {
+            if (line.label === undefined) {
+              return null;
+            }
+            const span = layerSpan(layout, line.at * pxPerQuarter, 0);
+            if (!span) {
+              return null;
+            }
+            return (
+              <span
+                key={`label:${line.at}:${line.kind}:${line.subdivision ? 'sub' : 'main'}`}
+                className={classes.markLabel}
+                data-kind={line.kind}
+                data-subdivision={line.subdivision ? 'true' : undefined}
+                style={{ left: span.left }}
               >
-                {line.label !== undefined && (
-                  <span className={classes.markLabel}>{line.label}</span>
-                )}
+                {line.label}
               </span>
             );
           })}
@@ -174,6 +191,28 @@ export function ArrangerBottomGrid({
           />
         ) : null;
       })}
+    </div>
+  );
+}
+
+/** Extends the sticky left track-header column across empty space and displays empty scene hints. */
+export function ArrangerEmptyFiller({
+  empty,
+  hasReturns,
+}: {
+  empty: boolean;
+  hasReturns: boolean;
+}) {
+  return (
+    <div className={classes.fillerRow}>
+      <div className={classes.nameFiller} aria-hidden="true" />
+      <div className={classes.emptyLane}>
+        {empty && (
+          <Text className={classes.empty}>
+            {hasReturns ? 'No tracks yet.' : 'Nothing in this scene yet.'}
+          </Text>
+        )}
+      </div>
     </div>
   );
 }

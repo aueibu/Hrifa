@@ -148,15 +148,23 @@ export function isInsideTimeBand(
   );
 }
 
-/** Snaps and clamps a Time Selection band's horizontal delta in quarters (`start >= 0`). */
+/** Snaps and clamps a Time Selection band's horizontal delta in quarters (`start >= 0`), inverting with Shift. */
 export function computeBandMoveDelta(
   originStart: number,
   rawDeltaQ: number,
-  stepQ: number,
-  shiftKey: boolean
+  stepQ: number | null,
+  shiftKey: boolean,
+  beatStepQ = 1
 ): number {
-  const safeStep = stepQ > 0 ? stepQ : 1;
-  const snapped = shiftKey ? rawDeltaQ : Math.round(rawDeltaQ / safeStep) * safeStep;
+  const fallbackBeat = beatStepQ > 0 ? beatStepQ : 1;
+  const snapped =
+    stepQ === null || stepQ <= 0
+      ? shiftKey
+        ? Math.round(rawDeltaQ / fallbackBeat) * fallbackBeat
+        : rawDeltaQ
+      : shiftKey
+        ? rawDeltaQ
+        : Math.round(rawDeltaQ / stepQ) * stepQ;
   return Math.max(-originStart, snapped);
 }
 

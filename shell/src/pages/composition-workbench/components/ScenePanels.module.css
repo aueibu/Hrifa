@@ -91,10 +91,25 @@
 .tree {
   background: var(--panel-slot);
   border-radius: var(--radius-hairline);
+  display: flex;
   flex: 1 1 0;
+  flex-direction: column;
   min-height: 0;
   outline: none;
   overflow: auto;
+}
+
+.treeBody {
+  flex: 1 0 auto;
+}
+
+.pinnedFooter {
+  background: var(--panel);
+  border-top: 1px solid var(--grid);
+  bottom: 0;
+  flex: 0 0 auto;
+  position: sticky;
+  z-index: 2;
 }
 
 .tree:focus-visible {

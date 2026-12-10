@@ -960,6 +960,7 @@ function NotesEditorBody({ dataBlock, onChordAnchor }: DataBlockEditorProps) {
       setSelection,
       setAnnouncement,
       setNotice,
+      onLoopChange,
       onRevealNote: (chosen) =>
         dataBlockSession.dispatch({ type: 'reveal', target: { id: chosen } }),
     });

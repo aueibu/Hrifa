@@ -41,6 +41,7 @@ import {
   clampArrangerZoom,
   dragCancel,
   dragLive,
+  dragMinDuration,
   dragMove,
   dragOutcome,
   dragRelease,
@@ -49,6 +50,8 @@ import {
   quartersToPx,
   sceneLengthQuarters,
   sharedEdgeOutcome,
+  snapQuarters,
+  snapStepQuarters,
   type DragKind,
   type DragState,
 } from '../scene/arrangerGeometry';
@@ -95,7 +98,6 @@ import { sharedDataOf } from '../scene/sharedData';
 import { reorderMemberInScene, setTrackColor } from '../scene/trackOps';
 import { useArrangerPlayStart } from '../scene/useArrangerPlayStart';
 import { useSceneEvaluationSlice, useScenePreviewSlice } from '../scene/useScenePlayback';
-import { isValidMeter, parseMeter } from '../transport';
 import { isLoopZone, loopPrimaryOf, resizeWithLoop } from './arrangerClipEdge';
 import {
   BAND_REM,
@@ -119,10 +121,11 @@ import {
   type PlacedRowObject,
   type SharedDrag,
 } from './arrangerController';
+import { applyArrangerLoopSelection, useArrangerGridState } from './ArrangerGridControl';
 import { ArrangerBlockContent } from './ArrangerLoopOverlay';
 import { ArrangerMasterRow, MASTER_ROW_ID } from './ArrangerMasterRow';
 import { ArrangerPlayhead } from './ArrangerPlayhead';
-import { ArrangerBottomGrid, ArrangerRuler } from './ArrangerRuler';
+import { ArrangerBottomGrid, ArrangerEmptyFiller, ArrangerRuler } from './ArrangerRuler';
 import { useArrangerFollow, useArrangerTools } from './ArrangerTools';
 import {
   ArrangerBandRow,
@@ -287,6 +290,7 @@ function ArrangerBody() {
     (settings) => settings.transport.subdivision ?? null
   );
   const step = beatStep(meter);
+  const { parsedMeter, gridUnit, activeGridStep } = useArrangerGridState(meter, pxPerQuarter);
 
   /** The bands and lanes, from the COMMITTED structural placement only (mix edits never rebuild lanes/previews). */
   const entries = useMemo(
@@ -390,17 +394,18 @@ function ArrangerBody() {
   );
 
   // The live result of the drag in progress (local state only: nothing is written until release).
-  const live = drag ? dragLive(drag, meter, pxPerQuarter) : null;
+  const live = drag ? dragLive(drag, meter, pxPerQuarter, activeGridStep) : null;
   const movedAny = isMoveDragActive(drag, moveExtra);
   const freeShiftPx = computeFreeShiftPx(drag, movedAny, pxPerQuarter);
+  const minDur = dragMinDuration(meter, activeGridStep);
   const sharedEdge = shared
     ? sharedEdgeOutcome(
         shared.edge,
         shared.leftStart,
         shared.rightEnd,
         shared.moved ? shared.deltaPx : 0,
-        dragStep(meter, shared.shift),
-        step,
+        dragStep(meter, shared.shift, activeGridStep),
+        minDur,
         pxPerQuarter
       )
     : null;
@@ -424,7 +429,8 @@ function ArrangerBody() {
   const tools = useArrangerTools({
     snappedQuartersAt,
     pxPerQuarter,
-    stepQ: rationalToNumber(step),
+    stepQ: activeGridStep ? rationalToNumber(activeGridStep) : null,
+    beatStepQ: rationalToNumber(step),
     rem,
     scrollerRef,
     laneEls,
@@ -438,6 +444,7 @@ function ArrangerBody() {
     updateSession,
     geometryOf,
     newEnv,
+    onLoopSelection: (r, ids) => applyArrangerLoopSelection(r, ids, placed, playback.setLoop),
   });
   const { tool } = tools;
   const playStart = useArrangerPlayStart(session.selectedId, placed, snappedQuartersAt, () => {
@@ -473,18 +480,18 @@ function ArrangerBody() {
     () => gridWindow(clampedScrollLeft, visibleLaneWidth, pxPerQuarter, laneQuarters),
     [clampedScrollLeft, visibleLaneWidth, pxPerQuarter, laneQuarters]
   );
-  const parsedMeter = useMemo(() => parseMeter(isValidMeter(meter) ? meter : '4/4'), [meter]);
   const gridLines = useMemo(
     () =>
       gridDensity({
         meter: parsedMeter,
+        gridUnit,
         pixelsPerQuarter: pxPerQuarter,
         from: window.from,
         to: window.to,
         extent: laneQuarters,
         subLabels: true,
       }),
-    [parsedMeter, pxPerQuarter, window.from, window.to, laneQuarters]
+    [parsedMeter, gridUnit, pxPerQuarter, window.from, window.to, laneQuarters]
   );
   const barBands = useMemo(
     () =>
@@ -498,8 +505,8 @@ function ArrangerBody() {
     [parsedMeter, pxPerQuarter, window.from, window.to, laneQuarters]
   );
   const gridBadge = useMemo(
-    () => formatGridLevel(gridLevel(parsedMeter, undefined, pxPerQuarter)),
-    [parsedMeter, pxPerQuarter]
+    () => formatGridLevel(gridLevel(parsedMeter, gridUnit, pxPerQuarter)),
+    [parsedMeter, gridUnit, pxPerQuarter]
   );
 
   useLayoutEffect(() => {
@@ -633,7 +640,7 @@ function ArrangerBody() {
         'move',
         final.base,
         final.deltaPx,
-        dragStep(meter, event.shiftKey),
+        dragStep(meter, event.shiftKey, activeGridStep),
         step,
         null,
         pxPerQuarter
@@ -662,7 +669,14 @@ function ArrangerBody() {
       report(editor.commit((list) => applyDrop(list, id, from, target, outcome.start)));
       return;
     }
-    const commit = dragRelease(current, event.clientX, event.shiftKey, meter, pxPerQuarter);
+    const commit = dragRelease(
+      current,
+      event.clientX,
+      event.shiftKey,
+      meter,
+      pxPerQuarter,
+      activeGridStep
+    );
     const resizePrimary = loopEdgeRef.current;
     loopEdgeRef.current = false;
     setResizingPrimaryLength(false);
@@ -755,15 +769,17 @@ function ArrangerBody() {
       current.leftStart,
       current.rightEnd,
       deltaPx,
-      dragStep(meter, event.shiftKey),
-      step,
+      dragStep(meter, event.shiftKey, activeGridStep),
+      minDur,
       pxPerQuarter
     );
     if (compareRational(landed, current.edge) === 0) {
       return;
     }
     report(
-      editor.commit((list) => resizeSharedEdge(list, current.leftId, current.rightId, landed, step))
+      editor.commit((list) =>
+        resizeSharedEdge(list, current.leftId, current.rightId, landed, minDur)
+      )
     );
   }
 
@@ -821,9 +837,7 @@ function ArrangerBody() {
     const clickPx = Math.min(visibleWidth, Math.max(0, clientX - (box?.left ?? 0) - inset));
     const currentScroll = clampScrollLeft(liveScrollLeftRef.current, lanePx, visibleLaneWidth);
     const rawQuarters = Math.max(0, (currentScroll + clickPx) / pxPerQuarter);
-    const stepQ = rationalToNumber(step);
-    const snapped = shiftKey ? rawQuarters : Math.round(rawQuarters / stepQ) * stepQ;
-    return Math.max(0, snapped);
+    return Math.max(0, snapQuarters(rawQuarters, meter, shiftKey, activeGridStep));
   }
 
   function endRulerZoom(event: PointerEvent<HTMLElement>) {
@@ -889,8 +903,8 @@ function ArrangerBody() {
       return;
     }
     const deltaQ = (event.clientX - active.startX) / pxPerQuarter;
-    const stepQ = rationalToNumber(step);
-    const snapQ = (q: number) => (event.shiftKey ? q : Math.round(q / stepQ) * stepQ);
+    const stepQ = snapStepQuarters(meter, event.shiftKey, activeGridStep);
+    const snapQ = (q: number) => snapQuarters(q, meter, event.shiftKey, activeGridStep);
     const minLen = Math.min(0.25, stepQ || 0.25);
     if (active.mode === 'start') {
       const nextStart = Math.max(
@@ -1183,7 +1197,7 @@ function ArrangerBody() {
         'move',
         drag.base,
         drag.deltaPx,
-        dragStep(meter, drag.shift),
+        dragStep(meter, drag.shift, activeGridStep),
         step,
         null,
         pxPerQuarter
@@ -1329,7 +1343,7 @@ function ArrangerBody() {
             subdivision,
             layoutOriginPx: layout.origin,
             pxPerQuarter,
-            snapStepQ: gridLevel(parsedMeter, undefined, pxPerQuarter).spacing,
+            snapStepQ: activeGridStep ? rationalToNumber(activeGridStep) : null,
             newEnv,
             commit: (fn) => report(editor.commit(fn)),
             onSelect: (oid) => updateSession({ selectedId: oid }),
@@ -1638,6 +1652,7 @@ function ArrangerBody() {
             <div
               className={classes.content}
               role="presentation"
+              data-empty={shownEntries.length === 0 ? 'true' : undefined}
               style={{ width: `calc(${NAME_REM}rem + ${layout.width}px)` }}
               onPointerDownCapture={playStart.onPointerDownCapture}
               {...tools.contentProps}
@@ -1678,11 +1693,6 @@ function ArrangerBody() {
                 />
               )}
               {visibleEntries.map(renderEntry)}
-              {shownEntries.length === 0 && (
-                <Text className={classes.empty}>
-                  {returnEntries.length === 0 ? 'Nothing in this scene yet.' : 'No tracks yet.'}
-                </Text>
-              )}
               {vWindow.bottomSpacerPx > 0 && (
                 <div
                   aria-hidden="true"
@@ -1690,6 +1700,10 @@ function ArrangerBody() {
                   style={{ height: vWindow.bottomSpacerPx }}
                 />
               )}
+              <ArrangerEmptyFiller
+                empty={shownEntries.length === 0}
+                hasReturns={returnEntries.length > 0}
+              />
               <div className={classes.bottomSection} data-role="arranger-bottom">
                 <ArrangerBottomGrid
                   layout={layout}

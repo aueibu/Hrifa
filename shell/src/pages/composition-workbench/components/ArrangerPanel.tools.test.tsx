@@ -20,6 +20,7 @@ import {
   sceneBlock,
   trackBlock,
 } from '../scene/sceneTestHelpers';
+import { setArrangerGridMode } from './ArrangerGridControl';
 import { ArrangerPanel } from './ArrangerPanel';
 import { OpenDataBlockContext } from './OpenDataBlockContext';
 import { mockEngineState } from './sceneEngineMock';
@@ -708,5 +709,133 @@ describe('Knife tool (5): cut guide & non-destructive split', () => {
     expect(block('B.001')).toHaveAttribute('data-touch-left', 'true');
     act(() => undo());
     await waitFor(() => expect(allBlocks()).toHaveLength(2));
+  });
+});
+
+describe('Arranger Grid selector & Ctrl+L loop selection (M3a)', () => {
+  it('Arranger grid menu switches snap step for clip drags and Off allows free drag while Shift snaps to beat', async () => {
+    setArrangerGridMode('auto');
+    try {
+      await renderArranger();
+      layOutLanes(['tm', 'te'], 100);
+      const gridBtn = screen.getByTestId('arranger-grid-menu');
+      expect(gridBtn).toHaveTextContent('Grid: Auto');
+
+      // Pick 1/8 (0.5 quarter) and drag clip A by +0.6 quarters -> snaps to 4.5 quarters
+      fireEvent.click(gridBtn);
+      fireEvent.click(await screen.findByRole('menuitem', { name: '1/8' }));
+      expect(screen.getByTestId('arranger-grid-menu')).toHaveTextContent('Grid: 1/8');
+
+      fireEvent.pointerDown(block('A'), {
+        button: 0,
+        clientX: GUTTER + px(4),
+        clientY: 50,
+        pointerId: 1,
+      });
+      fireEvent.pointerMove(block('A'), { clientX: GUTTER + px(4.6), clientY: 50, pointerId: 1 });
+      fireEvent.pointerUp(block('A'), { clientX: GUTTER + px(4.6), clientY: 50, pointerId: 1 });
+      await waitFor(() => expect(leftOf('A')).toBeCloseTo(px(4.5), 2));
+
+      // Pick Off -> drags freely (4.5 + 0.3 = 4.8); Shift snaps to beat (5)
+      fireEvent.click(screen.getByTestId('arranger-grid-menu'));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Off' }));
+      fireEvent.pointerDown(block('A'), {
+        button: 0,
+        clientX: GUTTER + px(4.5),
+        clientY: 50,
+        pointerId: 2,
+      });
+      fireEvent.pointerMove(block('A'), { clientX: GUTTER + px(4.8), clientY: 50, pointerId: 2 });
+      fireEvent.pointerUp(block('A'), { clientX: GUTTER + px(4.8), clientY: 50, pointerId: 2 });
+      await waitFor(() => expect(leftOf('A')).toBeCloseTo(px(4.8), 1));
+
+      fireEvent.pointerDown(block('A'), {
+        button: 0,
+        clientX: GUTTER + px(4.8),
+        clientY: 50,
+        pointerId: 3,
+      });
+      fireEvent.pointerMove(block('A'), {
+        clientX: GUTTER + px(5.2),
+        clientY: 50,
+        pointerId: 3,
+        shiftKey: true,
+      });
+      fireEvent.pointerUp(block('A'), {
+        clientX: GUTTER + px(5.2),
+        clientY: 50,
+        pointerId: 3,
+        shiftKey: true,
+      });
+      await waitFor(() => expect(leftOf('A')).toBeCloseTo(px(5), 2));
+    } finally {
+      setArrangerGridMode('auto');
+    }
+  });
+
+  it('Ctrl+L sets loop from active time selection, else from selected clips', async () => {
+    await renderArranger();
+    layOutLanes(['tm', 'te'], 100);
+    transportStore.reset();
+
+    // Select both A ([4, 8]) and B ([12, 16]) -> Ctrl+L sets loop [4, 16]
+    fireEvent.pointerDown(block('A'), {
+      button: 0,
+      clientX: GUTTER + px(5),
+      clientY: 50,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(block('A'), {
+      button: 0,
+      clientX: GUTTER + px(5),
+      clientY: 50,
+      pointerId: 1,
+    });
+    fireEvent.pointerDown(block('B'), {
+      button: 0,
+      clientX: GUTTER + px(13),
+      clientY: 50,
+      pointerId: 2,
+      shiftKey: true,
+    });
+    fireEvent.pointerUp(block('B'), {
+      button: 0,
+      clientX: GUTTER + px(13),
+      clientY: 50,
+      pointerId: 2,
+      shiftKey: true,
+    });
+
+    const loopEvt = new KeyboardEvent('keydown', {
+      key: 'l',
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    scroller().dispatchEvent(loopEvt);
+    expect(loopEvt.defaultPrevented).toBe(true);
+    expect(transportStore.getSnapshot().loop).toEqual({
+      enabled: true,
+      startQuarters: 4,
+      endQuarters: 16,
+    });
+
+    // Draw Time Selection [1, 5] -> Ctrl+L prefers active time selection
+    fireEvent.keyDown(scroller(), { key: '2' });
+    fireEvent.pointerDown(cellOf('tm'), {
+      button: 0,
+      clientX: GUTTER + px(1),
+      clientY: 50,
+      pointerId: 3,
+    });
+    fireEvent.pointerMove(window, { clientX: GUTTER + px(5), clientY: 50, pointerId: 3 });
+    fireEvent.pointerUp(window, { clientX: GUTTER + px(5), clientY: 50, pointerId: 3 });
+
+    fireEvent.keyDown(scroller(), { key: 'l', ctrlKey: true });
+    expect(transportStore.getSnapshot().loop).toEqual({
+      enabled: true,
+      startQuarters: 1,
+      endQuarters: 5,
+    });
   });
 });

@@ -151,7 +151,30 @@
 .empty {
   color: var(--text-muted);
   font-size: var(--mantine-font-size-md);
-  padding: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  pointer-events: none;
+}
+
+.fillerRow {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.nameFiller {
+  background: var(--panel);
+  border-right: 1px solid var(--seam);
+  box-shadow: 4px 0 8px -2px color-mix(in srgb, var(--mantine-color-black) 36%, transparent);
+  flex: 0 0 14rem;
+  left: 0;
+  position: sticky;
+  z-index: 6;
+}
+
+.emptyLane {
+  flex: 1 1 auto;
+  min-width: 0;
+  pointer-events: none;
 }
 
 .header,
@@ -203,7 +226,8 @@
 }
 
 :global([data-mantine-color-scheme='light']) .corner,
-:global([data-mantine-color-scheme='light']) .name {
+:global([data-mantine-color-scheme='light']) .name,
+:global([data-mantine-color-scheme='light']) .nameFiller {
   box-shadow: 4px 0 8px -2px color-mix(in srgb, var(--mantine-color-black) 16%, transparent);
 }
 
@@ -390,14 +414,16 @@
   font-family: var(--mantine-font-family-monospace);
   font-size: var(--mantine-font-size-sm);
   font-variant-numeric: tabular-nums;
-  left: 0.3rem;
   line-height: 1.05rem;
+  padding-left: 0.3rem;
+  pointer-events: none;
   position: absolute;
   top: 0.1rem;
   white-space: nowrap;
 }
 
-.rulerTick[data-kind='beat'] .markLabel {
+.markLabel[data-kind='beat'],
+.markLabel[data-subdivision='true'] {
   color: var(--text-subtle);
 }
 
@@ -424,6 +450,10 @@
   position: absolute;
   top: 1.75rem;
   z-index: 0;
+}
+
+.content[data-empty='true'] .gridLayer {
+  opacity: 0.45;
 }
 
 .gridBand {

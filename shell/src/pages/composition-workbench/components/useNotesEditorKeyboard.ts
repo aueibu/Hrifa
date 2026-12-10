@@ -17,8 +17,9 @@ import {
   resizeNotesByGrid,
 } from '../noteKeyboard';
 import { moveNotesOnRhythmRows, moveNotesOnRows } from '../notesEdits';
-import { selectIds, type NoteSelection } from '../noteSelection';
+import { itemsBand, selectIds, type NoteSelection } from '../noteSelection';
 import { describeNote } from './notesEditorController';
+import type { LoopChangeOptions } from './useLoopBandEdit';
 
 export const NOTES_EDITOR_PANEL_ID = 'notes-editor';
 
@@ -72,6 +73,7 @@ export interface UseNotesEditorKeyboardArgs {
   setSelection: (change: (current: NoteSelection) => NoteSelection) => void;
   setAnnouncement: (text: string) => void;
   setNotice: (text: string | null) => void;
+  onLoopChange?: (loop: { start: number; end: number }, options?: LoopChangeOptions) => void;
   onRevealNote: (noteId: string) => void;
 }
 
@@ -208,6 +210,24 @@ export function useNotesEditorKeyboard(args: UseNotesEditorKeyboardArgs) {
           if (!event.repeat) {
             runKeyAction('paste');
           }
+        },
+      },
+      {
+        id: 'notes-editor.loop-from-selection',
+        label: 'Set loop from selection',
+        scope: 'panel',
+        panelId: NOTES_EDITOR_PANEL_ID,
+        chords: [{ key: 'l', mod: true }],
+        when: (event) => !latestRef.current.picking && !isNativeControlArrowTarget(event),
+        run: () => {
+          const cur = latestRef.current;
+          const sel = cur.selectionRef.current;
+          const band = sel.kind === 'time' ? sel.range : itemsBand(sel);
+          if (!band || !(band.end > band.start) || !cur.onLoopChange) {
+            return false;
+          }
+          cur.onLoopChange({ start: band.start, end: band.end }, { enableLoop: true, exact: true });
+          return true;
         },
       },
     ]);

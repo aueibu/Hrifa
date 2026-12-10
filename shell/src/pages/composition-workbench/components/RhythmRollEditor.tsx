@@ -1,4 +1,13 @@
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from 'react';
 import { Menu, Text, Title } from '@mantine/core';
 import type { EditorTool } from '../../../components/EditorPalette';
 import {
@@ -13,6 +22,7 @@ import {
   type PianoRollViewState,
   type VelocityRamp,
 } from '../../../components/PianoRoll';
+import { isEditableTarget } from '../../../lib/commands';
 import { Button } from '../../../ui';
 import { useCompositionSettingsSelector } from '../compositionSettings';
 import { DATA_BLOCK_SLOT } from '../dataBlockEditorSession';
@@ -180,16 +190,21 @@ function RhythmRollEditorBody({ dataBlock }: DataBlockEditorProps) {
       if (length === null) {
         return null;
       }
-      const { loopStart, loopEnd } = readRhythmProperties(p, length);
-      return { length, loopStart, loopEnd };
+      const { loopStart, loopEnd, loopOn } = readRhythmProperties(p, length);
+      return { length, loopStart, loopEnd, loopOn };
     },
     [fallbackPulse]
   );
   const writeLoop = useCallback(
-    (p: DataPacket, fields: LoopFields, loop: { start: Rational; end: Rational }) =>
+    (
+      p: DataPacket,
+      fields: LoopFields,
+      loop: { start: Rational; end: Rational; enableLoop?: boolean }
+    ) =>
       editRhythmProperties(p, fields.length, fallbackPulse, {
         loopStart: loop.start,
         loopEnd: loop.end,
+        ...(loop.enableLoop ? { loopOn: true } : {}),
       }),
     [fallbackPulse]
   );
@@ -613,8 +628,35 @@ function RhythmRollEditorBody({ dataBlock }: DataBlockEditorProps) {
   const populatedLaneIds = new Set(rolled.entries.map((entry) => entry.rowId));
   const hasEmptyLane = rolled.voices.some((voice) => !populatedLaneIds.has(voice.id));
 
+  function handleEditorKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (
+      event.repeat ||
+      !(event.ctrlKey || event.metaKey) ||
+      event.altKey ||
+      event.shiftKey ||
+      event.key.toLowerCase() !== 'l' ||
+      isEditableTarget(event.target)
+    ) {
+      return;
+    }
+    const span =
+      selectedRange && selectedRange.end > selectedRange.start
+        ? { start: selectedRange.start, end: selectedRange.end }
+        : selectedEntriesSpan(rolled.entries, selectedIds);
+    if (!span) {
+      return;
+    }
+    event.preventDefault();
+    onLoopChange(span, { enableLoop: true, exact: true });
+  }
+
   return (
-    <div className={classes.editor} data-note-editor-scope="">
+    <div
+      className={classes.editor}
+      data-note-editor-scope=""
+      role="presentation"
+      onKeyDown={handleEditorKeyDown}
+    >
       <RhythmRollHeader
         name={dataBlock.name}
         entryCount={rolled.entries.length}
@@ -911,6 +953,26 @@ export function RhythmRollEditor({ dataBlock }: DataBlockEditorProps) {
 
 function ratioGridUnit(ratioText: string | null, optionQuarters: number | undefined) {
   return parseRatioGrid(ratioText) ? undefined : optionQuarters;
+}
+
+function selectedEntriesSpan(
+  entries: readonly RhythmAttackEntry[],
+  selectedIds: readonly string[]
+): { start: number; end: number } | null {
+  if (selectedIds.length === 0) {
+    return null;
+  }
+  const selected = new Set(selectedIds);
+  let start = Number.POSITIVE_INFINITY;
+  let end = Number.NEGATIVE_INFINITY;
+  for (const entry of entries) {
+    if (!selected.has(entry.id)) {
+      continue;
+    }
+    start = Math.min(start, entry.startQuarters);
+    end = Math.max(end, entry.startQuarters + entry.durationQuarters);
+  }
+  return Number.isFinite(start) && end > start ? { start, end } : null;
 }
 
 registerDataBlockEditor(RHYTHM_EDITOR_ID, RhythmRollEditor);

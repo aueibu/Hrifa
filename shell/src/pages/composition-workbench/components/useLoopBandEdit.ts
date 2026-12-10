@@ -12,6 +12,14 @@ export interface LoopFields {
   length: Rational;
   loopStart: Rational;
   loopEnd: Rational;
+  loopOn?: boolean;
+}
+
+export interface LoopChangeOptions {
+  /** Enable looping when setting the range (e.g. `Ctrl+L`). */
+  enableLoop?: boolean;
+  /** Keep the requested exact range clamped to `[0, length]` without body-sliding equal spans. */
+  exact?: boolean;
 }
 
 export type LoopWrite = { ok: true; packet: DataPacket } | { ok: false; error: string };
@@ -49,13 +57,13 @@ export function useLoopBandEdit(
   write: (
     packet: DataPacket,
     fields: LoopFields,
-    loop: { start: Rational; end: Rational }
+    loop: { start: Rational; end: Rational; enableLoop?: boolean }
   ) => LoopWrite
 ) {
   const { commitDataBlockEditById, latestDataBlockById } = useDeskActions();
   const { loading, locked } = useDeskStatus();
   return useCallback(
-    (loop: { start: number; end: number }) => {
+    (loop: { start: number; end: number }, options?: LoopChangeOptions) => {
       if (loading || locked) {
         return;
       }
@@ -67,23 +75,36 @@ export function useLoopBandEdit(
       if (!fields) {
         return;
       }
-      const clamped = clampLoopToLength(
-        loop,
-        { start: rationalToNumber(fields.loopStart), end: rationalToNumber(fields.loopEnd) },
-        rationalToNumber(fields.length)
-      );
+      const maxLen = rationalToNumber(fields.length);
+      const clamped = options?.exact
+        ? (() => {
+            const start = Math.max(0, loop.start);
+            const end = Math.min(maxLen, loop.end);
+            return end > start ? { start, end } : null;
+          })()
+        : clampLoopToLength(
+            loop,
+            { start: rationalToNumber(fields.loopStart), end: rationalToNumber(fields.loopEnd) },
+            maxLen
+          );
       if (!clamped) {
         return;
       }
       const start = fromQuarters(clamped.start);
       const end = fromQuarters(clamped.end);
+      const needsEnable = Boolean(options?.enableLoop && fields.loopOn === false);
       if (
+        !needsEnable &&
         compareRational(start, fields.loopStart) === 0 &&
         compareRational(end, fields.loopEnd) === 0
       ) {
         return;
       }
-      const edit = write(latest.packet, fields, { start, end });
+      const edit = write(latest.packet, fields, {
+        start,
+        end,
+        enableLoop: options?.enableLoop,
+      });
       if (edit.ok) {
         commitDataBlockEditById(blockId, edit.packet, LOOP_EDIT_OPERATION, {
           coalesceKey: `${blockId}:loopBand`,

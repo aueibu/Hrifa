@@ -105,10 +105,7 @@ export function ArrangerToolStrip({
   );
 }
 
-/**
- * The tool a key selects. Like the note editor, this runs from the panel's own key handler, so only
- * the panel that has focus (the one last clicked in) takes the digit; a text field never does.
- */
+/** The tool a key selects; text fields never claim it. */
 export function arrangerToolForKey(event: KeyboardEvent<HTMLElement>): ArrangerToolId | undefined {
   const target = event.target;
   if (
@@ -161,7 +158,8 @@ type ActiveGesture =
 export interface UseArrangerToolsOptions {
   snappedQuartersAt: (clientX: number, shiftKey: boolean) => number;
   pxPerQuarter: number;
-  stepQ: number;
+  stepQ: number | null;
+  beatStepQ?: number;
   rem: number;
   scrollerRef: { current: HTMLElement | null };
   laneEls: { current: Map<string, HTMLElement> };
@@ -175,6 +173,7 @@ export interface UseArrangerToolsOptions {
   updateSession: (patch: Partial<SceneSession>) => void;
   geometryOf: (item: PlacedRowObject) => { left: number; width: number };
   newEnv: () => OpEnv;
+  onLoopSelection?: (range: ArrangerRange | null, selectedIds: ReadonlySet<string>) => boolean;
 }
 
 /** Track-scoped Time Selection bands rendered inside `.content` using PianoRoll's `.range` recipe. */
@@ -313,6 +312,7 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
     snappedQuartersAt,
     pxPerQuarter,
     stepQ,
+    beatStepQ,
     rem,
     scrollerRef,
     laneEls,
@@ -326,6 +326,7 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
     updateSession,
     geometryOf,
     newEnv,
+    onLoopSelection,
   } = opts;
 
   const [tool, setToolState] = useState<ArrangerToolId>('pointer');
@@ -432,6 +433,7 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
     snappedQuartersAt,
     pxPerQuarter,
     stepQ,
+    beatStepQ,
     rem,
     boxes,
     shownEntries,
@@ -446,6 +448,7 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
     snappedQuartersAt,
     pxPerQuarter,
     stepQ,
+    beatStepQ,
     rem,
     boxes,
     shownEntries,
@@ -605,7 +608,8 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
           active.originRange.start,
           rawDeltaQ,
           cur.stepQ,
-          shiftKey
+          shiftKey,
+          cur.beatStepQ
         );
         const metrics = getTrackMetrics();
         const overTrackId = trackIdAtY(metrics.tracks, clientY) ?? active.startTrackId;
@@ -674,7 +678,8 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
           active.originRange.start,
           rawDeltaQ,
           cur.stepQ,
-          event.shiftKey
+          event.shiftKey,
+          cur.beatStepQ
         );
         const metrics = getTrackMetrics();
         const overTrackId = trackIdAtY(metrics.tracks, event.clientY) ?? active.startTrackId;
@@ -1079,6 +1084,19 @@ export function useArrangerTools(opts: UseArrangerToolsOptions) {
       setRange(null);
       clearSelection();
       return true;
+    }
+    if (
+      !event.repeat &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === 'l'
+    ) {
+      if (onLoopSelection?.(range, selectedIds)) {
+        event.preventDefault();
+        return true;
+      }
+      return false;
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
       event.preventDefault();

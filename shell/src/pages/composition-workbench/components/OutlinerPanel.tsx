@@ -29,7 +29,7 @@ import {
   type SceneOpResult,
 } from '../scene/sceneOps';
 import { MASTER_SELECTION_ID } from '../scene/sceneSession';
-import { objectDataOf } from '../scene/sceneTypes';
+import { objectDataOf, trackDataOf } from '../scene/sceneTypes';
 import { selectWithTab } from '../scene/selectWithTab';
 import {
   addTrack,
@@ -114,6 +114,23 @@ function OutlinerBody() {
     return true;
   });
 
+  const blockById = new Map(blocks.map((block) => [block.id, block]));
+  const returnTrackIds = new Set(
+    rows
+      .filter(
+        (row) => row.kind === 'track' && trackDataOf(blockById.get(row.id))?.isReturn === true
+      )
+      .map((row) => row.id)
+  );
+  const isReturnGroupRow = (row: OutlinerRow) =>
+    returnTrackIds.has(row.id) || (row.parentRowId !== null && returnTrackIds.has(row.parentRowId));
+  const mainRows = visible.filter((row) => !isReturnGroupRow(row));
+  const returnRows = visible.filter((row) => isReturnGroupRow(row));
+  const navigableIds =
+    scene === null
+      ? []
+      : [...mainRows.map((row) => row.id), ...returnRows.map((row) => row.id), MASTER_SELECTION_ID];
+
   function addAndSelect(result: SceneOpResult) {
     report(result);
     if (result.ok && result.created[0]) {
@@ -184,13 +201,14 @@ function OutlinerBody() {
     if (renamingId !== null) {
       return;
     }
-    const index = visible.findIndex((row) => row.id === selectedId);
+    const index = selectedId === null ? -1 : navigableIds.indexOf(selectedId);
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const next = event.key === 'ArrowDown' ? index + 1 : index - 1;
-      const target = visible[Math.max(0, Math.min(visible.length - 1, index < 0 ? 0 : next))];
-      if (target) {
-        select(target.id);
+      const targetId =
+        navigableIds[Math.max(0, Math.min(navigableIds.length - 1, index < 0 ? 0 : next))];
+      if (targetId) {
+        select(targetId);
       }
     } else if (event.key === 'F2' && selectedRow && writable) {
       event.preventDefault();
@@ -200,6 +218,104 @@ function OutlinerBody() {
       setConfirming(true);
     }
   }
+
+  const renderRow = (row: OutlinerRow) => (
+    <OutlinerRowView
+      key={row.id}
+      row={row}
+      selected={row.id === selectedId}
+      collapsed={collapsed.has(row.id)}
+      renaming={renamingId === row.id}
+      writable={writable}
+      draggable={
+        writable && (row.kind === 'object' || row.kind === 'track' || row.kind === 'collection')
+      }
+      dropPos={dropState?.id === row.id ? dropState.pos : undefined}
+      onDragStart={() => {
+        dragRef.current = row.id;
+      }}
+      onDragOver={(pos) => {
+        const accepts = dropAction(row, pos) !== null;
+        setDropState((current) =>
+          accepts ? { id: row.id, pos } : current?.id === row.id ? null : current
+        );
+        return accepts;
+      }}
+      onDrop={(pos) => {
+        const action = dropAction(row, pos);
+        dragRef.current = null;
+        setDropState(null);
+        if (action) {
+          report(editor.commit(action));
+        }
+      }}
+      onDragEnd={() => {
+        dragRef.current = null;
+        setDropState(null);
+      }}
+      onSelectParent={(parentId) => {
+        select(parentId);
+        treeRef.current?.focus();
+      }}
+      onSelect={() => {
+        select(row.id);
+        treeRef.current?.focus();
+      }}
+      onToggle={() =>
+        setCollapsed((current) => {
+          const next = new Set(current);
+          if (!next.delete(row.id)) {
+            next.add(row.id);
+          }
+          return next;
+        })
+      }
+      onStartRename={() => writable && setRenamingId(row.id)}
+      onOpenObject={
+        row.kind === 'object'
+          ? () => {
+              select(row.id);
+              const primaryId = objectDataOf(blocks.find((block) => block.id === row.id))
+                ?.primaryDataRef?.id;
+              if (primaryId && openDataBlock) {
+                openDataBlock(primaryId);
+              } else if (writable) {
+                setRenamingId(row.id);
+              }
+            }
+          : undefined
+      }
+      onRename={(name) => {
+        setRenamingId(null);
+        if (name !== null && name.trim() !== row.name) {
+          report(editor.commit((list) => renameBlock(list, row.id, name)));
+        }
+        treeRef.current?.focus();
+      }}
+      onMute={() => report(editor.commit((list) => setMute(list, row.id, !row.mute)))}
+      soloInFront={soloInFront}
+      onSolo={(modifiers) => {
+        if (!scene) {
+          return;
+        }
+        if (modifiers.soloInFront) {
+          const nextSif = !soloInFrontNow();
+          updateSettings({ soloInFront: nextSif });
+          if (nextSif && !row.solo) {
+            report(
+              editor.commit((list) => toggleSceneSolo(list, scene.id, row.id, { additive: false }))
+            );
+          }
+          return;
+        }
+        report(
+          editor.commit((list) =>
+            toggleSceneSolo(list, scene.id, row.id, { additive: modifiers.additive })
+          )
+        );
+      }}
+    />
+  );
 
   return (
     <section className={`${classes.panel} ${classes.outliner}`} aria-label="Outliner">
@@ -367,128 +483,40 @@ function OutlinerBody() {
         tabIndex={0}
         onKeyDown={onKeyDown}
       >
-        {scene === null ? (
-          <Text className={classes.empty}>
-            {scenes.length === 0 ? 'No scene yet.' : 'Choose a scene.'}
-          </Text>
-        ) : rows.length === 0 ? (
-          <Text className={classes.empty}>Nothing in this scene yet.</Text>
-        ) : (
-          visible.map((row) => (
-            <OutlinerRowView
-              key={row.id}
-              row={row}
-              selected={row.id === selectedId}
-              collapsed={collapsed.has(row.id)}
-              renaming={renamingId === row.id}
+        <div className={classes.treeBody} data-testid="outliner-scroll-body">
+          {scene === null ? (
+            <Text className={classes.empty}>
+              {scenes.length === 0 ? 'No scene yet.' : 'Choose a scene.'}
+            </Text>
+          ) : mainRows.length === 0 ? (
+            <Text className={classes.empty}>
+              {rows.length === 0 ? 'Nothing in this scene yet.' : 'No tracks yet.'}
+            </Text>
+          ) : (
+            mainRows.map(renderRow)
+          )}
+        </div>
+        {scene !== null && (
+          <div
+            className={classes.pinnedFooter}
+            data-testid="outliner-pinned-footer"
+            data-role="outliner-pinned-footer"
+          >
+            {returnRows.map(renderRow)}
+            <OutlinerMasterRowView
+              row={outlinerMasterRow(blocks, scene.id)}
+              selected={selectedId === MASTER_SELECTION_ID}
               writable={writable}
-              draggable={
-                writable &&
-                (row.kind === 'object' || row.kind === 'track' || row.kind === 'collection')
-              }
-              dropPos={dropState?.id === row.id ? dropState.pos : undefined}
-              onDragStart={() => {
-                dragRef.current = row.id;
-              }}
-              onDragOver={(pos) => {
-                const accepts = dropAction(row, pos) !== null;
-                setDropState((current) =>
-                  accepts ? { id: row.id, pos } : current?.id === row.id ? null : current
-                );
-                return accepts;
-              }}
-              onDrop={(pos) => {
-                const action = dropAction(row, pos);
-                dragRef.current = null;
-                setDropState(null);
-                if (action) {
-                  report(editor.commit(action));
-                }
-              }}
-              onDragEnd={() => {
-                dragRef.current = null;
-                setDropState(null);
-              }}
-              onSelectParent={(parentId) => {
-                select(parentId);
-                treeRef.current?.focus();
-              }}
               onSelect={() => {
-                select(row.id);
+                select(MASTER_SELECTION_ID);
                 treeRef.current?.focus();
               }}
-              onToggle={() =>
-                setCollapsed((current) => {
-                  const next = new Set(current);
-                  if (!next.delete(row.id)) {
-                    next.add(row.id);
-                  }
-                  return next;
-                })
-              }
-              onStartRename={() => writable && setRenamingId(row.id)}
-              onOpenObject={
-                row.kind === 'object'
-                  ? () => {
-                      select(row.id);
-                      const primaryId = objectDataOf(blocks.find((block) => block.id === row.id))
-                        ?.primaryDataRef?.id;
-                      if (primaryId && openDataBlock) {
-                        openDataBlock(primaryId);
-                      } else if (writable) {
-                        setRenamingId(row.id);
-                      }
-                    }
-                  : undefined
-              }
-              onRename={(name) => {
-                setRenamingId(null);
-                if (name !== null && name.trim() !== row.name) {
-                  report(editor.commit((list) => renameBlock(list, row.id, name)));
-                }
-                treeRef.current?.focus();
-              }}
-              onMute={() => report(editor.commit((list) => setMute(list, row.id, !row.mute)))}
-              soloInFront={soloInFront}
-              onSolo={(modifiers) => {
-                if (!scene) {
-                  return;
-                }
-                if (modifiers.soloInFront) {
-                  const nextSif = !soloInFrontNow();
-                  updateSettings({ soloInFront: nextSif });
-                  if (nextSif && !row.solo) {
-                    report(
-                      editor.commit((list) =>
-                        toggleSceneSolo(list, scene.id, row.id, { additive: false })
-                      )
-                    );
-                  }
-                  return;
-                }
-                report(
-                  editor.commit((list) =>
-                    toggleSceneSolo(list, scene.id, row.id, { additive: modifiers.additive })
-                  )
-                );
+              onMute={() => {
+                const next = !outlinerMasterRow(blocks, scene.id).mute;
+                report(editor.commit((list) => setMasterMute(list, scene.id, next)));
               }}
             />
-          ))
-        )}
-        {scene !== null && (
-          <OutlinerMasterRowView
-            row={outlinerMasterRow(blocks, scene.id)}
-            selected={selectedId === MASTER_SELECTION_ID}
-            writable={writable}
-            onSelect={() => {
-              select(MASTER_SELECTION_ID);
-              treeRef.current?.focus();
-            }}
-            onMute={() => {
-              const next = !outlinerMasterRow(blocks, scene.id).mute;
-              report(editor.commit((list) => setMasterMute(list, scene.id, next)));
-            }}
-          />
+          </div>
         )}
       </div>
     </section>

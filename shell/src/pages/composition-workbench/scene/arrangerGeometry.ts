@@ -3,6 +3,8 @@ import {
   addRational,
   compareRational,
   rational,
+  rationalFromNumber,
+  rationalToNumber,
   subtractRational,
   type Rational,
 } from '../musicalTime';
@@ -53,12 +55,135 @@ export function pxToRational(px: number, pxPerQuarter = PIXELS_PER_QUARTER): Rat
   return rational(Math.round(pxToQuarters(px, pxPerQuarter) * 960), 960);
 }
 
+/** User-selectable grid snap modes for the Arranger timeline. */
+export type ArrangerGridMode = 'auto' | 'bar' | 'beat' | '1/2' | '1/4' | '1/8' | '1/16' | 'off';
+
+export interface ArrangerGridOption {
+  id: ArrangerGridMode;
+  label: string;
+}
+
+export const ARRANGER_GRID_OPTIONS: readonly ArrangerGridOption[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'bar', label: 'Bar' },
+  { id: 'beat', label: 'Beat' },
+  { id: '1/2', label: '1/2' },
+  { id: '1/4', label: '1/4' },
+  { id: '1/8', label: '1/8' },
+  { id: '1/16', label: '1/16' },
+  { id: 'off', label: 'Off' },
+];
+
+/** Exact snap step in quarter notes for the active Arranger grid mode, or null when Off. */
+export function arrangerGridStep(
+  mode: ArrangerGridMode,
+  meter: string,
+  autoSpacingQuarters: number
+): Rational | null {
+  switch (mode) {
+    case 'off':
+      return null;
+    case 'bar':
+      return barQuarters(meter);
+    case 'beat':
+      return beatStep(meter);
+    case '1/2':
+      return rational(2, 1);
+    case '1/4':
+      return rational(1, 1);
+    case '1/8':
+      return rational(1, 2);
+    case '1/16':
+      return rational(1, 4);
+    case 'auto':
+      return Number.isFinite(autoSpacingQuarters) && autoSpacingQuarters > 0
+        ? rationalFromNumber(autoSpacingQuarters)
+        : beatStep(meter);
+  }
+}
+
+/** Visual grid unit in quarter notes for `gridDensity` / `gridLevel`, or undefined when following zoom. */
+export function arrangerGridUnitQuarters(
+  mode: ArrangerGridMode,
+  meter: string
+): number | undefined {
+  if (mode === 'auto' || mode === 'off') {
+    return undefined;
+  }
+  const step = arrangerGridStep(mode, meter, 1);
+  return step ? rationalToNumber(step) : undefined;
+}
+
 /**
- * The step a drag snaps to: the beat grid, or null (free, at tick resolution) while Shift inverts it
- * (Bitwig, "SHIFT temporarily inverts the snapping behavior"). Snapping is on by default.
+ * The step a drag snaps to: `gridStep` (or beat grid when omitted), or null while Shift inverts it
+ * (Bitwig: Shift temporarily turns snapping off when grid is On, or snaps to beat when grid is Off).
  */
-export const dragStep = (meter: string, shiftKey: boolean): Rational | null =>
-  shiftKey ? null : beatStep(meter);
+export function dragStep(
+  meter: string,
+  shiftKey: boolean,
+  gridStep?: Rational | null
+): Rational | null {
+  if (gridStep === undefined) {
+    return shiftKey ? null : beatStep(meter);
+  }
+  if (gridStep === null) {
+    return shiftKey ? beatStep(meter) : null;
+  }
+  return shiftKey ? null : gridStep;
+}
+
+/** Step in plain quarter numbers for snapping (`0` when free). */
+export function snapStepQuarters(
+  meter: string,
+  shiftKey: boolean,
+  gridStep?: Rational | null
+): number {
+  const step = dragStep(meter, shiftKey, gridStep);
+  return step ? rationalToNumber(step) : 0;
+}
+
+/** Snaps `rawQuarters` to the active step (or returns `rawQuarters` when free). */
+export function snapQuarters(
+  rawQuarters: number,
+  meter: string,
+  shiftKey: boolean,
+  gridStep?: Rational | null
+): number {
+  const stepQ = snapStepQuarters(meter, shiftKey, gridStep);
+  return stepQ > 0 ? Math.round(rawQuarters / stepQ) * stepQ : rawQuarters;
+}
+
+/** Loop span from active time selection, else min..max span of selected clips, or null. */
+export function arrangerLoopSelectionSpan(
+  range: { start: number; end: number } | null,
+  selectedIds: Iterable<string>,
+  placed: ReadonlyMap<string, { world: Rational; duration: Rational }>
+): { startQuarters: number; endQuarters: number } | null {
+  if (
+    range !== null &&
+    Number.isFinite(range.start) &&
+    Number.isFinite(range.end) &&
+    range.end > range.start
+  ) {
+    return { startQuarters: Math.max(0, range.start), endQuarters: range.end };
+  }
+  let minStart = Infinity;
+  let maxEnd = -Infinity;
+  for (const id of selectedIds) {
+    const item = placed.get(id);
+    if (!item) {
+      continue;
+    }
+    const start = rationalToNumber(item.world);
+    const end = rationalToNumber(addRational(item.world, item.duration));
+    minStart = Math.min(minStart, start);
+    maxEnd = Math.max(maxEnd, end);
+  }
+  if (minStart === Infinity || maxEnd <= minStart) {
+    return null;
+  }
+  return { startQuarters: Math.max(0, minStart), endQuarters: maxEnd };
+}
 
 /** What an object looks like when a drag starts. */
 export interface DragBase {
@@ -204,21 +329,31 @@ export function dragMove(state: DragState, clientX: number, shift: boolean): Dra
   };
 }
 
+/** Minimum clip duration for resize/shared-edge drags: lowers to sub-beat `gridStep` when finer than a beat. */
+export function dragMinDuration(meter: string, gridStep?: Rational | null): Rational {
+  const beat = beatStep(meter);
+  return gridStep !== undefined && gridStep !== null && compareRational(gridStep, beat) < 0
+    ? gridStep
+    : beat;
+}
+
 /** What to show while the drag is live: the old span exactly until the threshold is passed. */
 export function dragLive(
   state: DragState,
   meter: string,
-  pxPerQuarter = PIXELS_PER_QUARTER
+  pxPerQuarter = PIXELS_PER_QUARTER,
+  gridStep?: Rational | null
 ): DragResult {
   if (!state.moved) {
     return { start: state.base.relativeStart, duration: state.base.duration };
   }
+  const minimum = dragMinDuration(meter, gridStep);
   return dragOutcome(
     state.kind,
     state.base,
     state.deltaPx,
-    dragStep(meter, state.shift),
-    beatStep(meter),
+    dragStep(meter, state.shift, gridStep),
+    minimum,
     state.room,
     pxPerQuarter
   );
@@ -261,13 +396,14 @@ export function dragRelease(
   clientX: number,
   shift: boolean,
   meter: string,
-  pxPerQuarter = PIXELS_PER_QUARTER
+  pxPerQuarter = PIXELS_PER_QUARTER,
+  gridStep?: Rational | null
 ): DragCommit | null {
   const final = dragMove(state, clientX, shift);
   if (!final.moved) {
     return null;
   }
-  const outcome = dragLive(final, meter, pxPerQuarter);
+  const outcome = dragLive(final, meter, pxPerQuarter, gridStep);
   const unchanged =
     final.kind === 'move'
       ? compareRational(outcome.start, state.base.relativeStart) === 0

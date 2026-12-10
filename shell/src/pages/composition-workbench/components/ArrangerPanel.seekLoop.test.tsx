@@ -18,6 +18,7 @@ import {
   sceneBlock,
   trackBlock,
 } from '../scene/sceneTestHelpers';
+import { setArrangerGridMode } from './ArrangerGridControl';
 import { ArrangerPanel } from './ArrangerPanel';
 import { mockEngine, mockEngineState } from './sceneEngineMock';
 import { TransportBar } from './TransportBar';
@@ -284,5 +285,47 @@ describe('Arranger ruler seek, loop region, and Spacebar play/pause', () => {
       expect(headers[1].textContent).toContain('Alpha');
       expect(headers.at(-1)?.textContent).toContain('Master');
     });
+  });
+
+  it('loop band drag obeys selected Arranger grid mode (1/8 and Off)', async () => {
+    setArrangerGridMode('auto');
+    try {
+      await renderArrangerOnly();
+      fireEvent.click(screen.getByRole('button', { name: 'Loop' }));
+      fireEvent.click(screen.getByTestId('arranger-grid-menu'));
+      fireEvent.click(await screen.findByRole('menuitem', { name: '1/8' }));
+
+      const loopBand = screen.getByTestId('arranger-loop-band');
+      loopBand.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          right: 4 * PIXELS_PER_QUARTER,
+          bottom: 5,
+          width: 4 * PIXELS_PER_QUARTER,
+          height: 5,
+        }) as DOMRect;
+      fireEvent.pointerDown(loopBand, {
+        button: 0,
+        clientX: 4 * PIXELS_PER_QUARTER - 2,
+        clientY: 2,
+        pointerId: 5,
+      });
+      fireEvent.pointerMove(loopBand, {
+        button: 0,
+        clientX: 4.6 * PIXELS_PER_QUARTER - 2,
+        clientY: 2,
+        pointerId: 5,
+      });
+      fireEvent.pointerUp(loopBand, {
+        button: 0,
+        clientX: 4.6 * PIXELS_PER_QUARTER - 2,
+        clientY: 2,
+        pointerId: 5,
+      });
+      expect(transportStore.getSnapshot().loop.endQuarters).toBe(4.5);
+    } finally {
+      setArrangerGridMode('auto');
+    }
   });
 });

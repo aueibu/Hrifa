@@ -24,6 +24,7 @@ import {
 } from '../scene/sceneTypes';
 import type { SharedData } from '../scene/sharedData';
 import type { FollowMode } from './arrangerFollow';
+import { ArrangerGridControl } from './ArrangerGridControl';
 import { DataBlockPreview } from './DataBlockPreview';
 import { TabIcon } from './PropertiesTabs';
 import { VuGainPill } from './VuGainPill';
@@ -421,6 +422,7 @@ export function ArrangerToolbar({
       <span className={classes.status} role="status" title={message}>
         {message}
       </span>
+      <ArrangerGridControl />
       <Button
         size="compact-xs"
         variant={follow.on ? 'light' : 'default'}

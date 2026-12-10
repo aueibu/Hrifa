@@ -729,11 +729,21 @@ describe('the Master row (M4f)', () => {
     expect(rows.slice(0, -2).map((row) => row.getAttribute('data-lane'))).toEqual(['t1', 't2']);
   });
 
-  it('an empty scene still shows the Master row and the empty message', async () => {
+  it('an empty scene still shows the Master row, sticky left filler, dimmed empty state, and top ruler labels', async () => {
     renderBottom([sceneBlock('scene-1', 'root'), collectionBlock('root', [])]);
     await screen.findByRole('button', { name: 'Mute Master' });
     expect(screen.getByText('Nothing in this scene yet.')).toBeTruthy();
     expect(document.querySelector('[data-role="arranger-bottom"]')).not.toBeNull();
+    const content = document.querySelector('[data-empty="true"]');
+    expect(content).not.toBeNull();
+
+    // Ruler .markLabel elements render directly inside .ruler (never nested inside .rulerTick)
+    const ruler = screen.getByTestId('arranger-ruler');
+    const directLabels = Array.from(ruler.children).filter((el) =>
+      el.className.includes('markLabel')
+    );
+    expect(directLabels.length).toBeGreaterThan(0);
+    expect(ruler.querySelector('[class*="rulerTick"] [class*="markLabel"]')).toBeNull();
   });
 
   it('a clip dragged onto a return-track row lands on that track', async () => {
