@@ -52,4 +52,4 @@ None. (License: "choice 1", notes-only samples; see `ARC.md` C0.)
 - The `check:expressive-midi` precondition is checked before M2, not M1: M1 is Python only and touches no TS, and this worktree needs `node_modules` first.
 
 ## Next action
-M4: write `PROPOSAL.next-arc.md` (ARC M4 scope; `tuned` is the baseline to beat; listening questions per variable); human choices; then the arc gate once with the human's explicit yes.
+M4: human answered Choices 1 to 4 (quoted in `PROPOSAL.next-arc.md`: performance data; piano for phrase shape + strings for within-note swell; browser; non-commercial-trained models may ship marked CC BY-NC-SA). Remaining: the arc gate once via `node scripts/gate-receipt.mjs check:expressive-midi --arc expressive-midi`, only with the human's explicit yes; then close and archive.
