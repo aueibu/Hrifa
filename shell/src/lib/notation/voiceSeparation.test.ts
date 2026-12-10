@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edoPitch } from '../pitch-output/pitch';
+import { edoPitch, pitchFromMidicents } from '../pitch-output/pitch';
 import { NATURAL_GLYPH, SAGITTAL_SHARP_GLYPH } from './keySignature';
 import { buildMeasureGrid } from './rhythmSpelling';
 import {
@@ -293,5 +293,223 @@ describe('voiceSeparation', () => {
     expect(heldNote.tieStart).toBe(false);
     expect(heldNote.printedAccidental).toBeNull();
     expect(heldNote.dynamic).toBeUndefined();
+  });
+});
+
+describe('voiceSeparation two-line streams (M2c, option D)', () => {
+  const mk = (id: string, midi: number, onset: [number, number?], dur: [number, number?]) => ({
+    id,
+    sourceObjectId: 'clip',
+    pitch: pitchFromMidicents(midi * 100),
+    onset: rat(onset[0], onset[1] ?? 1),
+    duration: rat(dur[0], dur[1] ?? 1),
+    velocity: 0.6,
+  });
+
+  /** voiceIndex and item kind per source note id, over all bars. */
+  const placement = (measures: ReturnType<typeof separateMeasureVoices>) => {
+    const out = new Map<string, { voice: number; kind: string }>();
+    for (const measure of measures) {
+      for (const voice of measure.voices) {
+        for (const item of voice.items) {
+          if (item.kind === 'note') {
+            out.set(item.note.sourceNoteId, { voice: voice.voiceIndex, kind: 'note' });
+          } else if (item.kind === 'chord') {
+            for (const n of item.notes) {
+              out.set(n.sourceNoteId, { voice: voice.voiceIndex, kind: 'chord' });
+            }
+          }
+        }
+      }
+    }
+    return out;
+  };
+  const chordCount = (measures: ReturnType<typeof separateMeasureVoices>) =>
+    measures.flatMap((m) => m.voices.flatMap((v) => v.items)).filter((i) => i.kind === 'chord')
+      .length;
+
+  it('row 1: bwv66.6 bar 1 treble, S voice 0 and A voice 1, no chords (other bar has separate lines)', () => {
+    const grid = buildMeasureGrid(rat(8));
+    const notes = [
+      mk('S1', 69, [0], [1]),
+      mk('S2', 71, [1], [1]),
+      mk('S3', 73, [2], [1]),
+      mk('S4', 76, [3], [1]),
+      mk('A1', 66, [0], [1]),
+      mk('A2', 64, [1], [1]),
+      mk('A3', 64, [2], [1]),
+      mk('A4', 64, [3], [1]),
+      // bar 2: lines move separately
+      mk('S5', 76, [4], [2]),
+      mk('S6', 74, [6], [2]),
+      mk('A5', 64, [4], [1, 2]),
+      mk('A6', 62, [9, 2], [1, 2]),
+      mk('A7', 64, [5], [1, 2]),
+      mk('A8', 66, [11, 2], [1, 2]),
+      mk('A9', 64, [6], [2]),
+    ];
+    const measures = separateMeasureVoices(notes, grid, 0);
+    expect(chordCount(measures)).toBe(0);
+    const placed = placement(measures);
+    for (const id of ['S1', 'S2', 'S3', 'S4', 'S5', 'S6']) {
+      expect(placed.get(id)).toEqual({ voice: 0, kind: 'note' });
+    }
+    for (const id of ['A1', 'A2', 'A3', 'A4', 'A5', 'A9']) {
+      expect(placed.get(id)).toEqual({ voice: 1, kind: 'note' });
+    }
+    expect(measures[0].voices.map((v) => v.stemDirection)).toEqual(['up', 'down']);
+  });
+
+  it('row 2: bwv66.6 bar 4 bass, T voice 0 and B voice 1', () => {
+    const grid = buildMeasureGrid(rat(4));
+    const notes = [
+      mk('T1', 59, [0], [1]),
+      mk('T2', 59, [1], [1]),
+      mk('T3', 59, [2], [1, 2]),
+      mk('T4', 57, [5, 2], [1, 2]),
+      mk('T5', 56, [3], [1]),
+      mk('B1', 56, [0], [1, 2]),
+      mk('B2', 54, [1, 2], [1, 2]),
+      mk('B3', 56, [1], [1, 2]),
+      mk('B4', 57, [3, 2], [1, 2]),
+      mk('B5', 59, [2], [1, 2]),
+      mk('B6', 47, [5, 2], [1, 2]),
+      mk('B7', 49, [3], [1]),
+    ];
+    const measures = separateMeasureVoices(notes, grid, 0);
+    expect(chordCount(measures)).toBe(0);
+    const placed = placement(measures);
+    // T1/T2 sound together with B1/B3 at different pitches; T3 and B5 form a unison at beat 2.
+    for (const id of ['T1', 'T2', 'T4', 'T5']) {
+      expect(placed.get(id)).toEqual({ voice: 0, kind: 'note' });
+    }
+    for (const id of ['B1', 'B2', 'B3', 'B4', 'B6', 'B7']) {
+      expect(placed.get(id)).toEqual({ voice: 1, kind: 'note' });
+    }
+    expect([placed.get('T3')?.voice, placed.get('B5')?.voice].sort()).toEqual([0, 1]);
+  });
+
+  it('row 3: bwv324 bar 6 end, unison E4 gives one E4 in each voice', () => {
+    const grid = buildMeasureGrid(rat(8));
+    const notes: NotationNoteInput[] = [];
+    for (let k = 0; k < 8; k += 1) {
+      notes.push(mk(`S${k}`, 69, [k, 4], [1, 4]), mk(`A${k}`, 62, [k, 4], [1, 4]));
+    }
+    notes.push(mk('S8', 64, [2], [2]), mk('A8', 64, [2], [2]));
+    // bar 2: lines move separately so the clip is two-line
+    notes.push(mk('S9', 69, [4], [4]), mk('A9', 62, [4], [2]), mk('A10', 64, [6], [2]));
+    const measures = separateMeasureVoices(notes, grid, 0);
+    expect(chordCount(measures)).toBe(0);
+    const placed = placement(measures);
+    for (let k = 0; k < 8; k += 1) {
+      expect(placed.get(`S${k}`)).toEqual({ voice: 0, kind: 'note' });
+      expect(placed.get(`A${k}`)).toEqual({ voice: 1, kind: 'note' });
+    }
+    // Unison: the rule cannot tell the two E4s apart, so one note lands in each voice.
+    expect(placed.get('S8')?.kind).toBe('note');
+    expect(placed.get('A8')?.kind).toBe('note');
+    expect([placed.get('S8')?.voice, placed.get('A8')?.voice].sort()).toEqual([0, 1]);
+  });
+
+  it('row 4: parallel thirds with no separate lines stay 3 chords in one voice', () => {
+    const grid = buildMeasureGrid(rat(4));
+    const notes = [
+      mk('L1', 60, [0], [1]),
+      mk('U1', 64, [0], [1]),
+      mk('L2', 62, [1], [1]),
+      mk('U2', 65, [1], [1]),
+      mk('L3', 64, [2], [1]),
+      mk('U3', 67, [2], [1]),
+    ];
+    const measures = separateMeasureVoices(notes, grid, 0);
+    expect(measures[0].voices).toHaveLength(1);
+    expect(measures[0].voices[0].items.filter((i) => i.kind === 'chord')).toHaveLength(3);
+  });
+
+  it('a clip with a 3-note chord and a moving line keeps today behavior (chord stays)', () => {
+    const grid = buildMeasureGrid(rat(4));
+    const notes = [
+      mk('C1', 60, [0], [2]),
+      mk('C2', 64, [0], [2]),
+      mk('C3', 67, [0], [2]),
+      mk('M1', 72, [2], [1]),
+      mk('M2', 74, [3], [1]),
+      mk('X1', 48, [1], [1]),
+    ];
+    const measures = separateMeasureVoices(notes, grid, 0);
+    const chords = measures[0].voices.flatMap((v) => v.items).filter((i) => i.kind === 'chord');
+    expect(chords).toHaveLength(1);
+    expect(chords[0].kind === 'chord' && chords[0].notes).toHaveLength(3);
+  });
+
+  it('lower line entering first still ends up as voice 1 (upper is voice 0)', () => {
+    const grid = buildMeasureGrid(rat(4));
+    const notes = [mk('L1', 48, [0], [2]), mk('U1', 72, [1], [2])];
+    const measures = separateMeasureVoices(notes, grid, 0);
+    expect(chordCount(measures)).toBe(0);
+    const placed = placement(measures);
+    expect(placed.get('U1')).toEqual({ voice: 0, kind: 'note' });
+    expect(placed.get('L1')).toEqual({ voice: 1, kind: 'note' });
+  });
+
+  it('a lone note with both lines free goes to the line whose last pitch is nearer', () => {
+    const grid = buildMeasureGrid(rat(4));
+    // U 72 ends at 2, L 48 ends at 1; at beat 2 both are free and 50 is nearer to line 1 (48).
+    const notes = [mk('U1', 72, [0], [2]), mk('L1', 48, [0], [1]), mk('N1', 50, [2], [1])];
+    const placed = placement(separateMeasureVoices(notes, grid, 0));
+    expect(placed.get('U1')?.voice).toBe(0);
+    expect(placed.get('L1')?.voice).toBe(1);
+    expect(placed.get('N1')).toEqual({ voice: 1, kind: 'note' });
+  });
+
+  it('a line resting a whole bar keeps the other line voice index; the resting voice holds only rests', () => {
+    const grid = buildMeasureGrid(rat(12));
+    const notes = [
+      mk('U1', 72, [0], [2]),
+      mk('L1', 48, [0], [1]),
+      mk('L2', 50, [1], [1]),
+      mk('U2', 74, [4], [4]),
+      mk('L3', 48, [8], [4]),
+    ];
+    const measures = separateMeasureVoices(notes, grid, 0);
+    const noteVoices = (m: number) =>
+      measures[m].voices
+        .filter((v) => v.items.some((i) => i.kind === 'note' || i.kind === 'chord'))
+        .map((v) => v.voiceIndex);
+    expect(noteVoices(1)).toEqual([0]);
+    expect(noteVoices(2)).toEqual([1]);
+    const placed = placement(measures);
+    expect(placed.get('U2')?.voice).toBe(0);
+    expect(placed.get('L3')?.voice).toBe(1);
+  });
+
+  it('several streams on one staff never fuse the two lines of one stream into chords', () => {
+    const grid = buildMeasureGrid(rat(8));
+    const ids = (sourceObjectId: string, list: NotationNoteInput[]) =>
+      list.map((n) => ({ ...n, sourceObjectId }));
+    const upper = [72, 74, 76, 77];
+    const lower = [60, 62, 64, 65];
+    const stream = ids('a', [
+      ...upper.map((m, k) => mk(`aU${k}`, m, [k], [1])),
+      ...lower.map((m, k) => mk(`aL${k}`, m, [k], [1])),
+      // bar 2: the lines move separately, so the stream is two-line
+      mk('aU4', 72, [4], [4]),
+      mk('aL4', 60, [4], [2]),
+      mk('aL5', 62, [6], [2]),
+    ]);
+    const third = ids('c', [mk('c0', 90, [0], [2]), mk('c1', 90, [2], [2])]);
+    const measures = separateMeasureVoices([...stream, ...third], grid, 0);
+    const items = measures.flatMap((m) => m.voices.flatMap((v) => v.items));
+    const linesPerChord = items.map((item) =>
+      item.kind === 'chord'
+        ? new Set(
+            item.notes
+              .map((n) => n.sourceNoteId)
+              .filter((id) => id.startsWith('a'))
+              .map((id) => id.charAt(1))
+          ).size
+        : 0
+    );
+    expect(Math.max(...linesPerChord)).toBeLessThanOrEqual(1);
   });
 });

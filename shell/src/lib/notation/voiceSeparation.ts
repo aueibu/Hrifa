@@ -2,6 +2,13 @@ import { pitchToMidicents } from '../pitch-output/pitch';
 import { inferVoiceExpressions, type NoteExpressionAnnotation } from './expressionInference';
 import { createBarAccidentalMemory, spellNoteInMeasure, type KeySpelledNote } from './keySignature';
 import {
+  assignTwoLines,
+  holdsOppositeLines,
+  laneLineKeys,
+  LEGATO_OVERHANG_RATIO,
+  type LineIndex,
+} from './lineFollowing';
+import {
   canUseStaccatoShorthand,
   decomposeGapToRests,
   quantizeQuarterTo32nd,
@@ -40,9 +47,12 @@ interface PreparedSlice {
   readonly snappedStaccato: boolean;
   readonly expression: NoteExpressionAnnotation | undefined;
   readonly tuplet?: ScoreTupletSpec;
+  /** Set only for notes of a two-line stream (`lineFollowing.ts`): 0 = upper, 1 = lower. */
+  readonly line?: LineIndex;
 }
 
 interface TupletRestEntry {
+  readonly line?: LineIndex;
   readonly streamId: string;
   readonly localOnset: NotationRational;
   readonly duration: NotationRational;
@@ -141,7 +151,7 @@ export function partitionStreamIntoVoiceLanes(
           continue;
         }
         const overhang = laneEndNum - bucketOnsetNum;
-        if (overhang > 0 && overhang <= interOnset * 0.25 + 1e-9) {
+        if (overhang > 0 && overhang <= interOnset * LEGATO_OVERHANG_RATIO + 1e-9) {
           chosenIdx = i;
           break;
         }
@@ -189,21 +199,26 @@ function prepareSlicesByMeasure(
   const slicesByMeasure = new Map<number, PreparedSlice[]>();
   const tupletRestsByMeasure = new Map<number, TupletRestEntry[]>();
 
+  // Line of the lane being processed (two-line streams only); stamped on slices and tuplet rests.
+  let currentLine: LineIndex | undefined;
+
   const pushSlice = (measureIndex: number, prepared: PreparedSlice) => {
+    const stamped = currentLine === undefined ? prepared : { ...prepared, line: currentLine };
     const barList = slicesByMeasure.get(measureIndex);
     if (barList) {
-      barList.push(prepared);
+      barList.push(stamped);
     } else {
-      slicesByMeasure.set(measureIndex, [prepared]);
+      slicesByMeasure.set(measureIndex, [stamped]);
     }
   };
 
   const pushTupletRest = (measureIndex: number, rest: TupletRestEntry) => {
+    const stamped = currentLine === undefined ? rest : { ...rest, line: currentLine };
     const barList = tupletRestsByMeasure.get(measureIndex);
     if (barList) {
-      barList.push(rest);
+      barList.push(stamped);
     } else {
-      tupletRestsByMeasure.set(measureIndex, [rest]);
+      tupletRestsByMeasure.set(measureIndex, [stamped]);
     }
   };
 
@@ -221,10 +236,15 @@ function prepareSlicesByMeasure(
       return pitchToMidicents(a.pitch) - pitchToMidicents(b.pitch);
     });
 
-    const voiceLanes = partitionStreamIntoVoiceLanes(exactSorted);
+    // Two-line streams follow each line note to note; every other stream keeps lane partitioning.
+    const lineOf = assignTwoLines(exactSorted);
+    const voiceLanes = lineOf
+      ? [0, 1].map((line) => exactSorted.filter((n) => lineOf.get(n.id) === line))
+      : partitionStreamIntoVoiceLanes(exactSorted);
 
     for (let laneIdx = 0; laneIdx < voiceLanes.length; laneIdx += 1) {
       const laneNotes = voiceLanes[laneIdx];
+      currentLine = lineOf ? (laneIdx === 0 ? 0 : 1) : undefined;
       const exactOnsets: NotationRational[] = [];
       const exactMaxDurByOnset = new Map<string, NotationRational>();
       for (const note of laneNotes) {
@@ -930,8 +950,23 @@ export function separateMeasureVoices(
     }
 
     const allLanes: ChordEvent[][] = [];
+    let forcedBuckets: ChordEvent[][] | undefined;
     for (const [streamId, streamSlices] of slicesByStream) {
       const streamRests = restsByStream.get(streamId) ?? [];
+      if (streamSlices[0].line !== undefined) {
+        // Two-line stream: one event list per line, never fused across lines.
+        const byLine = [0, 1].map((line) => [
+          ...groupStreamSlicesIntoEvents(
+            streamSlices.filter((s) => s.line === line),
+            streamRests.filter((r) => r.line === line)
+          ),
+        ]);
+        allLanes.push(...byLine);
+        if (slicesByStream.size === 1) {
+          forcedBuckets = byLine;
+        }
+        continue;
+      }
       const events = groupStreamSlicesIntoEvents(streamSlices, streamRests);
       const streamLanes = partitionIntoNonOverlappingLanes(events);
       for (const lane of streamLanes) {
@@ -952,7 +987,9 @@ export function separateMeasureVoices(
     }
 
     let voiceBuckets: ChordEvent[][];
-    if (!anyOverlap) {
+    if (forcedBuckets) {
+      voiceBuckets = forcedBuckets;
+    } else if (!anyOverlap) {
       let merged = allLanes[0];
       for (let k = 1; k < allLanes.length; k += 1) {
         merged = mergeEventsIntoVoice(merged, allLanes[k]);
@@ -968,8 +1005,12 @@ export function separateMeasureVoices(
       for (let k = 2; k < allLanes.length; k += 1) {
         const lane = allLanes[k];
         let placed = false;
+        const laneKeys = laneLineKeys(lane);
         for (let v = 1; v < voiceBuckets.length; v += 1) {
-          if (canMergeLaneAsChordsOrDisjoint(voiceBuckets[v], lane)) {
+          if (
+            !holdsOppositeLines(laneKeys, laneLineKeys(voiceBuckets[v])) &&
+            canMergeLaneAsChordsOrDisjoint(voiceBuckets[v], lane)
+          ) {
             voiceBuckets[v] = mergeEventsIntoVoice(voiceBuckets[v], lane);
             placed = true;
             break;

@@ -52,32 +52,21 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
 
 ### M2: Voice splitter corpus score
 
-- Scope: `research/expressive-midi/export_voice_fixtures.py` (+ its pytest); `src/lib/expressive-midi/fixtures/chorale-voices.sample.json`; `src/lib/expressive-midi/voiceSeparationCorpus.test.ts`.
-- Fixtures: per chorale and staff, the notes as `NotationNoteInput` (velocity 0.8), the measure grid, the key, and the expected part per note id (upper part = voice 0).
-- The test runs `separateMeasureVoices` on every fixture and computes per-staff agreement (share of notes placed in their expected voice); voice crossings counted separately.
+- DONE 2026-12-09 (no box ticked: the gate receipt comes at arc end), `7b7a345d`: full corpus 39.24% expected voice, 53.9% chord-merged; reviewer PASS after fixes. Checkpoint decision: improve the splitter in this arc ("why would we not improve the splitter while we are here so we can retest and confirm?"), so M2b/M2c were added.
+
+### M2b/M2c: Splitter fix (option D) and retest
+
+- DONE 2026-12-09 (no box ticked), `EXPRESSIVEMIDI-2`, `EXPRESSIVEMIDI-3`: human "D pls"; full corpus 95.49% expected voice (73,144/76,599), wrong voice 3,455 (4.5%), chord-merged 0, split 0; sample 813/868. Look via the chorale demo on port 5175, human: "looks great!". Reviewer PASS with 1 Medium (lower line entering first was labeled upper) + 4 Low, all fixed. Ratchet: sample at least 813/868. Contract and orchestrator details: `SCENARIOS.splitter.md`.
+
+### M2d: Remaining wrong-voice notes
+
+- Human 2026-12-09: "add m2d" (after asking why the remaining wrong-voice notes were not fixed).
+- Scope: cause count of the 3,455 wrong-voice notes (full corpus, PC); `arcs/expressive-midi/SCENARIOS.wrongvoice.md` (orchestrator) with real bars per cause; then the fix in `src/lib/notation/lineFollowing.ts` / `voiceSeparation.ts` and their tests; raise the ratchet.
 - Acceptance:
-  - [ ] `corepack yarn vitest src/lib/expressive-midi/voiceSeparationCorpus.test.ts` passes: fixtures parse, every fixture runs without throwing, agreement is computed and printed
-  - [ ] Agreement figure and the five worst measures (chorale, bar, staff) logged in `PROGRESS.md`; failures filed in `BACKLOG.md` as `[workbench]` items
-  - [ ] Human decision recorded: report only, or a ratchet assert (agreement must not drop below the M2 figure)
-- Human checkpoint after: yes
-
-### M2b: Splitter fix scenarios (behavior first, rule 7)
-
-- Scope: `arcs/expressive-midi/SCENARIOS.splitter.md` (orchestrator), from a dump of real chorale bars (today's output per bar) and a count of wrong-voice causes across the full corpus.
-- Two problems, each with real bars where the choices differ: (1) same-rhythm notes from one clip become one chord (53.9% of notes): two stems, one chord, or two stems only when the lines move separately in the bar; (2) wrong-voice notes (6.7%), e.g. from sorting voices by mean pitch bar by bar instead of following each line from note to note.
-- Acceptance:
-  - [ ] Human confirms the target output for each scenario bar; quoted under `Checkpoint decisions`; `EXPRESSIVEMIDI-2` row (splitter behavior; affects workbench Score panel)
-- Human checkpoint after: yes
-- Checkpoint decisions:
-  - 2026-12-09, human: "D pls" (two lines for the whole clip when it has separate lines anywhere; chords otherwise). Only for clips with at most two notes sounding at once (orchestrator detail). Contract: `SCENARIOS.splitter.md`, "D, precisely"; `EXPRESSIVEMIDI-2`.
-
-### M2c: Splitter fix and retest
-
-- Scope: `src/lib/notation/voiceSeparation.ts` (+ one helper file if the 40 KiB cap requires), `src/lib/notation/voiceSeparation.test.ts` (a test per M2b scenario bar); ratchet in `voiceSeparationCorpus.test.ts`.
-- Acceptance:
-  - [ ] `corepack yarn vitest src/lib/notation/voiceSeparation.test.ts` and `src/lib/expressive-midi/voiceSeparationCorpus.test.ts` pass; every M2b scenario bar gives the confirmed output
-  - [ ] Full-corpus figures before/after logged in `PROGRESS.md`: correct outside chords never below 85.1%, wrong-voice share lower than 6.7%
-  - [ ] The human looks at the M2b bars in the Score panel (thin slice, `UI-RULES.md`) before review and commit
+  - [ ] Every wrong-voice note falls in a named cause; counts per cause and 2 to 3 real bars each in `SCENARIOS.wrongvoice.md`
+  - [ ] Human picks the target output per cause; quoted under `Checkpoint decisions`; `DECISIONS.md` row if splitter behavior changes
+  - [ ] Splitter tests pin each scenario bar; corpus test passes; wrong voice lower than 3,455 and no other class rises; ratchet raised to the new sample figure
+  - [ ] Human looks at the scenario bars in the chorale demo (port 5175) before review and commit
 - Human checkpoint after: yes
 
 ### M3a: Rule baseline scenarios (behavior first, rule 7)

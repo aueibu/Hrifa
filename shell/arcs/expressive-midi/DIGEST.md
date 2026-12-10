@@ -35,3 +35,7 @@ Builder summary (cost rule 6). Read this plus your milestone section in `ARC.md`
 | `shell/src/lib/expressive-midi/voiceScore.ts` | Pure scoring: `classifyPieces` (correct, wrongVoice, chordMerged, split, missing), crossing flag, tallies |
 | `shell/src/lib/expressive-midi/voiceSeparationCorpus.test.ts` | Sample report (CI), classifier tests, full-corpus report (skipped when the full JSON is absent). See the printed tables with `--reporter=verbose --disableConsoleIntercept` |
 | `shell/src/lib/expressive-midi/fixtures/chorale-voices.sample.json` | Committed fixture, 5 chorales x 2 staves, 868 notes |
+| `shell/src/lib/notation/lineFollowing.ts` | Option D (`EXPRESSIVEMIDI-2`): `isTwoLineStream`, `assignTwoLines` (higher mean pitch = upper line), `LEGATO_OVERHANG_RATIO` (shared with `voiceSeparation.ts`), `laneLineKeys`/`holdsOppositeLines` (no chord merge across a stream's two lines) |
+| `shell/src/lib/notation/voiceSeparation.ts` | Splitter; two-line streams get forced voices [upper, lower] per bar |
+| `shell/src/pages/composition-workbench/demoChorales.ts` | Demo `bach-chorale-bwv66-6` (`EXPRESSIVEMIDI-3`): treble S+A and bass T+B clips, onsets +3 quarters, 3 sharps |
+| `shell/src/pages/composition-workbench/demoBlocks.ts` | `makeNotesBlock`, `DemoNoteSpec`, shared by the demo files (no import cycle) |

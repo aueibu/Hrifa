@@ -35,6 +35,8 @@ Where they differ: bar 1 (C differs from A and D), bar 4 (A differs from C and D
 ## Checkpoint decisions
 
 - 2026-12-09, human: "D pls". Orchestrator detail (chorales cannot show the difference): D applies only to a clip that never has more than two notes sounding at once; any clip with three or more simultaneous notes keeps today's behavior.
+- 2026-12-09, orchestrator detail (keeps existing behavior; existing test `does not emit cross-voice slurs ... (5-against-4)` unchanged): rule 1(b) ignores an overlap that the splitter already treats as legato (overhang up to 25% of the time between the two onsets, the file's existing tolerance), so a played legato melody stays one voice. Several streams on one staff: rule 3 (upper = voice 0) is exact for a single-stream clip; with several streams, two-line streams give their lines as separate lanes and voices are ordered as today.
+- 2026-12-09, orchestrator detail after the M2c review (keeps rule 3's meaning): rule 2's tie-break put a lower part that enters alone into the upper line for the whole clip. After following, the line with the higher mean pitch is the upper line (equal: unchanged). With several streams, a lane never merges as chords with the other line of its own stream.
 
 ## D, precisely (M2c contract)
 

@@ -59,6 +59,15 @@ describe('voice splitter on the sample chorales', () => {
   it('reports agreement', () => {
     checkCorpus('sample (5 chorales)', fixtures);
   });
+
+  // Ratchet (expressive-midi M2c, option D, human looked 2026-12-09): the splitter placed 813 of
+  // the 868 sample notes in the expected voice. A splitter change may raise this, never lower it;
+  // raise the floor when it improves.
+  it('keeps at least 813 of 868 sample notes in the expected voice', () => {
+    const score = scoreCorpus(fixtures, false);
+    expect(score.overall.total).toBe(868);
+    expect(score.overall.correct).toBeGreaterThanOrEqual(813);
+  });
 });
 
 const q = (num: number, den = 1) => ({ num, den });

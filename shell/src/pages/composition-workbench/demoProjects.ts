@@ -12,14 +12,12 @@ import {
   type RecordBlock,
   type StoredDataBlock,
 } from './dataBlocks/registry';
-import { blankFrame } from './dataBlocks/types/blank';
-import { NOTES_TYPE_ID } from './dataBlocks/types/notes';
 import { PITCH_SET_TYPE_ID } from './dataBlocks/types/pitchSet';
+import { type DemoNoteSpec, makeNotesBlock } from './demoBlocks';
+import { BACH_CHORALE_DEMO } from './demoChorales';
 import type { ProjectRecord } from './deskStore';
-import type { NoteEventValue } from './melodicization';
-import type { DataItem, DataPacket } from './model';
-import { musicalDuration, musicalPosition, rational } from './musicalTime';
-import { DEFAULT_TIME_SIGNATURE, withNotesProperties } from './notesProperties';
+import type { DataItem } from './model';
+import { rational } from './musicalTime';
 import {
   COLLECTION_TYPE_ID,
   OBJECT_TYPE_ID,
@@ -33,7 +31,7 @@ import {
   type TrackData,
 } from './scene/sceneTypes';
 
-/** Returns written the old way; opening the project turns them into return tracks (W-134). */
+/** Old-style returns; opening turns them into return tracks (W-134). */
 type DemoSceneData = SceneData & { returnBuses?: ReturnBusData[] };
 
 export interface DemoProjectMeta {
@@ -45,63 +43,6 @@ export interface DemoProjectMeta {
     selectedId: string | null;
   };
   build(now?: Date): ProjectRecord;
-}
-
-interface DemoNoteSpec {
-  onset: number;
-  duration: number;
-  pitches: Pitch[];
-  velocity?: number;
-}
-
-function makeNotesBlock(
-  id: string,
-  name: string,
-  createdAt: string,
-  lengthQuarters: number,
-  specs: readonly DemoNoteSpec[]
-): PacketBlock {
-  const length = rational(lengthQuarters);
-  const items: DataItem<NoteEventValue>[] = specs.map((spec, index) => {
-    const nextOnset = specs[index + 1]?.onset ?? lengthQuarters;
-    const interOnset = Math.max(1 / 16, nextOnset - spec.onset);
-    return {
-      id: `${id}:note:${index}`,
-      value: {
-        onset: musicalPosition(Math.round(spec.onset * 4), 4),
-        interOnset: musicalDuration(Math.round(interOnset * 4), 4),
-        duration: musicalDuration(Math.round(spec.duration * 4), 4),
-        pitches: spec.pitches,
-        velocity: spec.velocity ?? 0.8,
-      },
-      provenance: [],
-    };
-  });
-  const base: DataPacket = {
-    kind: 'events',
-    domain: 'note',
-    items,
-    warnings: [],
-    frame: blankFrame(length),
-  };
-  return {
-    schemaVersion: DATA_BLOCK_SCHEMA_VERSION,
-    id,
-    typeId: NOTES_TYPE_ID,
-    name,
-    createdAt,
-    payload: {
-      kind: 'packet',
-      packet: withNotesProperties(base, {
-        length,
-        start: rational(0),
-        loopOn: true,
-        loopStart: rational(0),
-        loopEnd: length,
-        timeSignature: DEFAULT_TIME_SIGNATURE,
-      }),
-    },
-  };
 }
 
 function makePitchSetBlock(
@@ -1296,7 +1237,7 @@ export const DEMO_PROJECTS: readonly DemoProjectMeta[] = [
     id: 'csound-microtonal-m4',
     name: 'Csound Microtonal Lab (Arc 2 M4)',
     description:
-      '3-track 31-EDO showcase powered by lazy @csound/browser WASM (wgbow, foscili, moogladder) routed through Airwindows FX.',
+      '3-track 31-EDO showcase on lazy @csound/browser WASM (wgbow, foscili, moogladder) through Airwindows FX.',
     defaultSceneSession: {
       activeSceneId: 'demo-m4-scene',
       selectedId: 'demo-m4-trk-bow',
@@ -1307,7 +1248,7 @@ export const DEMO_PROJECTS: readonly DemoProjectMeta[] = [
     id: 'offline-bounce-m3',
     name: 'Offline WAV Bounce (Arc 2 M3)',
     description:
-      '4-track 31-EDO mix combining Tone synth, Modal, Bowed Waveguide, Granular, Airwindows FX & Galactic Send — ready for 16/24-bit WAV export.',
+      '4-track 31-EDO mix: Tone synth, Modal, Bowed Waveguide, Granular, Airwindows FX & Galactic Send, ready for 16/24-bit WAV export.',
     defaultSceneSession: {
       activeSceneId: 'demo-m3-scene',
       selectedId: 'demo-m3-trk-bells',
@@ -1318,7 +1259,7 @@ export const DEMO_PROJECTS: readonly DemoProjectMeta[] = [
     id: 'dsp-showcase-m2',
     name: 'DSP & Airwindows Showcase (Arc 2 M2)',
     description:
-      '31-EDO 4-track Scene showcasing Modal Bank, Bowed/Plucked Waveguide, Granular Cloud synth & insert FX, plus all 6 MIT Airwindows FX & Tuned Resonator.',
+      '31-EDO 4-track Scene: Modal Bank, Bowed/Plucked Waveguide, Granular Cloud synth & insert FX, all 6 MIT Airwindows FX & Tuned Resonator.',
     defaultSceneSession: {
       activeSceneId: 'demo-m2-scene',
       selectedId: 'demo-m2-trk-modal',
@@ -1329,7 +1270,7 @@ export const DEMO_PROJECTS: readonly DemoProjectMeta[] = [
     id: 'live-sf2-microtonal',
     name: 'Live SF2 Microtonal (Arc 2 M1)',
     description:
-      '31-EDO 3-track Scene ready for real-time AudioWorklet SoundFont (.sf2) swapping, seeking, looping, and microtonal chord audition.',
+      '31-EDO 3-track Scene for real-time AudioWorklet SoundFont (.sf2) swapping, seeking, looping and microtonal chord audition.',
     defaultSceneSession: {
       activeSceneId: 'demo-sf2-scene',
       selectedId: 'demo-sf2-trk-chords',
@@ -1340,7 +1281,7 @@ export const DEMO_PROJECTS: readonly DemoProjectMeta[] = [
     id: 'daw-mix-fx-stress',
     name: 'DAW Mix & FX Stress Demo',
     description:
-      '4-track Scene with nested Group Bus, Subtractive/FM/Pluck/Additive synths, Compressor/Delay/Reverb/Phaser inserts & live Sends.',
+      '4-track Scene: nested Group Bus, Subtractive/FM/Pluck/Additive synths, Compressor/Delay/Reverb/Phaser inserts & Sends.',
     defaultSceneSession: {
       activeSceneId: 'demo-mix-scene',
       selectedId: 'demo-mix-trk-lead',
@@ -1353,4 +1294,5 @@ export const DEMO_PROJECTS: readonly DemoProjectMeta[] = [
     description: '31-EDO, 22-EDO, 53-EDO, and 5/7/11/13-limit JI clips with 13-limit Sagittal.',
     build: buildSagittalDemo,
   },
+  BACH_CHORALE_DEMO,
 ];
