@@ -13,3 +13,7 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
+| src/theme/fonts.css | workbench | 2026-12-11 | register baked BravuraAccidentalsInline.woff (human-approved) |
+| src/components/PianoRoll/PianoRoll.module.css | workbench | 2026-12-11 | remove obsolete smuflGlyph vertical offset hack |
+| public/fonts/BravuraAccidentalsInline.woff | workbench | 2026-12-11 | baked inline accidental webfont |
+| scripts/build-inline-accidentals-font.mjs | workbench | 2026-12-11 | inline accidental webfont build script |

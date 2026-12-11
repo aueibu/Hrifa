@@ -186,13 +186,11 @@
 
 @font-face {
   font-family: BravuraText;
-  src: url('/fonts/BravuraText.woff') format('woff');
+  src: url('/fonts/BravuraAccidentalsInline.woff') format('woff');
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  unicode-range: U+E260-E26F, U+E300-E4FF;
-  size-adjust: 175%;
-  line-gap-override: 0%;
+  unicode-range: U+E260-E26F, U+E300-E49F;
 }
 
 @font-face {

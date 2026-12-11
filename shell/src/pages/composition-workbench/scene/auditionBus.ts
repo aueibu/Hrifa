@@ -22,7 +22,7 @@ export function resolveAuditionBusId(
   allDataBlocks: readonly StoredDataBlock[],
   activeSceneId: string | null,
   selectedId: string | null,
-  dataBlockId: string
+  dataBlockId: string | null
 ): string {
   if (!activeSceneId) {
     return PREVIEW_BUS_ID;
@@ -31,6 +31,19 @@ export function resolveAuditionBusId(
   const byId = new Map<string, StoredDataBlock>();
   for (const block of allDataBlocks) {
     byId.set(block.id, block);
+  }
+
+  if (dataBlockId === null) {
+    if (selectedId !== null) {
+      if (trackDataOf(byId.get(selectedId)) !== null) {
+        return selectedId;
+      }
+      const selectedTrackId = objectDataOf(byId.get(selectedId))?.trackRef?.id;
+      if (selectedTrackId !== undefined && trackDataOf(byId.get(selectedTrackId)) !== null) {
+        return selectedTrackId;
+      }
+    }
+    return PREVIEW_BUS_ID;
   }
 
   const placements = placementsForDataBlock(allDataBlocks, activeSceneId, dataBlockId);
@@ -66,7 +79,7 @@ export function resolveAuditionBusId(
  * Redraw-safe hook resolving the active track bus ID for a data-block editor using structural
  * scene blocks + active scene/selection only (zero redraws on mixer/tempo/settings edits).
  */
-export function useAuditionBusId(dataBlockId: string): string {
+export function useAuditionBusId(dataBlockId: string | null): string {
   const sharedBlocks = useSharedStructuralBlocks();
   const deskBlocks = useDeskSelector((snapshot) =>
     sharedBlocks ? NO_BLOCKS : snapshot.allDataBlocks

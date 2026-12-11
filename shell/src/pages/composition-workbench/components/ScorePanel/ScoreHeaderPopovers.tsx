@@ -484,6 +484,17 @@ export function ScoreDisplayPopover({ session }: { readonly session: ScoreSessio
               }
             />
           </div>
+          <div className={classes.popoverSwitchRow}>
+            <span>Sagittal comma names</span>
+            <Switch
+              size="xs"
+              aria-label="Sagittal comma names"
+              checked={session.showSagittalCommas}
+              onChange={(event) =>
+                updateScoreSession({ showSagittalCommas: event.currentTarget.checked })
+              }
+            />
+          </div>
         </div>
       </Popover.Dropdown>
     </Popover>

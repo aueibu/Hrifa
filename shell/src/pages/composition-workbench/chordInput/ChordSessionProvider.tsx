@@ -67,7 +67,7 @@ export function ChordSessionProvider({
     <ChordSessionContext.Provider value={session}>
       {children}
       {wanted && targetId !== null && (
-        <ChordAudition sourceId={`chords:${targetId}`} session={session} />
+        <ChordAudition sourceId={`chords:${targetId}`} dataBlockId={targetId} session={session} />
       )}
     </ChordSessionContext.Provider>
   );

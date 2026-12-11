@@ -19,6 +19,8 @@ import {
   getAccidentalBBox,
   packAccidentalColumns,
 } from './bravuraMetrics';
+import { formatAnchorPitchMeta } from './scorePanelSelectors';
+import { formatPitchDetail, formatSagittalCommaLabel } from './vexflowModifiers';
 import { quarterToScoreX, renderScoreToSvg, scoreXToQuarter } from './vexflowRenderer';
 
 const PITCH_C4: Pitch = { kind: 'edo', edo: 12, step: 0 };
@@ -1541,5 +1543,40 @@ describe('vexflowRenderer', () => {
     // All 3 padding rests (v0-r0, v0-r1, v1-r0) are covered by the other voice and hidden.
     const drawnStaveNotes = layout.svg?.querySelectorAll('g.vf-stavenote') ?? [];
     expect(drawnStaveNotes).toHaveLength(3);
+  });
+
+  it('formats tuning-system-ready pitch metadata and optional Sagittal comma tags', () => {
+    expect(formatPitchDetail({ kind: 'edo', edo: 12, step: -2 })).toBeUndefined();
+    expect(formatPitchDetail({ kind: 'cents', cents: -200 })).toBeUndefined();
+    expect(formatPitchDetail({ kind: 'cents', cents: -188 })).toBe('+12.0c');
+    expect(formatPitchDetail({ kind: 'monzo', monzo: { 2: -2, 5: 1 } })).toBe('5/4 · 386.3c');
+    expect(formatPitchDetail({ kind: 'monzo', monzo: { 2: -2, 7: 1 } })).toBe('7/4 · 968.8c');
+    expect(formatPitchDetail({ kind: 'monzo', monzo: {} })).toBe('1/1');
+    expect(formatPitchDetail({ kind: 'edo', edo: 31, step: 10 })).toBe('31-EDO #10 · 387.1c');
+    expect(formatPitchDetail({ kind: 'edo', edo: 31, step: 0 })).toBe('31-EDO #0');
+
+    expect(formatSagittalCommaLabel('\uE303')).toBe('5C↓');
+    expect(formatSagittalCommaLabel('\uE321')).toBe('♭7C↓');
+    expect(formatSagittalCommaLabel('\uE319')).toBeUndefined();
+    expect(formatSagittalCommaLabel('\uE260')).toBeUndefined();
+
+    const anchor = {
+      noteId: 'n1',
+      sourceNoteId: 'n1',
+      trackId: 't1',
+      staffId: 's1',
+      measureIndex: 0,
+      beatInMeasure: 1,
+      onsetQuarter: 0,
+      durationQuarter: 1,
+      x: 0,
+      y: 0,
+      label: 'E\uE3034',
+      deltaCents: -21.5,
+      commaLabel: '5C↓',
+      pitchDetail: '5/4 · 386.3c',
+    };
+    expect(formatAnchorPitchMeta(anchor, false)).toBe('E\uE3034 (5/4 · 386.3c)');
+    expect(formatAnchorPitchMeta(anchor, true)).toBe('E\uE3034 (5C↓ · 5/4 · 386.3c)');
   });
 });

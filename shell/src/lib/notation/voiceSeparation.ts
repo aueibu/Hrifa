@@ -811,6 +811,7 @@ function buildVoiceItemsFromEvents(
         letter: spelled ? spelled.letter : 'C',
         octave: spelled ? spelled.octave : 4,
         printedAccidental: spelled ? spelled.printedAccidental : null,
+        activeAccidental: spelled ? spelled.activeAccidental : '',
         deltaCents: spelled ? spelled.deltaCents : 0,
         edo12Alteration: spelled ? spelled.edo12Alteration : null,
         tieStart: entry.slice.tieStart,

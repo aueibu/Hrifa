@@ -64,6 +64,13 @@ describe('resolveAuditionBusId', () => {
     expect(resolveAuditionBusId(blocks, null, 'obj-1', 'melody')).toBe(PREVIEW_BUS_ID);
     expect(resolveAuditionBusId(blocks, 'scene-1', 'obj-1', 'unplaced')).toBe(PREVIEW_BUS_ID);
   });
+
+  it('resolves selected Track or Object track when dataBlockId is null (e.g. Chords preview)', () => {
+    expect(resolveAuditionBusId(blocks, 'scene-1', 'tr-2', null)).toBe('tr-2');
+    expect(resolveAuditionBusId(blocks, 'scene-1', 'obj-2', null)).toBe('tr-2');
+    expect(resolveAuditionBusId(blocks, 'scene-1', 'obj-alias', null)).toBe('tr-2');
+    expect(resolveAuditionBusId(blocks, 'scene-1', null, null)).toBe(PREVIEW_BUS_ID);
+  });
 });
 
 describe('selectClickAuditionTarget', () => {

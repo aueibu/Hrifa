@@ -1050,12 +1050,8 @@
 }
 
 .smuflGlyph {
-  display: inline-block;
   font-synthesis: none;
   font-weight: 400;
-  line-height: 1;
-  position: relative;
-  top: 0.24em;
 }
 
 .rowSublabel {

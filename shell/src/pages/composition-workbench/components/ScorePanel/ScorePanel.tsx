@@ -67,8 +67,10 @@ import {
   ScoreObjectBandBackdrop,
   ScoreObjectBandPills,
   buildScoreObjectBands,
+  resolveClickedScoreNoteId,
   syncScoreMuteDom,
   syncScoreObjectFocusDom,
+  syncSelectedScoreNoteDom,
   type ScoreObjectFocusMode,
 } from './ScoreObjectBands';
 import {
@@ -148,7 +150,10 @@ export function ScorePanel() {
 
   const [fontReady, setFontReady] = useState<boolean>(() => isBravuraLoaded());
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
-  const [hoveredObjectId, setHoveredObjectId] = useState<string | null>(null);
+  const [hoveredObject, setHoveredObject] = useState<{
+    readonly objectId: string;
+    readonly source: 'bracket' | 'note';
+  } | null>(null);
   const [lockedObjectId, setLockedObjectId] = useState<string | null>(null);
   const [layout, setLayout] = useState<RenderedScoreLayout>(EMPTY_LAYOUT);
 
@@ -166,7 +171,10 @@ export function ScorePanel() {
   const selectedElsRef = useRef<Element[]>([]);
   const activeObjectElsRef = useRef<Element[]>([]);
   const mutedElsRef = useRef<Element[]>([]);
-  const hoveredObjectIdRef = useRef<string | null>(null);
+  const hoveredObjectRef = useRef<{
+    readonly objectId: string;
+    readonly source: 'bracket' | 'note';
+  } | null>(null);
 
   const chunkDescriptorsRef = useRef<readonly ScoreChunkDescriptor[]>([]);
   const chunkExactWidthsRef = useRef<Map<number, number>>(new Map());
@@ -541,26 +549,6 @@ export function ScorePanel() {
     return layout.noteAnchors.find((anchor) => anchor.noteId === selectedNoteId) ?? null;
   }, [layout.noteAnchors, selectedNoteId]);
 
-  useEffect(() => {
-    for (const prev of selectedElsRef.current) {
-      prev.removeAttribute('data-score-selected');
-    }
-    selectedElsRef.current = [];
-    const host = svgHostRef.current;
-    if (!host || !selectedNoteId) {
-      return;
-    }
-    const escaped =
-      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-        ? CSS.escape(selectedNoteId)
-        : selectedNoteId.replace(/["\\]/g, '\\$&');
-    const matched = [...host.querySelectorAll(`[data-note-id="${escaped}"]`)];
-    for (const el of matched) {
-      el.setAttribute('data-score-selected', 'true');
-    }
-    selectedElsRef.current = matched;
-  }, [selectedNoteId, layout]);
-
   const staffMetaById = useMemo(() => {
     const byId = new Map(blocks.map((block) => [block.id, block]));
     const trackOrderIndex = new Map<string, number>();
@@ -595,21 +583,18 @@ export function ScorePanel() {
     return map;
   }, [blocks, deferredScoreDoc.staves]);
 
-  const objectBands = useMemo(
+  const allObjectBands = useMemo(
     () =>
-      session.showObjectBoundaries
-        ? buildScoreObjectBands({
-            blocks,
-            layout,
-            scope: session.scope,
-            sourceMode: session.sourceMode,
-            focusedObjectId: selectedId,
-            customTrackIds: activeCustomTrackIds,
-            customObjectIds: activeCustomObjectIds,
-          })
-        : [],
+      buildScoreObjectBands({
+        blocks,
+        layout,
+        scope: session.scope,
+        sourceMode: session.sourceMode,
+        focusedObjectId: selectedId,
+        customTrackIds: activeCustomTrackIds,
+        customObjectIds: activeCustomObjectIds,
+      }),
     [
-      session.showObjectBoundaries,
       blocks,
       layout,
       session.scope,
@@ -620,26 +605,52 @@ export function ScorePanel() {
     ]
   );
 
+  const objectBands = session.showObjectBoundaries ? allObjectBands : [];
+
   const bandByObjectId = useMemo(
-    () => new Map(objectBands.map((band) => [band.objectId, band])),
-    [objectBands]
+    () => new Map(allObjectBands.map((band) => [band.objectId, band])),
+    [allObjectBands]
   );
+
+  const selectedNoteObjectColor = selectedAnchor?.sourceObjectId
+    ? (bandByObjectId.get(selectedAnchor.sourceObjectId)?.colorCss ?? null)
+    : null;
+
+  useEffect(() => {
+    syncSelectedScoreNoteDom(
+      svgHostRef.current,
+      selectedNoteId,
+      selectedNoteObjectColor,
+      selectedElsRef
+    );
+  }, [selectedNoteId, selectedNoteObjectColor, layout]);
 
   const effectiveLockedObjectId =
     session.showObjectBoundaries && lockedObjectId !== null && bandByObjectId.has(lockedObjectId)
       ? lockedObjectId
       : null;
   const effectiveHoveredObjectId =
-    session.showObjectBoundaries && hoveredObjectId !== null && bandByObjectId.has(hoveredObjectId)
-      ? hoveredObjectId
+    session.showObjectBoundaries &&
+    hoveredObject !== null &&
+    bandByObjectId.has(hoveredObject.objectId)
+      ? hoveredObject.objectId
       : null;
+  const effectiveHoveredBracketId =
+    hoveredObject?.source === 'bracket' ? effectiveHoveredObjectId : null;
+  const selectedNoteObjectId =
+    session.showObjectBoundaries &&
+    selectedAnchor?.sourceObjectId &&
+    bandByObjectId.has(selectedAnchor.sourceObjectId)
+      ? selectedAnchor.sourceObjectId
+      : null;
+  const effectivePlainFocusObjectId = effectiveHoveredObjectId ?? selectedNoteObjectId;
   const objectFocusMode: ScoreObjectFocusMode =
     effectiveLockedObjectId !== null
       ? 'locked'
-      : effectiveHoveredObjectId !== null
+      : effectivePlainFocusObjectId !== null
         ? 'hover'
         : 'none';
-  const activeFocusObjectId = effectiveLockedObjectId ?? effectiveHoveredObjectId;
+  const activeFocusObjectId = effectiveLockedObjectId ?? effectivePlainFocusObjectId;
 
   const mutedTrackSet = useMemo(() => new Set(muteState.mutedTrackIds), [muteState.mutedTrackIds]);
   const mutedObjectSet = useMemo(
@@ -666,12 +677,24 @@ export function ScorePanel() {
     );
   }, [muteState, layout, fontReady]);
 
-  const setHoveredObjectIfChanged = useCallback((next: string | null) => {
-    if (hoveredObjectIdRef.current !== next) {
-      hoveredObjectIdRef.current = next;
-      setHoveredObjectId(next);
-    }
-  }, []);
+  const setHoveredObjectIfChanged = useCallback(
+    (objectId: string | null, source: 'bracket' | 'note' = 'note') => {
+      const prev = hoveredObjectRef.current;
+      if (objectId === null) {
+        if (prev !== null) {
+          hoveredObjectRef.current = null;
+          setHoveredObject(null);
+        }
+        return;
+      }
+      if (prev?.objectId !== objectId || prev.source !== source) {
+        const next = { objectId, source } as const;
+        hoveredObjectRef.current = next;
+        setHoveredObject(next);
+      }
+    },
+    []
+  );
 
   const handleToggleLockObject = useCallback((objectId: string) => {
     setSelectedNoteId(null);
@@ -792,13 +815,16 @@ export function ScorePanel() {
       return;
     }
     const target = event.target as Element | null;
-    const hit = target?.closest('[data-object-id],[data-rail-object-id],[data-band-object-id]');
+    const bracketEl = target?.closest('[data-rail-object-id]');
+    const bracketObjectId = bracketEl?.getAttribute('data-rail-object-id') ?? null;
+    if (bracketObjectId) {
+      setHoveredObjectIfChanged(bracketObjectId, 'bracket');
+      return;
+    }
+    const hit = target?.closest('[data-object-id],[data-band-object-id]');
     const objectId =
-      hit?.getAttribute('data-object-id') ??
-      hit?.getAttribute('data-rail-object-id') ??
-      hit?.getAttribute('data-band-object-id') ??
-      null;
-    setHoveredObjectIfChanged(objectId);
+      hit?.getAttribute('data-object-id') ?? hit?.getAttribute('data-band-object-id') ?? null;
+    setHoveredObjectIfChanged(objectId, 'note');
   };
 
   const handleStageMouseLeave = () => {
@@ -810,8 +836,14 @@ export function ScorePanel() {
       return;
     }
     const target = event.target as Element | null;
-    const noteEl = target?.closest('[data-note-id]');
-    const noteId = noteEl?.getAttribute('data-note-id') ?? null;
+    const noteId = resolveClickedScoreNoteId(
+      target,
+      event.currentTarget,
+      event.clientX,
+      event.clientY,
+      layout.noteAnchors,
+      session.zoom / 100
+    );
 
     if (!noteId && session.showObjectBoundaries) {
       const railId = target?.closest('[data-rail-object-id]')?.getAttribute('data-rail-object-id');
@@ -824,12 +856,10 @@ export function ScorePanel() {
     setSelectedNoteId(noteId);
 
     if (noteId) {
-      const anchor = layout.noteAnchors.find((entry) => entry.noteId === noteId);
-      if (session.showObjectBoundaries) {
-        const hitObjectId =
-          anchor?.sourceObjectId ?? noteEl?.getAttribute('data-object-id') ?? null;
-        setLockedObjectId(hitObjectId);
+      if (lockedObjectId !== null) {
+        setLockedObjectId(null);
       }
+      const anchor = layout.noteAnchors.find((entry) => entry.noteId === noteId);
       if (anchor) {
         const audition = findScoreNoteAudition(activeDocRef.current, noteId);
         if (audition) {
@@ -870,7 +900,7 @@ export function ScorePanel() {
         selectedTrackName,
         ...(selectedObjectName ? [selectedObjectName] : []),
         `Bar ${selectedAnchor.measureIndex + 1}, ${formatBeatInMeasure(selectedAnchor.beatInMeasure)}`,
-        formatAnchorPitchMeta(selectedAnchor),
+        formatAnchorPitchMeta(selectedAnchor, session.showSagittalCommas),
         formatDurationBeats(selectedAnchor.durationQuarter),
         ...(selectedAnchor.dynamic ? [selectedAnchor.dynamic] : []),
       ].join(' · ')
@@ -1059,7 +1089,7 @@ export function ScorePanel() {
               <ScoreObjectBandBackdrop
                 bands={objectBands}
                 lockedObjectId={effectiveLockedObjectId}
-                hoveredObjectId={effectiveHoveredObjectId}
+                hoveredObjectId={effectiveHoveredBracketId}
               />
             )}
             <div ref={svgHostRef} className={classes.scoreHost} />
@@ -1067,10 +1097,8 @@ export function ScorePanel() {
               <ScoreObjectBandPills
                 bands={objectBands}
                 lockedObjectId={effectiveLockedObjectId}
-                hoveredObjectId={effectiveHoveredObjectId}
+                hoveredObjectId={effectivePlainFocusObjectId}
                 mutedObjectIds={mutedObjectSet}
-                onHoverObject={setHoveredObjectIfChanged}
-                onToggleLockObject={handleToggleLockObject}
               />
             )}
             <span
@@ -1097,7 +1125,31 @@ export function ScorePanel() {
       </div>
 
       <div className={classes.footer} aria-label="Score status">
-        <span className={classes.footerPrimary}>{summaryText}</span>
+        {lockedBand ? (
+          <div className={classes.footerFocusRow}>
+            <Button
+              variant="subtle"
+              size="compact-xs"
+              className={classes.focusedObjectChip}
+              data-testid="score-object-pill"
+              data-band-object-id={lockedBand.objectId}
+              data-state="locked"
+              aria-pressed
+              title={`${lockedBand.name} (${lockedBand.barLabel}) — click to clear focus`}
+              style={{ '--band-color': lockedBand.colorCss } as CSSProperties}
+              onClick={() => handleToggleLockObject(lockedBand.objectId)}
+            >
+              <span className={classes.focusedObjectSwatch} aria-hidden />
+              <span className={classes.objectPillText}>{lockedBand.name}</span>
+              <span className={classes.focusedObjectClear} aria-hidden>
+                ×
+              </span>
+            </Button>
+            <span className={classes.footerPrimary}>{lockedBand.barLabel} · Focused</span>
+          </div>
+        ) : (
+          <span className={classes.footerPrimary}>{summaryText}</span>
+        )}
         <span className={classes.footerMeta}>
           {scopeLabel(session.scope)} · {session.sourceMode === 'realized' ? 'Realized' : 'Raw'} ·{' '}
           Key{' '}

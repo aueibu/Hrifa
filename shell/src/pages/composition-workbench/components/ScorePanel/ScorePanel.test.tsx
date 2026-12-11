@@ -493,11 +493,17 @@ describe('ScorePanel', () => {
     });
   });
 
-  it('renders translucent object boundary bands with slight hover dim and focused click dim', async () => {
+  it('renders open corner brackets, marquee on bracket click, beam/stem dimming, and object-colored note selection', async () => {
     await seedDesk([
-      notesBlock('lead-notes', [{ at: 0, pitches: [7200], length: 4 }]),
+      notesBlock('lead-notes', [
+        { at: 0, pitches: [7200], length: 0.5 },
+        { at: 0.5, pitches: [7400], length: 0.5 },
+      ]),
       notesBlock('harmony-notes', [{ at: 0, pitches: [6700], length: 4 }]),
-      notesBlock('bass-notes', [{ at: 0, pitches: [4800], length: 4 }]),
+      notesBlock('bass-notes', [
+        { at: 0, pitches: [4800], length: 0.5 },
+        { at: 0.5, pitches: [5000], length: 0.5 },
+      ]),
       trackBlock('violin', false, 'Violin'),
       trackBlock('cello', false, 'Cello'),
       objectBlock(
@@ -526,19 +532,22 @@ describe('ScorePanel', () => {
     await waitFor(() => {
       expect(screen.getAllByTestId('score-object-band')).toHaveLength(3);
       expect(screen.getAllByTestId('score-object-rail')).toHaveLength(3);
-      expect(screen.getAllByTestId('score-object-pill')).toHaveLength(3);
     });
+    // No floating object-name pill appears at rest over the score.
+    expect(screen.queryAllByTestId('score-object-pill')).toHaveLength(0);
 
     const host = container.querySelector('[class*="scoreHost"]') as HTMLDivElement;
+    const stage = host.parentElement as HTMLDivElement;
     expect(host.dataset.objectFocus).toBeUndefined();
 
-    const leadPill = screen.getByRole('button', { name: 'Lead Phrase' });
-    const harmonyPill = screen.getByRole('button', { name: 'Harmony Counter' });
     const leadRail = container.querySelector(
       '[data-testid="score-object-rail"][data-rail-object-id="obj-lead"]'
     ) as HTMLSpanElement;
     const harmonyRail = container.querySelector(
       '[data-testid="score-object-rail"][data-rail-object-id="obj-harmony"]'
+    ) as HTMLSpanElement;
+    const bassRail = container.querySelector(
+      '[data-testid="score-object-rail"][data-rail-object-id="obj-bass"]'
     ) as HTMLSpanElement;
     const bassBand = container.querySelector(
       '[data-testid="score-object-band"][data-band-object-id="obj-bass"]'
@@ -547,64 +556,117 @@ describe('ScorePanel', () => {
       '[data-testid="score-object-band"][data-band-object-id="obj-lead"]'
     ) as HTMLDivElement;
 
-    // Overlapping objects on Violin stack compactly into distinct 4px-spaced rails and pills.
+    // Overlapping objects on Violin stack compactly into distinct 6px-spaced corner brackets.
     expect(leadRail.style.top).not.toBe(harmonyRail.style.top);
     const railGap = Math.abs(
       Number.parseFloat(leadRail.style.top) - Number.parseFloat(harmonyRail.style.top)
     );
-    expect(railGap).toBe(4);
-    expect(leadPill.style.top).not.toBe(harmonyPill.style.top);
+    expect(railGap).toBe(6);
 
-    // Hovering a rail applies slight dim ('hover') to other objects and highlights the hovered object's notes.
-    expect(leadBand.querySelector('[data-bracket="start"]')).not.toBeNull();
-    expect(leadBand.querySelector('[data-bracket="end"]')).not.toBeNull();
-    const leadBandHeight = Number.parseFloat(leadBand.style.height);
-    expect(leadBandHeight).toBeGreaterThan(0);
-    expect(leadBandHeight).toBeLessThanOrEqual(12);
-    // Above-staff corner brackets sit below the pill/rail and strictly above the staff top line (62px at 100% zoom).
-    const leadBandTop = Number.parseFloat(leadBand.style.top);
-    expect(leadBandTop).toBeGreaterThan(Number.parseFloat(leadRail.style.top));
-    expect(leadBandTop + leadBandHeight).toBeLessThanOrEqual(62);
+    // Open-middle corner brackets (┌ at start, ┐ at end) sit strictly above the staff top line (62px)
+    // and stacked subRows leave subRow 0's lower strip unoccluded (bottom: 0 on ::after).
+    const leadStartBracket = leadRail.querySelector('[data-bracket="start"]') as HTMLSpanElement;
+    expect(leadStartBracket).not.toBeNull();
+    expect(leadRail.querySelector('[data-bracket="end"]')).not.toBeNull();
+    expect(leadBand.querySelector('[data-bracket="start"]')).toBeNull();
+    const leadRailHeight = Number.parseFloat(leadRail.style.height);
+    expect(leadRailHeight).toBeGreaterThan(0);
+    expect(leadRailHeight).toBeLessThanOrEqual(12);
+    const leadRailTop = Number.parseFloat(leadRail.style.top);
+    const harmonyRailTop = Number.parseFloat(harmonyRail.style.top);
+    const harmonyRailHeight = Number.parseFloat(harmonyRail.style.height);
+    expect(leadRailTop + leadRailHeight).toBeLessThan(62);
+    expect(harmonyRailTop + harmonyRailHeight).toBeLessThanOrEqual(
+      leadRailTop + leadRailHeight - 6
+    );
+    // Marquee backdrop spans the full staff height (hidden until bracket lock).
+    expect(Number.parseFloat(leadBand.style.height)).toBeGreaterThan(40);
 
-    fireEvent.mouseMove(leadRail);
+    // Hovering a bracket applies plain dimming across notes AND beamed 8th-note beams/stems, with no hover pill.
+    fireEvent.mouseMove(leadStartBracket);
     await waitFor(() => {
       expect(host.dataset.objectFocus).toBe('hover');
     });
+    expect(screen.queryAllByTestId('score-object-pill')).toHaveLength(0);
     expect(leadBand.dataset.state).toBe('hovered');
     expect(leadRail.dataset.state).toBe('hovered');
-    expect(bassBand.dataset.state).toBe('dim-hover');
+    expect(bassRail.dataset.state).toBe('dim-hover');
     expect(
       host.querySelectorAll('g.vf-stavenote[data-object-id="obj-lead"][data-object-active="true"]')
         .length
     ).toBeGreaterThan(0);
     expect(
+      host.querySelectorAll(
+        'g.vf-beam[data-score-object-item="true"][data-object-id="obj-lead"][data-object-active="true"]'
+      ).length
+    ).toBeGreaterThan(0);
+    expect(
       host.querySelectorAll('g.vf-stavenote[data-object-id="obj-bass"][data-object-active="true"]')
         .length
     ).toBe(0);
+    expect(
+      host.querySelectorAll(
+        'g.vf-beam[data-score-object-item="true"][data-object-id="obj-bass"][data-object-active="true"]'
+      ).length
+    ).toBe(0);
+    expect(
+      host.querySelectorAll('g.vf-beam[data-score-object-item="true"][data-object-id="obj-bass"]')
+        .length
+    ).toBeGreaterThan(0);
 
-    fireEvent.mouseLeave(leadPill);
+    fireEvent.mouseLeave(stage);
     await waitFor(() => {
       expect(host.dataset.objectFocus).toBeUndefined();
     });
 
-    // Clicking a rail locks focused dimming ('locked') until toggled off.
-    fireEvent.click(leadRail);
+    // Clicking a corner bracket locks focused marquee highlight and shows the object name in the non-blocking footer.
+    fireEvent.click(leadStartBracket);
     await waitFor(() => {
       expect(host.dataset.objectFocus).toBe('locked');
     });
-    expect(leadPill).toHaveAttribute('aria-pressed', 'true');
+    const footer = screen.getByLabelText('Score status');
+    const lockedChip = screen.getByTestId('score-object-pill');
+    expect(footer.contains(lockedChip)).toBe(true);
+    expect(stage.contains(lockedChip)).toBe(false);
+    expect(lockedChip).toHaveAttribute('aria-pressed', 'true');
+    expect(lockedChip.textContent).toContain('Lead Phrase');
     expect(leadBand.dataset.state).toBe('locked');
     expect(bassBand.dataset.state).toBe('dim-locked');
-    expect(screen.getByLabelText('Score status').textContent).toContain('Lead Phrase');
+    expect(bassRail.dataset.state).toBe('dim-locked');
 
-    // Clicking the same pill again clears locked focus.
-    fireEvent.click(leadPill);
+    // Clicking the footer chip clears locked focus.
+    fireEvent.click(lockedChip);
     await waitFor(() => {
       expect(host.dataset.objectFocus).toBeUndefined();
     });
-    expect(leadPill).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryAllByTestId('score-object-pill')).toHaveLength(0);
 
-    // Toggling Object boundaries OFF in Display hides bands/pills without re-engraving the SVG.
+    // Clicking a single beamed 8th note applies plain dimming (no marquee, no chip) and colors note + stem in object color.
+    const leadNoteEl = host.querySelector(
+      'g.vf-stavenote[data-object-id="obj-lead"][data-note-id]'
+    ) as Element;
+    const leadNoteId = leadNoteEl.getAttribute('data-note-id') as string;
+    fireEvent.mouseMove(leadNoteEl);
+    await waitFor(() => {
+      expect(host.dataset.objectFocus).toBe('hover');
+    });
+    expect(leadBand.dataset.state).toBe('normal');
+    expect(leadRail.dataset.state).toBe('hovered');
+    fireEvent.click(leadNoteEl);
+    await waitFor(() => {
+      expect(host.dataset.objectFocus).toBe('hover');
+    });
+    expect(leadBand.dataset.state).toBe('normal');
+    expect(screen.queryAllByTestId('score-object-pill')).toHaveLength(0);
+    expect(host.style.getPropertyValue('--score-selected-color')).toBe(
+      leadBand.style.getPropertyValue('--band-color')
+    );
+    expect(leadNoteEl.getAttribute('data-score-selected')).toBe('true');
+    expect(
+      host.querySelector(`[data-note-stem-for="${leadNoteId}"][data-score-selected="true"]`)
+    ).not.toBeNull();
+
+    // Toggling Object boundaries OFF in Display hides bands/brackets without re-engraving the SVG.
     const svgBefore = container.querySelector('[data-score-chunk="0"] svg');
     fireEvent.click(screen.getByRole('button', { name: 'Display' }));
     const toggle = await screen.findByRole('switch', { name: 'Object boundaries' });
@@ -612,7 +674,7 @@ describe('ScorePanel', () => {
 
     await waitFor(() => {
       expect(screen.queryAllByTestId('score-object-band')).toHaveLength(0);
-      expect(screen.queryAllByTestId('score-object-pill')).toHaveLength(0);
+      expect(screen.queryAllByTestId('score-object-rail')).toHaveLength(0);
     });
     expect(container.querySelector('[data-score-chunk="0"] svg')).toBe(svgBefore);
   });
@@ -871,5 +933,161 @@ describe('ScorePanel', () => {
     expect(stringsBox.indeterminate).toBe(false);
     expect(scoreSessionStore.get().customTrackIds).toEqual([]);
     expect(scoreSessionStore.get().customObjectIds).toEqual(['vc-a']);
+  });
+
+  it('displays exact 12-EDO Bb3 with key-signature accidental and no -100.0c clutter, while showing actual micro-detune', async () => {
+    await seedDesk([
+      notesBlock('bb-notes', [
+        { at: 0, pitches: [5800], length: 2 },
+        { at: 2, pitches: [5812], length: 2 },
+      ]),
+      trackBlock('cello', false, 'Cello'),
+      objectBlock(
+        'bb-clip',
+        { primaryDataRef: { id: 'bb-notes' }, trackRef: { id: 'cello' }, duration: 4 },
+        'Line'
+      ),
+      collectionBlock('root', ['cello']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'bb-clip' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    // Switch to 4 flats (F minor / Ab major) so Bb3 inherits its flat from the key signature.
+    const keyInput = screen.getByDisplayValue('Auto (from pitch set)');
+    fireEvent.click(keyInput);
+    fireEvent.click(await screen.findByText(/4♭/));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('key-sig-probe').textContent).toBe('-4');
+      expect(
+        container.querySelectorAll('g.vf-stavenote[data-note-id]').length
+      ).toBeGreaterThanOrEqual(2);
+    });
+    const noteEls = [...container.querySelectorAll('g.vf-stavenote[data-note-id]')];
+    fireEvent.click(noteEls[0]);
+    await waitFor(() => {
+      const text = screen.getByLabelText('Score status').textContent ?? '';
+      expect(text).toContain('B\uE2603');
+      expect(text).not.toContain('-100.0c');
+    });
+
+    fireEvent.click(noteEls[1]);
+    await waitFor(() => {
+      const text = screen.getByLabelText('Score status').textContent ?? '';
+      expect(text).toContain('B\uE2603 (+12.0c)');
+    });
+  });
+
+  it('selects and inspects individual noteheads inside a multi-note chord instead of the whole staveNote', async () => {
+    localStorage.setItem(
+      'hrifa.composition-workbench.settings.v1',
+      JSON.stringify({ notation: 'sagittal-spartan' })
+    );
+    await seedDesk([
+      notesBlock('ratio-chord-notes', [
+        {
+          at: 0,
+          pitches: [
+            { kind: 'monzo', monzo: {} },
+            { kind: 'monzo', monzo: { 2: -2, 5: 1 } },
+            { kind: 'monzo', monzo: { 2: -1, 3: 1 } },
+          ],
+          length: 4,
+        },
+      ]),
+      trackBlock('violin', false, 'Violin'),
+      objectBlock(
+        'chord-clip',
+        { primaryDataRef: { id: 'ratio-chord-notes' }, trackRef: { id: 'violin' }, duration: 4 },
+        'Chord'
+      ),
+      collectionBlock('root', ['violin']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'chord-clip' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('g.vf-notehead[data-note-id]').length).toBe(3);
+    });
+    const chordGroup = container.querySelector('g.vf-stavenote[data-chord="true"]') as Element;
+    expect(chordGroup).not.toBeNull();
+    // Outer chord group must NOT carry data-note-id, so selecting one notehead doesn't select the whole chord.
+    expect(chordGroup.getAttribute('data-note-id')).toBeNull();
+
+    const heads = [...chordGroup.querySelectorAll('g.vf-notehead[data-note-id]')];
+    expect(heads).toHaveLength(3);
+
+    // Click the middle notehead (5/4): only that single notehead gets selected and shown in the footer.
+    fireEvent.click(heads[1]);
+    await waitFor(() => {
+      expect(screen.getByLabelText('Score status').textContent).toContain('5/4 · 386.3c');
+    });
+    expect(container.querySelectorAll('[data-score-selected="true"]')).toHaveLength(1);
+    expect(heads[1].getAttribute('data-score-selected')).toBe('true');
+    expect(heads[0].getAttribute('data-score-selected')).toBeNull();
+    expect(heads[2].getAttribute('data-score-selected')).toBeNull();
+
+    // Click the lowest notehead (1/1): still selects ONLY the lowest notehead, never the whole chord.
+    fireEvent.click(heads[0]);
+    await waitFor(() => {
+      expect(screen.getByLabelText('Score status').textContent).toContain('1/1');
+    });
+    expect(container.querySelectorAll('[data-score-selected="true"]')).toHaveLength(1);
+    expect(heads[0].getAttribute('data-score-selected')).toBe('true');
+    expect(heads[1].getAttribute('data-score-selected')).toBeNull();
+
+    // Even when Bravura's oversized <text> box on heads[0] intercepts a pointer click aimed at the
+    // top notehead (3/2, smaller Y on the staff), geometric Y-disambiguation picks heads[2].
+    const stage = container.querySelector('[class*="scoreStage"]') as HTMLDivElement;
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 400,
+      bottom: 200,
+      width: 400,
+      height: 200,
+      toJSON: () => ({}),
+    });
+    const topHeadText = heads[2].querySelector('text') as SVGTextElement;
+    const topX = Number.parseFloat(topHeadText.getAttribute('x') ?? '0') + 5;
+    const topY = Number.parseFloat(topHeadText.getAttribute('y') ?? '0');
+    fireEvent.click(heads[0], { clientX: topX, clientY: topY });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Score status').textContent).toContain('3/2 · 702.0c');
+    });
+    expect(heads[2].getAttribute('data-score-selected')).toBe('true');
+    expect(heads[0].getAttribute('data-score-selected')).toBeNull();
+
+    // Clicking with pointer coordinates directly on the stage (e.g. when a beam or another voice
+    // intercepts DOM target) still resolves the middle notehead by exact stage (x, y).
+    const midHeadText = heads[1].querySelector('text') as SVGTextElement;
+    const midX = Number.parseFloat(midHeadText.getAttribute('x') ?? '0') + 5;
+    const midY = Number.parseFloat(midHeadText.getAttribute('y') ?? '0');
+    fireEvent.click(stage, { clientX: midX, clientY: midY });
+    await waitFor(() => {
+      expect(screen.getByLabelText('Score status').textContent).toContain('(5/4 · 386.3c)');
+    });
+    expect(heads[1].getAttribute('data-score-selected')).toBe('true');
+    expect(heads[2].getAttribute('data-score-selected')).toBeNull();
+    expect(screen.getByLabelText('Score status').textContent).not.toContain('5C↓');
+
+    // Toggling Sagittal comma names ON in Display appends the comma tag without re-engraving.
+    const svgBefore = container.querySelector('[data-score-chunk="0"] svg');
+    fireEvent.click(screen.getByRole('button', { name: 'Display' }));
+    const commaToggle = await screen.findByRole('switch', { name: 'Sagittal comma names' });
+    fireEvent.click(commaToggle);
+    await waitFor(() => {
+      expect(screen.getByLabelText('Score status').textContent).toContain('(5C↓ · 5/4 · 386.3c)');
+    });
+    expect(scoreSessionStore.get().showSagittalCommas).toBe(true);
+    expect(container.querySelector('[data-score-chunk="0"] svg')).toBe(svgBefore);
   });
 });

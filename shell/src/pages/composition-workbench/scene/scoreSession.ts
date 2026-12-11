@@ -17,6 +17,7 @@ export interface ScoreSession {
   readonly staccatoShorthand: boolean;
   readonly divisi: boolean;
   readonly showObjectBoundaries: boolean;
+  readonly showSagittalCommas: boolean;
   readonly lightPaper: boolean;
   readonly zoom: number;
 }
@@ -32,6 +33,7 @@ export const DEFAULT_SCORE_SESSION: ScoreSession = {
   staccatoShorthand: false,
   divisi: false,
   showObjectBoundaries: true,
+  showSagittalCommas: false,
   lightPaper: false,
   zoom: 100,
 };
@@ -83,6 +85,7 @@ export function sanitizeScoreSession(raw: unknown): ScoreSession {
     staccatoShorthand: obj.staccatoShorthand === true,
     divisi: obj.divisi === true,
     showObjectBoundaries: obj.showObjectBoundaries !== false,
+    showSagittalCommas: obj.showSagittalCommas === true,
     lightPaper: obj.lightPaper === true,
     zoom: clampScoreZoom(typeof obj.zoom === 'number' ? obj.zoom : DEFAULT_SCORE_SESSION.zoom),
   };
@@ -118,6 +121,7 @@ export function updateScoreSession(patch: Partial<ScoreSession>): void {
       next.staccatoShorthand === prev.staccatoShorthand &&
       next.divisi === prev.divisi &&
       next.showObjectBoundaries === prev.showObjectBoundaries &&
+      next.showSagittalCommas === prev.showSagittalCommas &&
       next.lightPaper === prev.lightPaper &&
       next.zoom === prev.zoom
     ) {

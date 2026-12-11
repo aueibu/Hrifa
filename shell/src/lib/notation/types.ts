@@ -225,6 +225,7 @@ export interface ScoreNote {
   readonly letter: NotationRoot;
   readonly octave: number;
   readonly printedAccidental: string | null;
+  readonly activeAccidental?: string;
   readonly deltaCents: number;
   readonly edo12Alteration: -1 | 0 | 1 | null;
   readonly tieStart: boolean;

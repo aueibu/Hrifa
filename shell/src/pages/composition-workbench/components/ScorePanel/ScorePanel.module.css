@@ -212,40 +212,54 @@
 
 .objectBand {
   background: transparent;
-  border: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-hairline);
   box-sizing: border-box;
   opacity: 0;
   pointer-events: none;
   position: absolute;
-  transition: opacity 120ms ease;
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
 }
 
 .objectBand[data-state='hovered'] {
-  opacity: 0.78;
-}
-
-.objectBand[data-state='locked'] {
+  background: color-mix(in srgb, var(--band-color) 11%, transparent);
+  border-color: color-mix(in srgb, var(--band-color) 40%, transparent);
   opacity: 1;
 }
 
-.objectBand[data-state='normal'],
-.objectBand[data-state='dim-hover'],
-.objectBand[data-state='dim-locked'] {
-  opacity: 0;
+.objectBand[data-state='locked'] {
+  background: color-mix(in srgb, var(--band-color) 15%, transparent);
+  border-color: color-mix(in srgb, var(--band-color) 72%, transparent);
+  opacity: 1;
 }
 
 .objectBand[data-state='peek-locked'] {
-  opacity: 0.45;
+  background: color-mix(in srgb, var(--band-color) 7%, transparent);
+  border-color: color-mix(in srgb, var(--band-color) 28%, transparent);
+  opacity: 1;
 }
 
 .bracketStart,
 .bracketEnd {
   border-top: 2px solid var(--band-color);
   box-sizing: border-box;
+  cursor: pointer;
   height: 100%;
+  opacity: 0.78;
+  pointer-events: auto;
   position: absolute;
   top: 0;
+  transition: opacity 120ms ease;
   width: min(10px, calc(50% - 1px));
+}
+
+.bracketStart::after,
+.bracketEnd::after {
+  content: '';
+  position: absolute;
 }
 
 .bracketStart {
@@ -253,9 +267,17 @@
   left: 0;
 }
 
+.bracketStart::after {
+  inset: -6px -4px 0 -8px;
+}
+
 .bracketEnd {
   border-right: 2px solid var(--band-color);
   right: 0;
+}
+
+.bracketEnd::after {
+  inset: -6px -8px 0 -4px;
 }
 
 .objectPillLayer {
@@ -267,97 +289,37 @@
 
 .objectRail {
   box-sizing: border-box;
-  cursor: pointer;
   display: block;
-  height: 6px;
-  padding: 2px 0;
-  pointer-events: auto;
+  opacity: 1;
+  pointer-events: none;
   position: absolute;
   transition: opacity 120ms ease;
 }
 
-.objectRail::before {
-  background: color-mix(in srgb, var(--band-color) 78%, transparent);
-  border-radius: var(--radius-hairline);
-  content: '';
-  display: block;
-  height: 2px;
-  transition:
-    background-color 120ms ease,
-    height 120ms ease;
-  width: 100%;
-}
-
 .objectRail[data-muted='true'] {
-  opacity: 0.3;
+  opacity: 0.45;
 }
 
-.objectRail[data-state='hovered']::before,
-.objectRail[data-state='locked']::before {
-  background: var(--band-color);
-}
-
-.objectRail[data-state='dim-hover'] {
-  opacity: 0.42;
-}
-
-.objectRail[data-state='dim-locked'] {
-  opacity: 0.2;
-}
-
-.objectRail[data-state='peek-locked'] {
-  opacity: 0.72;
-}
-
-.objectPill {
-  background: color-mix(in srgb, var(--panel-body) 82%, var(--band-color) 18%);
-  border: 1px solid transparent;
-  border-radius: var(--radius-hairline);
-  color: var(--text);
-  font-family: var(--mantine-font-family);
-  font-size: var(--mantine-font-size-sm);
-  height: 1rem;
-  line-height: 1;
-  min-height: 0;
-  opacity: 0;
-  padding: 0 0.25rem;
-  pointer-events: auto;
-  position: absolute;
-  transition:
-    opacity 120ms ease,
-    border-color 120ms ease,
-    background-color 120ms ease;
-  white-space: nowrap;
-}
-
-.objectPill :global(.mantine-Button-label) {
-  align-items: center;
-  display: inline-flex;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.objectPill:hover,
-.objectPill:focus-visible,
-.objectPill[data-state='hovered'] {
-  background: color-mix(in srgb, var(--panel-body) 78%, var(--band-color) 22%);
-  border-color: color-mix(in srgb, var(--band-color) 48%, transparent);
-  opacity: 0.94;
-}
-
-.objectPill[data-state='locked'] {
-  background: color-mix(in srgb, var(--panel-body) 72%, var(--band-color) 28%);
-  border-color: color-mix(in srgb, var(--band-color) 75%, transparent);
+.objectRail[data-state='hovered'] > .bracketStart,
+.objectRail[data-state='hovered'] > .bracketEnd,
+.objectRail[data-state='locked'] > .bracketStart,
+.objectRail[data-state='locked'] > .bracketEnd {
   opacity: 1;
 }
 
-.objectPill[data-state='dim-hover'],
-.objectPill[data-state='dim-locked'] {
-  opacity: 0;
+.objectRail[data-state='dim-hover'] > .bracketStart,
+.objectRail[data-state='dim-hover'] > .bracketEnd {
+  opacity: 0.35;
 }
 
-.objectPill[data-state='peek-locked'] {
-  opacity: 0.82;
+.objectRail[data-state='dim-locked'] > .bracketStart,
+.objectRail[data-state='dim-locked'] > .bracketEnd {
+  opacity: 0.2;
+}
+
+.objectRail[data-state='peek-locked'] > .bracketStart,
+.objectRail[data-state='peek-locked'] > .bracketEnd {
+  opacity: 0.72;
 }
 
 .objectPillText {
@@ -409,15 +371,20 @@
   z-index: 4;
 }
 
-.scoreHost :global([data-note-id]) {
+.scoreHost :global([data-note-id]),
+.scoreHost :global([data-note-stem-for]) {
   cursor: pointer;
+}
+
+.scoreHost :global(rect[opacity='0']) {
+  pointer-events: none;
 }
 
 .scoreHost :global([data-score-selected='true']),
 .scoreHost :global([data-score-selected='true'] *) {
-  color: var(--accent-line);
-  fill: var(--accent-line);
-  stroke: var(--accent-line);
+  color: var(--score-selected-color, var(--accent-line));
+  fill: var(--score-selected-color, var(--accent-line));
+  stroke: var(--score-selected-color, var(--accent-line));
 }
 
 .scoreHost :global([data-score-muted='true']),
@@ -431,22 +398,27 @@
   opacity: 1;
 }
 
-.scoreHost[data-object-focus='hover'] :global(g.vf-stavenote) {
+.scoreHost[data-object-focus='hover'] :global(g.vf-stavenote),
+.scoreHost[data-object-focus='hover'] :global([data-score-object-item='true']) {
   opacity: 0.58;
   transition: opacity 110ms ease;
 }
 
-.scoreHost[data-object-focus='locked'] :global(g.vf-stavenote) {
+.scoreHost[data-object-focus='locked'] :global(g.vf-stavenote),
+.scoreHost[data-object-focus='locked'] :global([data-score-object-item='true']) {
   opacity: 0.24;
   transition: opacity 140ms ease;
 }
 
-.scoreHost[data-object-focus] :global(g.vf-stavenote[data-object-active='true']) {
+.scoreHost[data-object-focus] :global(g.vf-stavenote[data-object-active='true']),
+.scoreHost[data-object-focus] :global([data-score-object-item='true'][data-object-active='true']) {
   opacity: 1;
 }
 
 .scoreHost[data-object-focus]
-  :global(g.vf-stavenote[data-score-muted='true'][data-object-active='true']) {
+  :global(g.vf-stavenote[data-score-muted='true'][data-object-active='true']),
+.scoreHost[data-object-focus]
+  :global([data-score-object-item='true'][data-score-muted='true'][data-object-active='true']) {
   opacity: 0.72;
 }
 
@@ -471,19 +443,70 @@
   display: flex;
   flex: 0 0 auto;
   font-family: var(--mantine-font-family-monospace);
-  font-size: var(--mantine-font-size-sm);
+  font-size: var(--mantine-font-size-md);
   font-variant-numeric: tabular-nums;
   gap: 0.75rem;
-  height: 1.5rem;
+  height: 2rem;
   justify-content: space-between;
+  line-height: 1.875rem;
   overflow: hidden;
   padding: 0 0.5rem;
   white-space: nowrap;
 }
 
+.footerFocusRow {
+  align-items: center;
+  display: inline-flex;
+  flex: 1 1 0;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.footerFocusRow > :global(.mantine-Button-root).focusedObjectChip {
+  background: color-mix(in srgb, var(--panel-body) 76%, var(--band-color) 24%);
+  border: 1px solid color-mix(in srgb, var(--band-color) 70%, transparent);
+  border-radius: var(--radius-hairline);
+  color: var(--text);
+  font-family: var(--mantine-font-family);
+  font-size: var(--mantine-font-size-sm);
+  height: 1.125rem;
+  line-height: 1;
+  max-width: 16rem;
+  min-height: 0;
+  padding: 0 0.375rem;
+}
+
+.footerFocusRow > :global(.mantine-Button-root).focusedObjectChip:hover {
+  background: color-mix(in srgb, var(--panel-body) 68%, var(--band-color) 32%);
+}
+
+.focusedObjectChip :global(.mantine-Button-label) {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.focusedObjectSwatch {
+  background: var(--band-color);
+  border-radius: 50%;
+  flex: 0 0 auto;
+  height: 0.4375rem;
+  width: 0.4375rem;
+}
+
+.focusedObjectClear {
+  color: var(--text-muted);
+  flex: 0 0 auto;
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1;
+}
+
 .footerPrimary {
   color: var(--text);
   flex: 1 1 0;
+  line-height: 1.625rem;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -1,5 +1,4 @@
 import {
-  Articulation,
   BarlineType,
   Beam,
   Dot,
@@ -38,10 +37,12 @@ import {
   addCrossOrSingleTie,
   addHalfSlur,
   addHalfTie,
+  attachPendingArticulations,
   drawBeamList,
   drawDynamicGlyph,
   drawMeasureConnectors,
   drawVexElement,
+  isBeamableTupletNote,
   packSagittalAccidentalsOnVoices,
   planMultiVoiceRests,
   quarterToScoreX,
@@ -49,11 +50,15 @@ import {
   resolveStemDirection,
   restKeyForClef,
   scoreXToQuarter,
+  tagRenderedNoteElements,
   toVexClefSpec,
   toVexDuration,
   toVexKey,
   withTrackGroup,
   type DynamicDrawHandle,
+  type NoteDrawHandle,
+  type PendingArticulation,
+  type ScoreNoteAnchor,
   type ScoreTimeMap,
   type ScoreTimeMapSegment,
   type SkylineObstacle,
@@ -62,7 +67,13 @@ import {
   type VexClefSpec,
 } from './vexflowModifiers';
 
-export { quarterToScoreX, scoreXToQuarter, type ScoreTimeMap, type ScoreTimeMapSegment };
+export {
+  quarterToScoreX,
+  scoreXToQuarter,
+  type ScoreNoteAnchor,
+  type ScoreTimeMap,
+  type ScoreTimeMapSegment,
+};
 
 export interface ScoreMeasureRange {
   /** Inclusive 0-based start measure index. */
@@ -94,24 +105,6 @@ export interface ScoreMeasureBounds {
   readonly noteEndX: number;
 }
 
-export interface ScoreNoteAnchor {
-  readonly noteId: string;
-  readonly sourceNoteId: string;
-  readonly sourceObjectId?: string;
-  readonly trackId: string;
-  readonly staffId: string;
-  readonly measureIndex: number;
-  readonly beatInMeasure: number;
-  readonly onsetQuarter: number;
-  readonly durationQuarter: number;
-  readonly x: number;
-  readonly y: number;
-  readonly label: string;
-  readonly deltaCents: number;
-  readonly pitchDetail?: string;
-  readonly dynamic?: DynamicMark;
-}
-
 export interface RenderedScoreStaffBounds {
   readonly staffId: string;
   readonly trackId: string;
@@ -140,26 +133,10 @@ export const TOP_MARGIN_PX = 22;
 export const BOTTOM_MARGIN_PX = 150;
 const MEASURE_NOTE_RIGHT_PAD_PX = 18;
 
-interface NoteDrawHandle {
-  readonly vfId: string;
-  readonly staveNote: StaveNote;
-  readonly staffId: string;
-  readonly trackId: string;
-  readonly measureIndex: number;
-  readonly measureStartQuarter: number;
-  readonly beatLengthQuarters: number;
-  readonly notes: readonly ScoreNote[];
-}
-
 interface HairpinEndpoint {
   readonly staffId: string;
   readonly kind: HairpinKind;
   readonly staveNote: StaveNote;
-}
-
-interface PendingArticulation {
-  readonly staveNote: StaveNote;
-  readonly kinds: ReadonlySet<string>;
 }
 
 interface BuiltTupletGroup {
@@ -175,14 +152,6 @@ interface BuiltVoiceData {
   readonly explicitStemDirection: number | undefined;
   readonly pendingArticulations: PendingArticulation[];
   readonly tupletGroups: readonly BuiltTupletGroup[];
-}
-
-function isBeamableTupletNote(note: StaveNote): boolean {
-  if (note.isRest()) {
-    return false;
-  }
-  const base = note.getDuration().replace(/d+$/, '');
-  return base === '8' || base === '16' || base === '32' || base === '64';
 }
 
 function buildStaveNoteForItem(
@@ -260,138 +229,6 @@ function buildStaveNoteForItem(
   }
 
   return { staveNote, itemNotes, dynamic, articulations: attachedArticulations };
-}
-
-function attachPendingArticulations(
-  pending: readonly PendingArticulation[],
-  inkColor: string
-): void {
-  for (const entry of pending) {
-    const artPos =
-      entry.staveNote.getStemDirection() === Stem.UP
-        ? Modifier.Position.BELOW
-        : Modifier.Position.ABOVE;
-    for (const kind of entry.kinds) {
-      const code = kind === 'accent' ? 'a>' : 'a.';
-      const art = new Articulation(code).setPosition(artPos);
-      art.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
-      entry.staveNote.addModifier(art, 0);
-    }
-  }
-}
-
-function formatPitchDetail(pitch: ScoreNote['pitch']): string | undefined {
-  if (pitch.kind === 'monzo') {
-    let num = 1n;
-    let den = 1n;
-    let ok = true;
-    for (const [primeStr, exp] of Object.entries(pitch.monzo)) {
-      if (!exp) {
-        continue;
-      }
-      const p = BigInt(primeStr);
-      const absExp = Math.abs(exp);
-      if (absExp > 20) {
-        ok = false;
-        break;
-      }
-      const factor = p ** BigInt(absExp);
-      if (exp > 0) {
-        num *= factor;
-      } else {
-        den *= factor;
-      }
-      if (num > 999_999n || den > 999_999n) {
-        ok = false;
-        break;
-      }
-    }
-    return ok ? `${num.toString()}/${den.toString()}` : undefined;
-  }
-  if (pitch.kind === 'edo' && pitch.edo !== 12) {
-    return `${pitch.edo}-EDO #${pitch.step}`;
-  }
-  return undefined;
-}
-
-function tagRenderedNoteElements(
-  svg: SVGSVGElement,
-  handles: readonly NoteDrawHandle[],
-  zoom: number
-): ScoreNoteAnchor[] {
-  const byDomId = new Map<string, Element>();
-  const allGroups = svg.querySelectorAll('g[id]');
-  for (const el of allGroups) {
-    const idAttr = el.getAttribute('id');
-    if (idAttr) {
-      byDomId.set(idAttr, el);
-    }
-  }
-
-  const anchors: ScoreNoteAnchor[] = [];
-  for (const handle of handles) {
-    const domEl = byDomId.get(`vf-${handle.vfId}`) ?? byDomId.get(handle.vfId);
-    const primary = handle.notes[0];
-    if (domEl && primary) {
-      domEl.setAttribute('data-note-id', primary.id);
-      domEl.setAttribute('data-track-id', handle.trackId);
-      const objectIds = new Set<string>();
-      for (const n of handle.notes) {
-        if (n.sourceObjectId) {
-          objectIds.add(n.sourceObjectId);
-        }
-      }
-      if (objectIds.size > 0) {
-        domEl.setAttribute('data-object-ids', [...objectIds].join(' '));
-      }
-      if (primary.sourceObjectId) {
-        domEl.setAttribute('data-object-id', primary.sourceObjectId);
-      }
-      const noteHeads = handle.staveNote.noteHeads;
-      for (let i = 0; i < handle.notes.length; i += 1) {
-        const rawHeadId: unknown = noteHeads[i]?.getAttribute('id');
-        const headId = typeof rawHeadId === 'string' ? rawHeadId : undefined;
-        const headGroup = headId ? (byDomId.get(`vf-${headId}`) ?? byDomId.get(headId)) : undefined;
-        if (headGroup) {
-          headGroup.setAttribute('data-note-id', handle.notes[i].id);
-          headGroup.setAttribute('data-track-id', handle.trackId);
-          const headObjectId = handle.notes[i].sourceObjectId;
-          if (headObjectId) {
-            headGroup.setAttribute('data-object-id', headObjectId);
-          }
-        }
-      }
-    }
-
-    const ys = handle.staveNote.getYs();
-    const xPx = (handle.staveNote.getAbsoluteX() + handle.staveNote.getXShift()) * zoom;
-    for (let i = 0; i < handle.notes.length; i += 1) {
-      const note = handle.notes[i];
-      const yPx = (ys[i] ?? ys[0] ?? 0) * zoom;
-      const onsetQuarter = ratToNumber(note.onset);
-      const beatInMeasure =
-        1 + Math.max(0, onsetQuarter - handle.measureStartQuarter) / handle.beatLengthQuarters;
-      const pitchDetail = formatPitchDetail(note.pitch);
-      anchors.push({
-        noteId: note.id,
-        sourceNoteId: note.sourceNoteId,
-        sourceObjectId: note.sourceObjectId,
-        trackId: handle.trackId,
-        staffId: handle.staffId,
-        measureIndex: handle.measureIndex,
-        beatInMeasure,
-        onsetQuarter,
-        durationQuarter: ratToNumber(note.duration),
-        x: xPx,
-        y: yPx,
-        label: `${note.letter}${note.printedAccidental ?? ''}${note.octave}`,
-        deltaCents: note.deltaCents,
-        ...(pitchDetail ? { pitchDetail } : {}),
-        ...(note.dynamic ? { dynamic: note.dynamic } : {}),
-      });
-    }
-  }
-  return anchors;
 }
 
 function emptyLayout(svg: SVGSVGElement | null): RenderedScoreLayout {
@@ -478,6 +315,19 @@ export function renderScoreToSvg(
   const seenDynamicSlots = new Set<string>();
   const trackIdByStaffId = new Map<string, string>(doc.staves.map((s) => [s.id, s.trackId]));
   const trackIdByStaveNote = new Map<StaveNote, string>();
+  const objectIdsByStaveNote = new Map<StaveNote, readonly string[]>();
+  const collectObjectIds = (notes: readonly (StaveNote | StemmableNote)[]): readonly string[] => {
+    const ids = new Set<string>();
+    for (const note of notes) {
+      const noteIds = objectIdsByStaveNote.get(note as StaveNote);
+      if (noteIds) {
+        for (const id of noteIds) {
+          ids.add(id);
+        }
+      }
+    }
+    return [...ids];
+  };
   const tiesToDraw: { start: TieEndpoint; stop: TieEndpoint }[] = [];
   const halfTiesToDraw: { endpoint: TieEndpoint; direction: 'outgoing' | 'incoming' }[] = [];
   const slursToDraw: { start: SlurEndpoint; stop: SlurEndpoint }[] = [];
@@ -666,6 +516,15 @@ export function renderScoreToSvg(
             }
 
             if (built.itemNotes.length > 0) {
+              const noteObjectIds = new Set<string>();
+              for (const n of built.itemNotes) {
+                if (n.sourceObjectId) {
+                  noteObjectIds.add(n.sourceObjectId);
+                }
+              }
+              if (noteObjectIds.size > 0) {
+                objectIdsByStaveNote.set(built.staveNote, [...noteObjectIds]);
+              }
               noteHandles.push({
                 vfId,
                 staveNote: built.staveNote,
@@ -908,10 +767,16 @@ export function renderScoreToSvg(
       });
     }
 
-    drawBeamList(beamGroups, ctx, inkColor, (beam) => {
-      const firstNote = beam.getNotes()[0] as StaveNote | undefined;
-      return firstNote ? (trackIdByStaveNote.get(firstNote) ?? '') : '';
-    });
+    drawBeamList(
+      beamGroups,
+      ctx,
+      inkColor,
+      (beam) => {
+        const firstNote = beam.getNotes()[0] as StaveNote | undefined;
+        return firstNote ? (trackIdByStaveNote.get(firstNote) ?? '') : '';
+      },
+      (beam) => collectObjectIds(beam.getNotes())
+    );
     for (let s = 0; s < staffBuiltVoices.length; s += 1) {
       const staffId = doc.staves[s].id;
       const trackId = doc.staves[s].trackId;
@@ -933,7 +798,12 @@ export function renderScoreToSvg(
           pushSkyline(staffId, x - 6, x + 14, lowestY);
         }
         for (const group of builtVoice.tupletGroups) {
-          withTrackGroup(ctx, trackId, () => drawVexElement(group.tuplet, ctx));
+          withTrackGroup(
+            ctx,
+            trackId,
+            () => drawVexElement(group.tuplet, ctx),
+            collectObjectIds(group.notes)
+          );
           if (group.location === Tuplet.LOCATION_BOTTOM) {
             const firstN = group.notes[0];
             const lastN = group.notes[group.notes.length - 1];
@@ -992,22 +862,38 @@ export function renderScoreToSvg(
 
   for (const tie of tiesToDraw) {
     const trackId = trackIdByStaveNote.get(tie.start.staveNote) ?? '';
-    withTrackGroup(ctx, trackId, () => addCrossOrSingleTie(tie.start, tie.stop, inkColor, ctx));
+    withTrackGroup(
+      ctx,
+      trackId,
+      () => addCrossOrSingleTie(tie.start, tie.stop, inkColor, ctx),
+      collectObjectIds([tie.start.staveNote, tie.stop.staveNote])
+    );
   }
   for (const halfTie of halfTiesToDraw) {
     const trackId = trackIdByStaveNote.get(halfTie.endpoint.staveNote) ?? '';
-    withTrackGroup(ctx, trackId, () =>
-      addHalfTie(halfTie.endpoint, halfTie.direction, inkColor, ctx)
+    withTrackGroup(
+      ctx,
+      trackId,
+      () => addHalfTie(halfTie.endpoint, halfTie.direction, inkColor, ctx),
+      objectIdsByStaveNote.get(halfTie.endpoint.staveNote)
     );
   }
   for (const slur of slursToDraw) {
     const trackId = trackIdByStaveNote.get(slur.start.staveNote) ?? '';
-    withTrackGroup(ctx, trackId, () => addCrossOrSingleSlur(slur.start, slur.stop, inkColor, ctx));
+    withTrackGroup(
+      ctx,
+      trackId,
+      () => addCrossOrSingleSlur(slur.start, slur.stop, inkColor, ctx),
+      collectObjectIds([slur.start.staveNote, slur.stop.staveNote])
+    );
   }
   for (const halfSlur of halfSlursToDraw) {
     const trackId = trackIdByStaveNote.get(halfSlur.endpoint.staveNote) ?? '';
-    withTrackGroup(ctx, trackId, () =>
-      addHalfSlur(halfSlur.endpoint, halfSlur.direction, inkColor, ctx)
+    withTrackGroup(
+      ctx,
+      trackId,
+      () => addHalfSlur(halfSlur.endpoint, halfSlur.direction, inkColor, ctx),
+      objectIdsByStaveNote.get(halfSlur.endpoint.staveNote)
     );
   }
 
@@ -1035,7 +921,12 @@ export function renderScoreToSvg(
       rightShiftPx,
     });
     hairpin.setStyle({ strokeStyle: inkColor, fillStyle: inkColor });
-    withTrackGroup(ctx, trackIdByStaffId.get(hp.staffId) ?? '', () => drawVexElement(hairpin, ctx));
+    withTrackGroup(
+      ctx,
+      trackIdByStaffId.get(hp.staffId) ?? '',
+      () => drawVexElement(hairpin, ctx),
+      collectObjectIds([hp.first, hp.last])
+    );
 
     const alignedDynY = hairpinCenterY + 5;
     alignedDynamicYByNote.set(
@@ -1060,8 +951,11 @@ export function renderScoreToSvg(
       obstacleBottomY + 18,
       alignedDynamicYByNote.get(dyn.staveNote) ?? Number.NEGATIVE_INFINITY
     );
-    withTrackGroup(ctx, trackIdByStaffId.get(dyn.staffId) ?? '', () =>
-      drawDynamicGlyph(ctx, dyn, inkColor, baselineY)
+    withTrackGroup(
+      ctx,
+      trackIdByStaffId.get(dyn.staffId) ?? '',
+      () => drawDynamicGlyph(ctx, dyn, inkColor, baselineY),
+      objectIdsByStaveNote.get(dyn.staveNote)
     );
   }
 

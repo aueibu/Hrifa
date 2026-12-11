@@ -1,5 +1,4 @@
 import type { CSSProperties, MutableRefObject } from 'react';
-import { Button } from '../../../../ui';
 import type { StoredDataBlock } from '../../dataBlocks/registry';
 import { rationalToNumber } from '../../musicalTime';
 import { DEFAULT_TRACK_PALETTE } from '../../scene/arrangerLanes';
@@ -15,6 +14,7 @@ import {
   quarterToScoreX,
   type RenderedScoreLayout,
   type RenderedScoreStaffBounds,
+  type ScoreNoteAnchor,
 } from './vexflowRenderer';
 import classes from './ScorePanel.module.css';
 
@@ -29,7 +29,7 @@ export interface ScoreObjectBandRect {
   readonly topPx: number;
   readonly heightPx: number;
   readonly railTopPx: number;
-  readonly pillTopPx: number;
+  readonly railHeightPx: number;
   readonly subRow: number;
   readonly colorCss: string;
   readonly startQuarter: number;
@@ -50,11 +50,9 @@ export interface BuildScoreObjectBandsInput {
 const MIN_BAND_WIDTH_PX = 16;
 const BRACKET_HEIGHT_PX = 8;
 const BRACKET_STAFF_GAP_PX = 2;
-const RAIL_BRACKET_GAP_PX = 4;
+const BAND_BOTTOM_PAD_PX = 10;
 const BAND_BARLINE_INSET_PX = 2;
-const RAIL_ROW_STEP_PX = 4;
-const PILL_HEIGHT_PX = 16;
-const PILL_BAR_NUM_CLEAR_PX = 14;
+const RAIL_ROW_STEP_PX = 6;
 
 function bandStartX(layout: RenderedScoreLayout, startQuarter: number): number {
   for (const m of layout.measures) {
@@ -243,13 +241,16 @@ export function buildScoreObjectBands({
     items.sort((a, b) => a.startQuarter - b.startQuarter || b.endQuarter - a.endQuarter);
 
     let minTopLineY = Number.POSITIVE_INFINITY;
+    let maxBottomLineY = Number.NEGATIVE_INFINITY;
     for (const s of trackStaves) {
       if (s.topLineY < minTopLineY) {
         minTopLineY = s.topLineY;
       }
+      if (s.bottomLineY > maxBottomLineY) {
+        maxBottomLineY = s.bottomLineY;
+      }
     }
-    const topPx = Math.max(0, minTopLineY - BRACKET_HEIGHT_PX - BRACKET_STAFF_GAP_PX);
-    const heightPx = BRACKET_HEIGHT_PX;
+    const baseBracketTopPx = Math.max(0, minTopLineY - BRACKET_HEIGHT_PX - BRACKET_STAFF_GAP_PX);
     const paletteIdx = trackOrderIndex.get(trackId) ?? fallbackTrackIdx;
     const trackBlock = byId.get(trackId);
 
@@ -267,8 +268,9 @@ export function buildScoreObjectBands({
       const leftPx = bandStartX(layout, item.startQuarter);
       const rightPx = bandEndX(layout, item.endQuarter);
       const widthPx = Math.max(MIN_BAND_WIDTH_PX, rightPx - leftPx);
-      const railTopPx = Math.max(2, topPx - RAIL_BRACKET_GAP_PX - subRow * RAIL_ROW_STEP_PX);
-      const pillTopPx = Math.max(2, railTopPx - PILL_HEIGHT_PX - 2);
+      const railTopPx = Math.max(2, baseBracketTopPx - subRow * RAIL_ROW_STEP_PX);
+      const topPx = railTopPx;
+      const heightPx = Math.max(24, maxBottomLineY + BAND_BOTTOM_PAD_PX - topPx);
 
       bands.push({
         objectId: item.objectId,
@@ -279,7 +281,7 @@ export function buildScoreObjectBands({
         topPx,
         heightPx,
         railTopPx,
-        pillTopPx,
+        railHeightPx: BRACKET_HEIGHT_PX,
         subRow,
         colorCss: resolveBandColorCss(trackBlock, paletteIdx, subRow),
         startQuarter: item.startQuarter,
@@ -291,6 +293,107 @@ export function buildScoreObjectBands({
   }
 
   return bands;
+}
+
+/**
+ * Resolves the clicked score note ID using exact stage-space `(x, y)` hit-testing against all
+ * rendered `noteAnchors`, bypassing VexFlow's oversized 30pt Bravura `<text>` boxes so any note
+ * in any chord (single-voice, multi-voice, beamed, or displaced seconds) is individually selectable.
+ */
+export function resolveClickedScoreNoteId(
+  target: Element | null,
+  stage: HTMLElement,
+  clientX: number,
+  clientY: number,
+  noteAnchors: readonly ScoreNoteAnchor[],
+  zoom = 1
+): string | null {
+  if (target?.closest('[data-rail-object-id]')) {
+    return null;
+  }
+
+  const stageRect = stage.getBoundingClientRect();
+  const hasPointerCoords = (clientX !== 0 || clientY !== 0) && stageRect.height > 0;
+  if (hasPointerCoords && noteAnchors.length > 0) {
+    const scale = Math.max(0.25, zoom);
+    const localX = clientX - stageRect.left;
+    const localY = clientY - stageRect.top;
+    const maxHeadDx = 14 * scale;
+    const maxHeadDy = 11 * scale;
+    const maxAccLeftDx = -38 * scale;
+    const maxAccDy = 6.5 * scale;
+
+    let bestId: string | null = null;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const anchor of noteAnchors) {
+      const dx = localX - anchor.x;
+      const dy = localY - anchor.y;
+      const onHead = Math.abs(dx) <= maxHeadDx && Math.abs(dy) <= maxHeadDy;
+      const onAccidental = dx >= maxAccLeftDx && dx <= 0 && Math.abs(dy) <= maxAccDy;
+      if (!onHead && !onAccidental) {
+        continue;
+      }
+      // Weight vertical proximity strongly so stacked chord tones (even 5px seconds) separate cleanly.
+      const score = dy * dy * 4 + dx * dx;
+      if (score < bestScore) {
+        bestScore = score;
+        bestId = anchor.noteId;
+      }
+    }
+    if (bestId !== null) {
+      return bestId;
+    }
+    const stemOrSingleNoteEl = target?.closest('[data-note-stem-for],[data-note-id]');
+    if (stemOrSingleNoteEl) {
+      return (
+        stemOrSingleNoteEl.getAttribute('data-note-stem-for') ??
+        stemOrSingleNoteEl.getAttribute('data-note-id')
+      );
+    }
+    return null;
+  }
+
+  const noteEl = target?.closest('[data-note-id],[data-note-stem-for]');
+  return noteEl?.getAttribute('data-note-id') ?? noteEl?.getAttribute('data-note-stem-for') ?? null;
+}
+
+/**
+ * Imperatively tags selected note elements (plus single-note beamed stems) and applies the owning
+ * object's color via `--score-selected-color` with zero SVG re-engraving.
+ */
+export function syncSelectedScoreNoteDom(
+  host: HTMLElement | null,
+  selectedNoteId: string | null,
+  selectedColorCss: string | null,
+  prevSelectedElsRef: MutableRefObject<Element[]>
+): void {
+  for (const prev of prevSelectedElsRef.current) {
+    prev.removeAttribute('data-score-selected');
+  }
+  prevSelectedElsRef.current = [];
+  if (!host) {
+    return;
+  }
+  if (!selectedNoteId) {
+    host.style.removeProperty('--score-selected-color');
+    return;
+  }
+  if (selectedColorCss) {
+    host.style.setProperty('--score-selected-color', selectedColorCss);
+  } else {
+    host.style.removeProperty('--score-selected-color');
+  }
+  const escaped =
+    typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+      ? CSS.escape(selectedNoteId)
+      : selectedNoteId.replace(/["\\]/g, '\\$&');
+  const matched = [
+    ...host.querySelectorAll(`[data-note-id="${escaped}"], [data-note-stem-for="${escaped}"]`),
+  ];
+  for (const el of matched) {
+    el.setAttribute('data-score-selected', 'true');
+  }
+  prevSelectedElsRef.current = matched;
 }
 
 /**
@@ -372,11 +475,26 @@ export function syncScoreMuteDom(
     markAll(host, sel);
     markAll(ghostHost, sel);
   }
+  const mutedObjSet = new Set(mutedObjectIds);
   for (const objId of mutedObjectIds) {
     const esc = escapeAttr(objId);
     // Tag only the outer staveNote group (not nested vf-notehead children) so noteheads, stems,
     // accidentals, and dots all share one uniform muted opacity.
     markAll(host, `g.vf-stavenote[data-object-ids~="${esc}"]`);
+  }
+  if (host && mutedObjSet.size > 0) {
+    for (const el of host.querySelectorAll('[data-score-object-item="true"][data-object-ids]')) {
+      const ids = (el.getAttribute('data-object-ids') ?? '').split(/\s+/).filter(Boolean);
+      if (
+        ids.length > 0 &&
+        ids.every((id) => mutedObjSet.has(id)) &&
+        !tagged.has(el) &&
+        !el.closest('[data-score-muted="true"]')
+      ) {
+        el.setAttribute('data-score-muted', 'true');
+        tagged.add(el);
+      }
+    }
   }
   prevMutedElsRef.current = [...tagged];
 }
@@ -433,10 +551,7 @@ export function ScoreObjectBandBackdrop({
                 '--band-color': band.colorCss,
               } as CSSProperties
             }
-          >
-            <span className={classes.bracketStart} data-bracket="start" />
-            <span className={classes.bracketEnd} data-bracket="end" />
-          </div>
+          />
         );
       })}
     </div>
@@ -448,15 +563,11 @@ export function ScoreObjectBandPills({
   lockedObjectId,
   hoveredObjectId,
   mutedObjectIds,
-  onHoverObject,
-  onToggleLockObject,
 }: {
   readonly bands: readonly ScoreObjectBandRect[];
   readonly lockedObjectId: string | null;
   readonly hoveredObjectId: string | null;
   readonly mutedObjectIds: ReadonlySet<string>;
-  readonly onHoverObject: (objectId: string | null) => void;
-  readonly onToggleLockObject: (objectId: string) => void;
 }) {
   if (bands.length === 0) {
     return null;
@@ -465,53 +576,28 @@ export function ScoreObjectBandPills({
     <div className={classes.objectPillLayer}>
       {bands.map((band) => {
         const state = bandVisualState(band.objectId, lockedObjectId, hoveredObjectId);
-        const isLocked = lockedObjectId === band.objectId;
         const isMuted = mutedObjectIds.has(band.objectId);
         return (
-          <div key={band.objectId}>
-            <span
-              className={classes.objectRail}
-              data-testid="score-object-rail"
-              data-rail-object-id={band.objectId}
-              data-state={state}
-              data-muted={isMuted ? 'true' : undefined}
-              title={`${band.name} (${band.barLabel}) — click to focus`}
-              style={
-                {
-                  left: `${band.leftPx}px`,
-                  top: `${band.railTopPx - 2}px`,
-                  width: `${band.widthPx}px`,
-                  '--band-color': band.colorCss,
-                } as CSSProperties
-              }
-            />
-            <Button
-              variant="subtle"
-              size="compact-xs"
-              className={classes.objectPill}
-              data-testid="score-object-pill"
-              data-band-object-id={band.objectId}
-              data-state={state}
-              aria-pressed={isLocked}
-              title={`${band.name} (${band.barLabel}) — click to focus`}
-              style={
-                {
-                  left: `${band.leftPx + PILL_BAR_NUM_CLEAR_PX}px`,
-                  top: `${band.pillTopPx}px`,
-                  maxWidth: `${Math.max(44, band.widthPx - PILL_BAR_NUM_CLEAR_PX)}px`,
-                  '--band-color': band.colorCss,
-                } as CSSProperties
-              }
-              onMouseEnter={() => onHoverObject(band.objectId)}
-              onMouseLeave={() => onHoverObject(null)}
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleLockObject(band.objectId);
-              }}
-            >
-              <span className={classes.objectPillText}>{band.name}</span>
-            </Button>
-          </div>
+          <span
+            key={band.objectId}
+            className={classes.objectRail}
+            data-testid="score-object-rail"
+            data-rail-object-id={band.objectId}
+            data-state={state}
+            data-muted={isMuted ? 'true' : undefined}
+            style={
+              {
+                left: `${band.leftPx}px`,
+                top: `${band.railTopPx}px`,
+                width: `${band.widthPx}px`,
+                height: `${band.railHeightPx}px`,
+                '--band-color': band.colorCss,
+              } as CSSProperties
+            }
+          >
+            <span className={classes.bracketStart} data-bracket="start" />
+            <span className={classes.bracketEnd} data-bracket="end" />
+          </span>
         );
       })}
     </div>

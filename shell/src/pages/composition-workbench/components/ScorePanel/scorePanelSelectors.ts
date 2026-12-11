@@ -238,14 +238,6 @@ export function sameScoreBlocks(
   );
 }
 
-function formatCentsSuffix(deltaCents: number): string {
-  if (Math.abs(deltaCents) < 0.05) {
-    return '';
-  }
-  const sign = deltaCents > 0 ? '+' : '';
-  return `${sign}${deltaCents.toFixed(1)}c`;
-}
-
 export function formatBeatInMeasure(beat: number): string {
   const rounded = Number(beat.toFixed(2));
   return `Beat ${rounded}`;
@@ -256,11 +248,10 @@ export function formatDurationBeats(quarters: number): string {
   return `${rounded}q`;
 }
 
-export function formatAnchorPitchMeta(anchor: ScoreNoteAnchor): string {
+export function formatAnchorPitchMeta(anchor: ScoreNoteAnchor, showSagittalCommas = false): string {
   const parts: string[] = [];
-  const cents = formatCentsSuffix(anchor.deltaCents);
-  if (cents) {
-    parts.push(cents);
+  if (showSagittalCommas && anchor.commaLabel) {
+    parts.push(anchor.commaLabel);
   }
   if (anchor.pitchDetail) {
     parts.push(anchor.pitchDetail);

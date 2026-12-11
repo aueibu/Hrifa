@@ -152,6 +152,7 @@ function MetronomeIcon() {
   );
 }
 
+/** Lucide `Headphones` silhouette (ISC License) ported onto a 1:1 16×16 pixel grid. */
 function NotePreviewIcon() {
   return (
     <svg
@@ -160,21 +161,13 @@ function NotePreviewIcon() {
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="1.4"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
       style={{ display: 'block', flex: 'none' }}
     >
-      <path d="M2.5 9.2V8a5.5 5.5 0 0 1 11 0v1.2" />
-      <rect x="1.5" y="8.5" width="3.2" height="5.5" rx="1.2" fill="currentColor" stroke="none" />
-      <rect x="11.3" y="8.5" width="3.2" height="5.5" rx="1.2" fill="currentColor" stroke="none" />
-      <path
-        d="M4.7 9.5h.8a.8.8 0 0 1 .8.8v2.4a.8.8 0 0 1-.8.8h-.8zM11.3 9.5h-.8a.8.8 0 0 0-.8.8v2.4a.8.8 0 0 0 .8.8h.8z"
-        fill="currentColor"
-        fillOpacity="0.3"
-        stroke="none"
-      />
+      <path d="M2 9.5h2a1.25 1.25 0 0 1 1.25 1.25v2.25A1.25 1.25 0 0 1 4 14.25h-.75A1.25 1.25 0 0 1 2 13V8a6 6 0 0 1 12 0v5a1.25 1.25 0 0 1-1.25 1.25H12a1.25 1.25 0 0 1-1.25-1.25v-2.25A1.25 1.25 0 0 1 12 9.5h2" />
     </svg>
   );
 }

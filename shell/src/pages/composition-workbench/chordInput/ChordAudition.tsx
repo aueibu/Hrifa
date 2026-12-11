@@ -2,26 +2,39 @@ import { useEffect } from 'react';
 import { pitchFromMidicents } from '../../../lib/pitch-output/pitch';
 import { isNotePreviewEnabled, useLiveAudition } from '../audio/liveAudition';
 import { createNotePacketPerformancePlan } from '../audio/performancePlans';
-import { PREVIEW_BUS_ID } from '../audio/types';
 import { useCompositionSettingsStore } from '../compositionSettings';
+import { useOptionalDeskStore } from '../desk';
 import type { NoteEventValue } from '../melodicization';
 import type { DataPacket } from '../model';
 import { musicalDuration, musicalPosition } from '../musicalTime';
+import { resolveAuditionBusId } from '../scene/auditionBus';
+import { readSceneSession } from '../scene/sceneSession';
 import { transportTimeline } from '../transport';
 import { useNodePreview } from '../useNodePreview';
 import type { ChordSession } from './chordSession';
 import type { PlacedNote } from './placement';
 
 /**
- * The Chords tool's audition: sounds one chord on the persistent Preview channel (`noteOn`/`noteOff`)
- * when available so transport and FX tails stay untouched, falling back to `useNodePreview` for
- * legacy mock engines. A component of its own, mounted by the session's provider only while the
- * active claim wants the picker. Sound only ever starts from a click, never a hover.
+ * The Chords tool's audition: sounds one chord on the active track's mixer/instrument bus
+ * (resolved lazily on click via `resolveAuditionBusId` so Desk/selection changes never redraw the
+ * Chords panel, falling back to the Preview bus only when unplaced) via `noteOn`/`noteOff` so
+ * transport and FX tails stay untouched, falling back to `useNodePreview` for legacy mock engines.
+ * Mounted by the session's provider or picker panel; sound only ever starts from a click.
  */
-export function ChordAudition({ sourceId, session }: { sourceId: string; session: ChordSession }) {
-  // The tempo is read when a chord sounds, never subscribed to: a tempo change redraws nothing here.
+export function ChordAudition({
+  sourceId,
+  dataBlockId = null,
+  session,
+}: {
+  sourceId: string;
+  dataBlockId?: string | null;
+  session: ChordSession;
+}) {
+  // Tempo, desk blocks, and scene selection are read lazily when a chord sounds, never subscribed
+  // to: tempo, Desk drops, and selection changes redraw nothing in the Chords panel.
   const settingsStore = useCompositionSettingsStore();
-  const liveAudition = useLiveAudition(PREVIEW_BUS_ID);
+  const deskStore = useOptionalDeskStore();
+  const liveAudition = useLiveAudition();
   const preview = useNodePreview({
     instanceId: sourceId,
     volume: 30,
@@ -35,7 +48,16 @@ export function ChordAudition({ sourceId, session }: { sourceId: string; session
       (note) => note.pitch ?? pitchFromMidicents(Math.round(note.pitchMidicents))
     );
     const gateMs = Math.max(260, Math.min(900, Math.round((notes[0].duration || 1) * 350)));
-    if (liveAudition.audition(sourceId, pitches, { velocity, durationMs: gateMs })) {
+    const sceneSession = readSceneSession();
+    const auditionBusId = resolveAuditionBusId(
+      deskStore?.get().allDataBlocks ?? [],
+      sceneSession.activeSceneId,
+      sceneSession.selectedId,
+      dataBlockId
+    );
+    if (
+      liveAudition.auditionOnBus(auditionBusId, sourceId, pitches, { velocity, durationMs: gateMs })
+    ) {
       return;
     }
     // At least a quarter note, so a short grid step is still heard.

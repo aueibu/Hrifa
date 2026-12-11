@@ -1,4 +1,5 @@
 import {
+  Articulation,
   Beam,
   Curve,
   Element as VexElement,
@@ -15,6 +16,7 @@ import {
 import {
   ratAdd,
   ratCmp,
+  ratToNumber,
   type DynamicMark,
   type KeySignatureFifths,
   type NoteDurationKind,
@@ -25,6 +27,7 @@ import {
   type ScoreNote,
   type StaffClef,
 } from '../../../../lib/notation';
+import { pitchToCents } from '../../../../lib/pitch-output/pitch';
 import { SMUFL_DYNAMIC_GLYPHS, getAccidentalBBox, packAccidentalColumns } from './bravuraMetrics';
 
 const DYNAMIC_FONT_SIZE_PT = 24;
@@ -542,9 +545,19 @@ function drawConnector(
   drawVexElement(connector, ctx);
 }
 
-/** Tags every top-level SVG node emitted by `draw` with `data-score-track` (zero wrapper `<g>`). */
-export function withTrackGroup(ctx: RenderContext, trackId: string, draw: () => void): void {
-  if (!trackId) {
+/**
+ * Tags every top-level SVG node emitted by `draw` with `data-score-track` and optional object
+ * ownership attributes (`data-score-object-item`, `data-object-ids`, `data-object-id`) without
+ * inserting extra wrapper `<g>` elements.
+ */
+export function withTrackGroup(
+  ctx: RenderContext,
+  trackId: string,
+  draw: () => void,
+  objectIds?: readonly string[]
+): void {
+  const hasObjects = objectIds !== undefined && objectIds.length > 0;
+  if (!trackId && !hasObjects) {
     draw();
     return;
   }
@@ -552,23 +565,37 @@ export function withTrackGroup(ctx: RenderContext, trackId: string, draw: () => 
   const beforeCount = svg ? svg.childElementCount : 0;
   draw();
   if (svg) {
+    const joinedObjectIds = hasObjects ? objectIds.join(' ') : undefined;
+    const primaryObjectId = hasObjects && objectIds.length === 1 ? objectIds[0] : undefined;
     for (let i = beforeCount; i < svg.childElementCount; i += 1) {
-      svg.children[i].setAttribute('data-score-track', trackId);
+      const child = svg.children[i];
+      if (trackId) {
+        child.setAttribute('data-score-track', trackId);
+      }
+      if (joinedObjectIds !== undefined) {
+        child.setAttribute('data-score-object-item', 'true');
+        child.setAttribute('data-object-ids', joinedObjectIds);
+        if (primaryObjectId !== undefined) {
+          child.setAttribute('data-object-id', primaryObjectId);
+        }
+      }
     }
   }
 }
 
-/** Draws all generated `Beam` instances using `inkColor`, tagged per track when `trackIdForBeam` is provided. */
+/** Draws all generated `Beam` instances using `inkColor`, tagged per track and source object(s). */
 export function drawBeamList(
   beams: readonly Beam[],
   ctx: RenderContext,
   inkColor: string,
-  trackIdForBeam?: (beam: Beam) => string
+  trackIdForBeam?: (beam: Beam) => string,
+  objectIdsForBeam?: (beam: Beam) => readonly string[]
 ): void {
   for (const beam of beams) {
     beam.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
     const trackId = trackIdForBeam?.(beam) ?? '';
-    withTrackGroup(ctx, trackId, () => drawVexElement(beam, ctx));
+    const objectIds = objectIdsForBeam?.(beam);
+    withTrackGroup(ctx, trackId, () => drawVexElement(beam, ctx), objectIds);
   }
 }
 
@@ -719,4 +746,298 @@ export function drawMeasureConnectors(
       inkColor
     );
   }
+}
+
+export interface PendingArticulation {
+  readonly staveNote: StaveNote;
+  readonly kinds: ReadonlySet<string>;
+}
+
+/** Returns true when a non-rest note has a beamable rhythmic subdivision (eighth or shorter). */
+export function isBeamableTupletNote(note: StaveNote): boolean {
+  if (note.isRest()) {
+    return false;
+  }
+  const base = note.getDuration().replace(/d+$/, '');
+  return base === '8' || base === '16' || base === '32' || base === '64';
+}
+
+/** Attaches pending staccato/accent articulations opposite the resolved stem side. */
+export function attachPendingArticulations(
+  pending: readonly PendingArticulation[],
+  inkColor: string
+): void {
+  for (const entry of pending) {
+    const artPos =
+      entry.staveNote.getStemDirection() === Stem.UP
+        ? Modifier.Position.BELOW
+        : Modifier.Position.ABOVE;
+    for (const kind of entry.kinds) {
+      const code = kind === 'accent' ? 'a>' : 'a.';
+      const art = new Articulation(code).setPosition(artPos);
+      art.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
+      entry.staveNote.addModifier(art, 0);
+    }
+  }
+}
+
+/** Human-readable Sagittal comma/diesis labels for microtonal SMuFL glyphs (plain ♯/♭ omitted). */
+const SAGITTAL_COMMA_LABELS: Readonly<Record<string, string>> = {
+  '\uE300': '5v7k↑',
+  '\uE301': '5v7k↓',
+  '\uE302': '5C↑',
+  '\uE303': '5C↓',
+  '\uE304': '7C↑',
+  '\uE305': '7C↓',
+  '\uE306': '25S↑',
+  '\uE307': '25S↓',
+  '\uE308': '35M↑',
+  '\uE309': '35M↓',
+  '\uE30A': '11M↑',
+  '\uE30B': '11M↓',
+  '\uE30C': '11L↑',
+  '\uE30D': '11L↓',
+  '\uE30E': '35L↑',
+  '\uE30F': '35L↓',
+  '\uE310': '♯25S↓',
+  '\uE311': '♭25S↑',
+  '\uE312': '♯7C↓',
+  '\uE313': '♭7C↑',
+  '\uE314': '♯5C↓',
+  '\uE315': '♭5C↑',
+  '\uE316': '♯5v7k↓',
+  '\uE317': '♭5v7k↑',
+  '\uE31C': '♯5v7k↑',
+  '\uE31D': '♭5v7k↓',
+  '\uE31E': '♯5C↑',
+  '\uE31F': '♭5C↓',
+  '\uE320': '♯7C↑',
+  '\uE321': '♭7C↓',
+  '\uE322': '♯25S↑',
+  '\uE323': '♭25S↓',
+  '\uE324': '♯35M↑',
+  '\uE325': '♭35M↓',
+  '\uE326': '♯11M↑',
+  '\uE327': '♭11M↓',
+  '\uE340': '7v11k↑',
+  '\uE341': '7v11k↓',
+  '\uE344': '55C↑',
+  '\uE345': '55C↓',
+  '\uE346': '7v11C↑',
+  '\uE347': '7v11C↓',
+  '\uE34C': '♯7v11C↓',
+  '\uE34D': '♭7v11C↑',
+};
+
+/** Returns a short readable comma/diesis tag for a microtonal Sagittal accidental glyph. */
+export function formatSagittalCommaLabel(glyph: string | null | undefined): string | undefined {
+  return glyph ? SAGITTAL_COMMA_LABELS[glyph] : undefined;
+}
+
+function formatSignedCents(cents: number): string {
+  const sign = cents > 0 ? '+' : '';
+  return `${sign}${cents.toFixed(1)}c`;
+}
+
+function normalizeOctaveCents(rawCents: number): number {
+  const mod = ((rawCents % 1200) + 1200) % 1200;
+  return mod >= 1199.95 || mod < 0.05 ? 0 : mod;
+}
+
+/**
+ * Formats Score footer pitch metadata using a tuning-system-ready split:
+ * - Exact 12-EDO pitches omit redundant cents (`undefined`); micro-detuned 12-EDO/raw-cents pitches
+ *   report only their signed detune away from the nearest 12-EDO semitone.
+ * - Non-12-EDO and JI (`monzo`) pitches report their tuning identity plus cents from `1/1` (mod 1200),
+ *   and any signed micro-detune off the tuning step.
+ */
+export function formatPitchDetail(pitch: ScoreNote['pitch']): string | undefined {
+  if (pitch.kind === 'monzo') {
+    let num = 1n;
+    let den = 1n;
+    let ok = true;
+    for (const [primeStr, exp] of Object.entries(pitch.monzo)) {
+      if (!exp) {
+        continue;
+      }
+      const p = BigInt(primeStr);
+      const absExp = Math.abs(exp);
+      if (absExp > 20) {
+        ok = false;
+        break;
+      }
+      const factor = p ** BigInt(absExp);
+      if (exp > 0) {
+        num *= factor;
+      } else {
+        den *= factor;
+      }
+      if (num > 999_999n || den > 999_999n) {
+        ok = false;
+        break;
+      }
+    }
+    const ratio = ok ? `${num.toString()}/${den.toString()}` : undefined;
+    const rootCents = normalizeOctaveCents(pitchToCents(pitch));
+    const parts: string[] = [];
+    if (ratio) {
+      parts.push(ratio);
+    }
+    if (rootCents > 0) {
+      parts.push(`${rootCents.toFixed(1)}c`);
+    }
+    return parts.length > 0 ? parts.join(' · ') : undefined;
+  }
+  if (pitch.kind === 'edo') {
+    if (pitch.edo === 12) {
+      const detune = (pitch.step - Math.round(pitch.step)) * 100;
+      return Math.abs(detune) >= 0.05 ? formatSignedCents(detune) : undefined;
+    }
+    const nearestStep = Math.round(pitch.step);
+    const detune = ((pitch.step - nearestStep) * 1200) / pitch.edo;
+    const rootCents = normalizeOctaveCents(pitchToCents(pitch));
+    const parts: string[] = [`${pitch.edo}-EDO #${nearestStep}`];
+    if (rootCents > 0) {
+      parts.push(`${rootCents.toFixed(1)}c`);
+    }
+    if (Math.abs(detune) >= 0.05) {
+      parts.push(formatSignedCents(detune));
+    }
+    return parts.join(' · ');
+  }
+  const nearestSemitone = Math.round(pitch.cents / 100) * 100;
+  const detune = pitch.cents - nearestSemitone;
+  return Math.abs(detune) >= 0.05 ? formatSignedCents(detune) : undefined;
+}
+
+export interface ScoreNoteAnchor {
+  readonly noteId: string;
+  readonly sourceNoteId: string;
+  readonly sourceObjectId?: string;
+  readonly trackId: string;
+  readonly staffId: string;
+  readonly measureIndex: number;
+  readonly beatInMeasure: number;
+  readonly onsetQuarter: number;
+  readonly durationQuarter: number;
+  readonly x: number;
+  readonly y: number;
+  readonly label: string;
+  readonly deltaCents: number;
+  readonly commaLabel?: string;
+  readonly pitchDetail?: string;
+  readonly dynamic?: DynamicMark;
+}
+
+export interface NoteDrawHandle {
+  readonly vfId: string;
+  readonly staveNote: StaveNote;
+  readonly staffId: string;
+  readonly trackId: string;
+  readonly measureIndex: number;
+  readonly measureStartQuarter: number;
+  readonly beatLengthQuarters: number;
+  readonly notes: readonly ScoreNote[];
+}
+
+/** Tags rendered VexFlow note/notehead/stem SVG elements and extracts stage-space `ScoreNoteAnchor`s. */
+export function tagRenderedNoteElements(
+  svg: SVGSVGElement,
+  handles: readonly NoteDrawHandle[],
+  zoom: number
+): ScoreNoteAnchor[] {
+  const byDomId = new Map<string, Element>();
+  const allGroups = svg.querySelectorAll('g[id]');
+  for (const el of allGroups) {
+    const idAttr = el.getAttribute('id');
+    if (idAttr) {
+      byDomId.set(idAttr, el);
+    }
+  }
+
+  const anchors: ScoreNoteAnchor[] = [];
+  for (const handle of handles) {
+    const domEl = byDomId.get(`vf-${handle.vfId}`) ?? byDomId.get(handle.vfId);
+    const primary = handle.notes[0];
+    if (domEl && primary) {
+      const isChord = handle.notes.length > 1;
+      if (isChord) {
+        domEl.setAttribute('data-chord', 'true');
+      } else {
+        domEl.setAttribute('data-note-id', primary.id);
+      }
+      domEl.setAttribute('data-track-id', handle.trackId);
+      const objectIds = new Set<string>();
+      for (const n of handle.notes) {
+        if (n.sourceObjectId) {
+          objectIds.add(n.sourceObjectId);
+        }
+      }
+      if (objectIds.size > 0) {
+        domEl.setAttribute('data-object-ids', [...objectIds].join(' '));
+      }
+      if (primary.sourceObjectId) {
+        domEl.setAttribute('data-object-id', primary.sourceObjectId);
+      }
+      const noteHeads = handle.staveNote.noteHeads;
+      for (let i = 0; i < handle.notes.length; i += 1) {
+        const rawHeadId: unknown = noteHeads[i]?.getAttribute('id');
+        const headId = typeof rawHeadId === 'string' ? rawHeadId : undefined;
+        const headGroup = headId ? (byDomId.get(`vf-${headId}`) ?? byDomId.get(headId)) : undefined;
+        if (headGroup) {
+          headGroup.setAttribute('data-note-id', handle.notes[i].id);
+          headGroup.setAttribute('data-track-id', handle.trackId);
+          const headObjectId = handle.notes[i].sourceObjectId;
+          if (headObjectId) {
+            headGroup.setAttribute('data-object-id', headObjectId);
+          }
+        }
+      }
+      if (handle.notes.length === 1 && handle.staveNote.hasBeam()) {
+        const rawStemId: unknown = handle.staveNote.getStem()?.getAttribute('id');
+        const stemId = typeof rawStemId === 'string' ? rawStemId : undefined;
+        const stemGroup = stemId ? (byDomId.get(`vf-${stemId}`) ?? byDomId.get(stemId)) : undefined;
+        if (stemGroup) {
+          stemGroup.setAttribute('data-note-stem-for', primary.id);
+        }
+      }
+    }
+
+    const ys = handle.staveNote.getYs();
+    const noteHeads = handle.staveNote.noteHeads;
+    const fallbackX = handle.staveNote.getAbsoluteX() + handle.staveNote.getXShift();
+    for (let i = 0; i < handle.notes.length; i += 1) {
+      const note = handle.notes[i];
+      const head = noteHeads[i];
+      const headLeft = head ? head.getAbsoluteX() : fallbackX;
+      const headWidth = head ? Math.max(10, head.getWidth()) : 10;
+      const xPx = (headLeft + headWidth * 0.5) * zoom;
+      const yPx = (ys[i] ?? ys[0] ?? 0) * zoom;
+      const onsetQuarter = ratToNumber(note.onset);
+      const beatInMeasure =
+        1 + Math.max(0, onsetQuarter - handle.measureStartQuarter) / handle.beatLengthQuarters;
+      const accidentalGlyph = note.activeAccidental ?? note.printedAccidental ?? '';
+      const commaLabel = formatSagittalCommaLabel(accidentalGlyph);
+      const pitchDetail = formatPitchDetail(note.pitch);
+      anchors.push({
+        noteId: note.id,
+        sourceNoteId: note.sourceNoteId,
+        sourceObjectId: note.sourceObjectId,
+        trackId: handle.trackId,
+        staffId: handle.staffId,
+        measureIndex: handle.measureIndex,
+        beatInMeasure,
+        onsetQuarter,
+        durationQuarter: ratToNumber(note.duration),
+        x: xPx,
+        y: yPx,
+        label: `${note.letter}${accidentalGlyph}${note.octave}`,
+        deltaCents: note.deltaCents,
+        ...(commaLabel ? { commaLabel } : {}),
+        ...(pitchDetail ? { pitchDetail } : {}),
+        ...(note.dynamic ? { dynamic: note.dynamic } : {}),
+      });
+    }
+  }
+  return anchors;
 }

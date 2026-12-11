@@ -65,7 +65,9 @@ export function ChordPickerPanel() {
   return (
     <>
       {/* The provider mounts the audition only while a claim wants the picker; with none, or in selection mode, this panel does. */}
-      {(noTarget || selectionMode) && <ChordAudition sourceId="chords:panel" session={session} />}
+      {(noTarget || selectionMode) && (
+        <ChordAudition sourceId="chords:panel" dataBlockId={target?.id ?? null} session={session} />
+      )}
       <ChordPicker
         anchor={shownAnchor}
         onNote={shownAnchor.note !== undefined}
