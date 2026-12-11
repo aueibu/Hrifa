@@ -857,7 +857,7 @@ export function useDeskStore(): ReadonlyStore<DeskSnapshot> {
 
 /** Optional non-subscribing desk store getter (returns null outside a `DeskProvider`). */
 export function useOptionalDeskStore(): ReadonlyStore<DeskSnapshot> | null {
-  return useContext(DeskStoreContext);
+  return useContext(DeskStoreContext) ?? null;
 }
 
 /** A slice of the desk; redraws only when the slice changes (`isEqual`, default `Object.is`). */
