@@ -24,7 +24,7 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only after `PROGRESS
 ### C0: Context scan
 - Read `shell/ARCHITECTURE.md` (headings), `DECISIONS.md` (grep), `BACKLOG.md` / `backlog/workbench.md`, `node scripts/arc.mjs status`, and `arcs/LOCKS.md`. Refresh `arcs/workbench/DIGEST.md` (<= 100 lines) and record findings in `PROGRESS.md`.
 - Acceptance:
-  - [ ] `PROGRESS.md` records C0 scan and `DIGEST.md` is refreshed for Wave 1.
+  - [x] `PROGRESS.md` records C0 scan and `DIGEST.md` is refreshed for Wave 1.
 - Human checkpoint after: no
 
 ### M1: Safety limiter & track-aware note preview
@@ -34,8 +34,8 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only after `PROGRESS
   - Instantaneous 0 ms attack / -0.3 dBFS (`0.9660509`) master safety limiter + NaN/Inf sanitization.
   - Note audition in Note Editor (draw, move, and plain click-select) and Score (click-select) routes through the active track's instrument/synth patch and channel volume instead of bare `PREVIEW_BUS_ID`.
 - Acceptance:
-  - [ ] Unit tests verify limiter ceiling (`<= 0.9660509`), NaN/Inf sanitization, and track-aware preview routing in Note Editor & Score.
-  - [ ] Independent reviewer pass (`reviewed by: <tool>`).
+  - [x] Unit tests verify limiter ceiling (`<= 0.9660509`), NaN/Inf sanitization, and track-aware preview routing in Note Editor & Score.
+  - [x] Independent reviewer pass (`reviewed by: <tool>`).
 - Human checkpoint after: yes (ear check on preview loudness/instrument & limiter behavior)
 
 ### M2: Pre/Post fader sends & paused `fixes-2` sweep
@@ -45,8 +45,8 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only after `PROGRESS
   - Expose Pre/Post fader toggle per send in Mixer & Track Properties (wiring existing `SendConfig.preFader`, default Post) and tint Properties send bars to match their return track color.
   - Show `clippedSamples` warning in `ExportWavModal.tsx`; relabel `"Square Plate"` and `"Gamelan"` as `(stylized)`; display `useScenePlayback` status/error messages in `WorkbenchStatusBar.tsx` and unskip `ArrangerPanel.test.tsx:362`; fix `rhythmPacketEdits.ts` leading-rest / multi-voice / tie / frameless trailing-rest quirks.
 - Acceptance:
-  - [ ] Named unit/component tests pass for sends toggle, WAV clip warning, stylized labels, playback status, and rhythm packet round-trips.
-  - [ ] Independent reviewer pass.
+  - [x] Named unit/component tests pass for sends toggle, WAV clip warning, stylized labels, playback status, and rhythm packet round-trips.
+  - [x] Independent reviewer pass.
 - Human checkpoint after: yes (quick look at Pre/Post control & playback status bar)
 
 ### M3: Arranger grid, `Ctrl+L` loop, ruler & Outliner polish
@@ -57,8 +57,8 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only after `PROGRESS
   - Wire `Ctrl+L` / `Mod+L` to set loop length from active time or note selection across Arranger, Note Editor, and Rhythm Roll.
   - Move `ArrangerRuler` `.markLabel` inline at top (no bottom clipping); polish empty Arranger state + full-height sticky track header column; pin Returns & Master CSS-sticky to bottom of Outliner.
 - Acceptance:
-  - [ ] Named tests cover `Ctrl+L`, grid-aware Arranger drags, ruler label layout, empty state, and sticky Outliner footer.
-  - [ ] Independent reviewer pass.
+  - [x] Named tests cover `Ctrl+L`, grid-aware Arranger drags, ruler label layout, empty state, and sticky Outliner footer.
+  - [x] Independent reviewer pass.
 - Human checkpoint after: yes (visual & drag feel check)
 
 ### M4: Editor, Properties & live Pitch Ring fixes
@@ -67,8 +67,8 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only after `PROGRESS
 - Behavior:
   - Fix `RhythmRollEditor` time-tool click-off to clear `selectedRange`; stop `NotesPropertiesPanel` `Start` edits from permanently shrinking loop length; make `PropertiesObjectTab` `Start`/`Duration` revert silently on bad typing (`W-148`); wire live playback notes to `PitchRing` `sounding` (green lit dots).
 - Acceptance:
-  - [ ] Named tests cover Rhythm Roll click-off, Start/loop preservation, silent revert, and `PitchRing` live sounding dots.
-  - [ ] Independent reviewer pass.
+  - [x] Named tests cover Rhythm Roll click-off, Start/loop preservation, silent revert, and `PitchRing` live sounding dots.
+  - [x] Independent reviewer pass.
 - Human checkpoint after: yes (visual check of green Pitch Ring playback)
 
 ### M5: Score quick fixes & arc close-out
@@ -79,8 +79,8 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only after `PROGRESS
   - In `ScoreSubsetPopover`, unchecking a Collection clears descendant `customObjectIds` and partial membership renders checkbox `indeterminate`.
   - Delete shipped items from `backlog/workbench.md`; run `corepack yarn check:workbench` ONLY after explicit human permission and record `RECEIPTS.md`.
 - Acceptance:
-  - [ ] Named Score tests pass + independent reviewer pass.
-  - [ ] Human approves Score look and grants permission for final `check:workbench` gate + `RECEIPTS.md`.
+  - [x] Named Score tests pass + independent reviewer pass.
+  - [x] Human approves Score look and grants permission for final `check:workbench` gate + `RECEIPTS.md`.
 - Human checkpoint after: yes (Score look + gate permission)
 
 ## Stop-and-ask conditions
