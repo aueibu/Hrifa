@@ -1,13 +1,14 @@
 /**
- * What the components read: the lab state, the analysis derived from the active tab, and the actions. One context
- * (`LabContext`), with `useLab()` for everything and `useViz()` for the visualizer settings. No JSX.
+ * What the components read: the slow lab state + derived analyses (`LabSlowContext`), the live pointer/sounding store
+ * (`LabLiveContext` + granular selectors), and the backwards-compatible `useLab()` hook combining both. No JSX.
  */
-import { createContext, useContext, type Dispatch } from 'react';
+import { createContext, useContext, useMemo, useSyncExternalStore, type Dispatch } from 'react';
 import type { IntervalPairs } from '../../../lib/harmonic-field';
 import type { PreviewKind, PreviewTarget } from '../audio/plan';
 import type { Base, ChordModel, KeysData, SpectrumData, StripDev, edoOf, dissOf } from './derive';
 import type { Action, LabState, SoundingPitch, Tab } from './labState';
 import type { VizId, VizView } from './layout';
+import type { LabLiveState, LabLiveStore } from './liveStore';
 import type { VizSettings } from './vizState';
 
 /** What sounds now, as the audio hook last reported it: the lit field notes and the ghost pitches (cents). */
@@ -96,7 +97,8 @@ export interface Analyses {
   diss: ReturnType<typeof dissOf>;
 }
 
-export interface Lab {
+/** Slow lab state, derived analyses, and referentially stable callbacks (never changes on live hover/sounding ticks). */
+export interface LabSlow {
   state: LabState;
   dispatch: Dispatch<Action>;
   tab: Tab;
@@ -104,36 +106,14 @@ export interface Lab {
   /** Deviation of every field note from the strip's reference, and the caption that says what it is. */
   strip: { devs: StripDev[]; caption: string };
   an: Analyses;
-  /** Field index pointed at and pinned (the inspector shows hover, else pin). */
-  hover: number | null;
-  pin: number | null;
   setHover: (i: number | null) => void;
   setPin: (i: number | null) => void;
-  /** Notes of the highlighted chord (a hovered chip, else a clicked one), and the setters of each. */
-  chord: ReadonlySet<number>;
   /** `pitches`: the card's real pitches (cents above 1/1, stacked octaves kept) for the Live roughness view; none = the field notes. */
   setChord: (s: ReadonlySet<number> | null, pitches?: readonly number[]) => void;
-  /** The hovered chord's real pitches when its card gave them. */
-  chordHoverPitches: readonly number[] | null;
   pickChord: (s: ReadonlySet<number> | null) => void;
-  chordPicked: ReadonlySet<number> | null;
   mode: number;
   setMode: (m: number) => void;
-  /** A saved subset pointed at; null when none. */
-  preview: readonly number[] | null;
   setPreview: (s: readonly number[] | null) => void;
-  /** What the ring, strip and views show as selected: the preview, else the real selection. */
-  selected: ReadonlySet<number>;
-  /** Field indices that sound now. */
-  sounding: ReadonlySet<number>;
-  /** Strip marks lit alone (a pure target tone that is no field note); only the tuner strip shows them. */
-  soundingMarks: ReadonlySet<number>;
-  /** Sounding pitches (cents above 1/1) that match no field note: drawn as ghost marks. */
-  soundingGhosts: readonly number[];
-  /** Every sounding pitch as played (cents above 1/1, stacked octaves kept) with the field note it lights (-1 none). */
-  soundingPitches: readonly SoundingPitch[];
-  /** Shelf chord ids that sound now: their cards light. */
-  soundingChords: ReadonlySet<string>;
   /** Plain click on a note anywhere: toggle it in the subset (it does not pin). */
   clickNote: (i: number) => void;
   /** Alt+click (Alt+Enter) on a note anywhere: pin it in the inspector, or unpin it if it is pinned (it does not toggle). */
@@ -151,16 +131,137 @@ export interface Lab {
   /** Why Update preset would do nothing right now (shown as the disabled reason), or null when it can run. */
   updateBlocker: string | null;
   canUpdate: boolean;
+  liveStore: LabLiveStore;
 }
 
-export const LabContext = createContext<Lab | null>(null);
+export interface Lab extends LabSlow {
+  /** Field index pointed at and pinned (the inspector shows hover, else pin). */
+  hover: number | null;
+  pin: number | null;
+  /** Notes of the highlighted chord (a hovered chip, else a clicked one). */
+  chord: ReadonlySet<number>;
+  /** The hovered chord's real pitches when its card gave them. */
+  chordHoverPitches: readonly number[] | null;
+  chordPicked: ReadonlySet<number> | null;
+  /** A saved subset pointed at; null when none. */
+  preview: readonly number[] | null;
+  /** What the ring, strip and views show as selected: the preview, else the real selection. */
+  selected: ReadonlySet<number>;
+  /** Field indices that sound now. */
+  sounding: ReadonlySet<number>;
+  /** Strip marks lit alone (a pure target tone that is no field note); only the tuner strip shows them. */
+  soundingMarks: ReadonlySet<number>;
+  /** Sounding pitches (cents above 1/1) that match no field note: drawn as ghost marks. */
+  soundingGhosts: readonly number[];
+  /** Every sounding pitch as played (cents above 1/1, stacked octaves kept) with the field note it lights (-1 none). */
+  soundingPitches: readonly SoundingPitch[];
+  /** Shelf chord ids that sound now: their cards light. */
+  soundingChords: ReadonlySet<string>;
+}
 
-export function useLab(): Lab {
-  const v = useContext(LabContext);
+export const LabSlowContext = createContext<LabSlow | null>(null);
+export const LabLiveContext = createContext<LabLiveStore | null>(null);
+
+export function useLabSlow(): LabSlow {
+  const v = useContext(LabSlowContext);
   if (!v) {
-    throw new Error('LabContext missing');
+    throw new Error('LabSlowContext missing');
   }
   return v;
 }
 
-export const useViz = (): VizApi => useLab().viz;
+export function useLiveStore(): LabLiveStore {
+  const store = useContext(LabLiveContext);
+  if (!store) {
+    throw new Error('LabLiveContext missing');
+  }
+  return store;
+}
+
+export function useLiveSelect<T>(selector: (live: LabLiveState) => T): T {
+  const store = useLiveStore();
+  return useSyncExternalStore(
+    store.subscribeReact,
+    () => selector(store.get()),
+    () => selector(store.get())
+  );
+}
+
+export const useLiveHover = (): number | null => useLiveSelect((s) => s.hover);
+export const useLivePin = (): number | null => useLiveSelect((s) => s.pin);
+export const useLiveChord = (): ReadonlySet<number> => useLiveSelect((s) => s.chord);
+export const useLiveChordPicked = (): ReadonlySet<number> | null =>
+  useLiveSelect((s) => s.chordPick);
+export const useLiveChordHoverPitches = (): readonly number[] | null =>
+  useLiveSelect((s) => s.chordHoverPitches);
+export const useLivePreview = (): readonly number[] | null => useLiveSelect((s) => s.preview);
+export const useLiveSounding = (): ReadonlySet<number> => useLiveSelect((s) => s.sounding);
+export const useLiveSoundingMarks = (): ReadonlySet<number> =>
+  useLiveSelect((s) => s.soundingMarks);
+export const useLiveSoundingGhosts = (): readonly number[] =>
+  useLiveSelect((s) => s.soundingGhosts);
+export const useLiveSoundingPitches = (): readonly SoundingPitch[] =>
+  useLiveSelect((s) => s.soundingPitches);
+export const useLiveSoundingChords = (): ReadonlySet<string> =>
+  useLiveSelect((s) => s.soundingChords);
+
+export function useLiveSelected(): ReadonlySet<number> {
+  const { base } = useLabSlow();
+  const preview = useLivePreview();
+  return useMemo(() => (preview ? new Set(preview) : base.selected), [preview, base.selected]);
+}
+
+export const useIsNoteHovered = (i: number): boolean => useLiveSelect((s) => s.hover === i);
+export const useIsNotePinned = (i: number): boolean => useLiveSelect((s) => s.pin === i);
+export const useIsNoteSounding = (i: number): boolean => useLiveSelect((s) => s.sounding.has(i));
+export const useIsNoteChord = (i: number): boolean => useLiveSelect((s) => s.chord.has(i));
+
+const EMPTY_CHORD_IDS: readonly string[] = Object.freeze([]);
+
+export function useLab(): Lab {
+  const slow = useLabSlow();
+  const store = useLiveStore();
+  const live = useSyncExternalStore(store.subscribeReact, store.get, store.get);
+  const selected = useMemo<ReadonlySet<number>>(
+    () => (live.preview ? new Set(live.preview) : slow.base.selected),
+    [live.preview, slow.base.selected]
+  );
+  const state = useMemo<LabState>(
+    () => ({
+      ...slow.state,
+      hover: live.hover,
+      pin: live.pin,
+      chordHover: live.chordHover,
+      chordHoverPitches: live.chordHoverPitches,
+      chordPick: live.chordPick,
+      preview: live.preview,
+      sounding: live.sounding,
+      soundingMarks: live.soundingMarks,
+      soundingGhosts: live.soundingGhosts,
+      soundingPitches: live.soundingPitches,
+      soundingChords: live.soundingChords.size === 0 ? EMPTY_CHORD_IDS : [...live.soundingChords],
+    }),
+    [slow.state, live]
+  );
+  return useMemo<Lab>(
+    () => ({
+      ...slow,
+      state,
+      hover: live.hover,
+      pin: live.pin,
+      chord: live.chord,
+      chordHoverPitches: live.chordHoverPitches,
+      chordPicked: live.chordPick,
+      preview: live.preview,
+      selected,
+      sounding: live.sounding,
+      soundingMarks: live.soundingMarks,
+      soundingGhosts: live.soundingGhosts,
+      soundingPitches: live.soundingPitches,
+      soundingChords: live.soundingChords,
+    }),
+    [slow, state, live, selected]
+  );
+}
+
+export const useViz = (): VizApi => useLabSlow().viz;

@@ -163,6 +163,7 @@ export function initialState(): LabState {
     forkNote: null,
     refusal: null,
     lastLoad: null,
+    pointerEpoch: 0,
     hover: null,
     pin: null,
     chordHover: null,
@@ -375,6 +376,7 @@ export const withTab = (s: LabState, fn: (t: Tab) => Tab): LabState => {
 /** Pointers into the old field mean nothing in a new one. */
 export const clearPointers = (s: LabState): LabState => ({
   ...s,
+  pointerEpoch: (s.pointerEpoch ?? 0) + 1,
   hover: null,
   pin: null,
   chordHover: null,

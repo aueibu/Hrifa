@@ -562,7 +562,29 @@ export const SEV_LABEL = ['exact', 'under 5 c', '5 to 15 c', '15 to 30 c', '30 c
 
 import { Textarea, TextInput, ScrubNumber } from '../../../ui';
 import type { PreviewKind } from '../audio/plan';
-export { useLab, useViz } from '../state/context';
+export {
+  useIsNoteChord,
+  useIsNoteHovered,
+  useIsNotePinned,
+  useIsNoteSounding,
+  useLab,
+  useLabSlow,
+  useLiveChord,
+  useLiveChordHoverPitches,
+  useLiveChordPicked,
+  useLiveHover,
+  useLivePin,
+  useLivePreview,
+  useLiveSelect,
+  useLiveSelected,
+  useLiveSounding,
+  useLiveSoundingChords,
+  useLiveSoundingGhosts,
+  useLiveSoundingMarks,
+  useLiveSoundingPitches,
+  useLiveStore,
+  useViz,
+} from '../state/context';
 
 /** How long typing pauses before a text-driven field rebuild (the prototype's `regen()` delay). */
 export const REGEN_DELAY_MS = 120;

@@ -230,6 +230,8 @@ export interface LabState {
   forkNote: { owner: OwnerKey; reason: 'unsaved' | 'edited' } | null;
   /** Field index pointed at, and the one pinned in the inspector. */
   hover: number | null;
+  /** Monotonic counter incremented by `clearPointers` / `restore` so `LabProvider` resets `LabLiveStore` on field/tab changes. */
+  pointerEpoch?: number;
   pin: number | null;
   /** Chord notes of a hovered chip (temporary) and of a clicked chip (kept). */
   chordHover: ReadonlySet<number> | null;

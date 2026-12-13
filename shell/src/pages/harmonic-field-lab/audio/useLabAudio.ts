@@ -97,7 +97,7 @@ interface Args {
   base: Base;
   ui: UiSettings;
   /** The highlighted chord (field indices); empty when none. */
-  chord: ReadonlySet<number>;
+  getChord: () => ReadonlySet<number>;
   /** The retuner: while it is live the keys are its held notes and its voices glide (see `syncRetuner`). */
   retuner: RetState;
   /** The Sketch row's armed template (hold 4 plays it on the hovered note); null when none. */
@@ -130,7 +130,7 @@ export function useLabAudio({
   enabled,
   base,
   ui,
-  chord,
+  getChord,
   retuner,
   sketch,
   genName,
@@ -182,7 +182,7 @@ export function useLabAudio({
   const latest = useRef({
     base,
     ui,
-    chord,
+    getChord,
     enabled,
     retuner,
     sketch,
@@ -196,7 +196,7 @@ export function useLabAudio({
     latest.current = {
       base,
       ui,
-      chord,
+      getChord,
       enabled,
       retuner,
       sketch,
@@ -928,7 +928,8 @@ export function useLabAudio({
         schedule(fieldScalePlan(b.field, idx, b.repC, pitch(), u.scalePreview));
       },
       playChord: () => {
-        const { base: b, chord: c } = latest.current;
+        const { base: b, getChord } = latest.current;
+        const c = getChord();
         schedule(c.size > 0 ? chordPlan(b.field, c, pitch()) : subsetChordPlan(b.rel, pitch()));
       },
       playFieldChord: (idx, rootIdx) => {

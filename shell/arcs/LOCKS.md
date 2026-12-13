@@ -13,4 +13,3 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
-| src/components/PitchRing/ | harmonic-field-lab | 2026-12-13 | M3 Pitch Ring dense label layout (prevent angular order swap and overlaps) |

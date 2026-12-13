@@ -165,6 +165,7 @@ function reduce(s: LabState, a: Action): LabState {
       return {
         ...s,
         ...a.state,
+        pointerEpoch: (s.pointerEpoch ?? 0) + 1,
         hover: null,
         pin: null,
         chordHover: null,

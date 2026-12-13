@@ -3,19 +3,17 @@
  * changes, with the analysis of the active tab derived by `useMemo` and the voice engine wired in. A frozen provider
  * (tests, an embedding) is given `frozen` (a fixed initial state, nothing stored, nothing sounds).
  */
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { mulNotes } from '../../../lib/harmonic-field';
 import { useLabAudio } from '../audio/useLabAudio';
 import { loadComposites, saveComposites } from './compositeStore';
-import { LabContext, type Analyses, type Lab, type VizApi } from './context';
+import {
+  LabLiveContext,
+  LabSlowContext,
+  type Analyses,
+  type LabSlow,
+  type VizApi,
+} from './context';
 import {
   chordModel,
   deriveBase,
@@ -35,11 +33,19 @@ import {
   labReducer,
   makeTab,
   matchCents,
+  type Action,
   type LabState,
   type Tab,
 } from './labState';
 import { setView, viewOf, type VizId, type VizView } from './layout';
 import { loadLibrary, saveLibrary } from './libraryStore';
+import {
+  applyLiveAction,
+  createLabLiveStore,
+  isLiveAction,
+  liveFromLabState,
+  type LabLiveStore,
+} from './liveStore';
 import { loadPatterns, savePatterns } from './patternStore';
 import {
   loadLayout,
@@ -134,9 +140,57 @@ interface Props {
 }
 
 export function LabProvider({ children, initial, frozen = false }: Props) {
-  const [state, dispatch] = useReducer(labReducer, undefined, () =>
+  const [state, rawSetState] = useState<LabState>(() =>
     frozen ? (initial ?? initialState()) : (initial ?? restoreState())
   );
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  const liveStoreRef = useRef<LabLiveStore | null>(null);
+  if (liveStoreRef.current === null) {
+    liveStoreRef.current = createLabLiveStore(liveFromLabState(state));
+  }
+  const liveStore = liveStoreRef.current;
+  const lastEpochRef = useRef(state.pointerEpoch ?? 0);
+
+  const dispatch = useCallback(
+    (a: Action) => {
+      if (isLiveAction(a)) {
+        applyLiveAction(liveStore, a);
+        return;
+      }
+      const prev = stateRef.current;
+      const next = labReducer(prev, a);
+      if (next === prev) {
+        return;
+      }
+      stateRef.current = next;
+      const epoch = next.pointerEpoch ?? 0;
+      if (epoch !== lastEpochRef.current) {
+        lastEpochRef.current = epoch;
+        liveStore.clearPointers();
+      } else {
+        if (next.templates !== prev.templates) {
+          liveStore.setChordHover(null);
+          liveStore.setChordPick(null);
+        }
+        if (
+          a.type === 'subset/delete' ||
+          a.type === 'subset/load' ||
+          a.type === 'lib/sync' ||
+          a.type === 'preset/update' ||
+          a.type === 'notice/undo' ||
+          ((a.type === 'preset/delete' || a.type === 'preset/rename') &&
+            next.library !== prev.library)
+        ) {
+          liveStore.setPreview(null);
+        }
+      }
+      rawSetState(next);
+    },
+    [liveStore]
+  );
+
   const tab = activeTab(state);
   const base = useMemo(() => deriveBase(tab), [tab.field, tab.rep, tab.sel, tab.mode]);
   const owner = useMemo(() => ownerOfTab(state.library, tab), [state.library, tab.gen, tab.link]);
@@ -247,18 +301,8 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
     };
     window.addEventListener('storage', on);
     return () => window.removeEventListener('storage', on);
-  }, [store]);
+  }, [store, dispatch]);
   const storeFailed = Object.values(failed).some(Boolean);
-
-  /* ---- derived pointers ---- */
-  const chord = useMemo<ReadonlySet<number>>(
-    () => state.chordHover ?? state.chordPick ?? new Set<number>(),
-    [state.chordHover, state.chordPick]
-  );
-  const selected = useMemo<ReadonlySet<number>>(
-    () => (state.preview ? new Set(state.preview) : base.selected),
-    [state.preview, base.selected]
-  );
 
   // M9: the picked positional chord as a shape (its intervals above its own root), for hold 4 and hold 5
   const skPositional = state.shelf.sketch.positional;
@@ -273,11 +317,13 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
     return pitches ? pitches.map((p) => mulNotes(p, pitches[0], -1)) : null;
   }, [skPositional, skRootDeg, base.field, base.rep, base.idx, base.mode]);
 
+  const getChord = useCallback(() => liveStore.get().chord, [liveStore]);
+
   const audio = useLabAudio({
     enabled: !frozen,
     base,
     ui: state.ui,
-    chord,
+    getChord,
     retuner: state.retuner,
     // hold 4 plays the armed template; before one is picked it is the first template, as the Sketch row shows it
     sketch: {
@@ -308,17 +354,31 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
         audio.setPreviewTarget({ kind: 'note', i });
       }
       lastHover.current = i;
-      dispatch({ type: 'hover', i });
+      liveStore.setHover(i);
     },
-    [audio]
+    [audio, liveStore]
   );
-  const setPin = useCallback((i: number | null) => dispatch({ type: 'pin', i }), []);
+  const setPin = useCallback((i: number | null) => liveStore.setPin(i), [liveStore]);
+  const setChord = useCallback(
+    (s: ReadonlySet<number> | null, pitches?: readonly number[]) =>
+      liveStore.setChordHover(s, pitches),
+    [liveStore]
+  );
+  const pickChord = useCallback(
+    (s: ReadonlySet<number> | null) => liveStore.setChordPick(s),
+    [liveStore]
+  );
+  const setMode = useCallback((m: number) => dispatch({ type: 'mode/set', mode: m }), [dispatch]);
+  const setPreview = useCallback(
+    (s: readonly number[] | null) => liveStore.setPreview(s),
+    [liveStore]
+  );
   const clickNote = useCallback(
     (i: number) =>
       dispatch({ type: 'sel/toggle', i, keepRoot: readDeveloperOptions().keepModeRoot }),
     [dispatch]
   );
-  const pinNote = useCallback((i: number) => dispatch({ type: 'pin/toggle', i }), [dispatch]);
+  const pinNote = useCallback((i: number) => liveStore.togglePin(i), [liveStore]);
 
   const viz = useMemo<VizApi>(
     () => ({
@@ -328,15 +388,10 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
       settings: (id: VizId) => state.ui.viz[id],
       patch: (id: VizId, p: Partial<VizSettings>) => dispatch({ type: 'viz', id, patch: p }),
     }),
-    [state.layout, state.ui.viz]
+    [state.layout, state.ui.viz, dispatch]
   );
 
-  const soundingChords = useMemo<ReadonlySet<string>>(
-    () => new Set(state.soundingChords),
-    [state.soundingChords]
-  );
-
-  const lab = useMemo<Lab>(
+  const slow = useMemo<LabSlow>(
     () => ({
       state,
       dispatch,
@@ -344,25 +399,13 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
       base,
       strip,
       an,
-      hover: state.hover,
-      pin: state.pin,
       setHover,
       setPin,
-      chord,
-      setChord: (s, pitches) => dispatch({ type: 'chord/hover', set: s, pitches }),
-      chordHoverPitches: state.chordHoverPitches,
-      pickChord: (s) => dispatch({ type: 'chord/pick', set: s }),
-      chordPicked: state.chordPick,
+      setChord,
+      pickChord,
       mode: tab.mode,
-      setMode: (m) => dispatch({ type: 'mode/set', mode: m }),
-      preview: state.preview,
-      setPreview: (s) => dispatch({ type: 'preview', idx: s }),
-      selected,
-      sounding: state.sounding,
-      soundingMarks: state.soundingMarks,
-      soundingGhosts: state.soundingGhosts,
-      soundingPitches: state.soundingPitches,
-      soundingChords,
+      setMode,
+      setPreview,
       clickNote,
       pinNote,
       audio,
@@ -373,28 +416,37 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
       modified,
       updateBlocker,
       canUpdate: updateBlocker === null,
+      liveStore,
     }),
     [
       state,
+      dispatch,
       tab,
       base,
       strip,
       an,
-      chord,
-      selected,
-      audio,
-      viz,
       setHover,
       setPin,
+      setChord,
+      pickChord,
+      setMode,
+      setPreview,
       clickNote,
       pinNote,
+      audio,
+      viz,
       frozen,
       storeFailed,
       owner,
       modified,
       updateBlocker,
+      liveStore,
     ]
   );
 
-  return <LabContext.Provider value={lab}>{children}</LabContext.Provider>;
+  return (
+    <LabSlowContext.Provider value={slow}>
+      <LabLiveContext.Provider value={liveStore}>{children}</LabLiveContext.Provider>
+    </LabSlowContext.Provider>
+  );
 }

@@ -30,12 +30,7 @@ Collapse finished milestones to 1 line before committing. Tick `[x]` only with `
 
 ### M3: Pitch Ring dense label layout — done (2026-12-13; strict circular order + 4 shift tiers in `labelLayout.ts`, `lanes: 4` & `RING_PAD + 44` in `PitchRing.tsx`; reviewed by: antigravity Carbon PASS-WITH-HUMAN-CHECK; human approved 2026-12-13: "everything looks great to me")
 
-### M4a: `LabLiveStore` extraction (slow vs. live state split)
-- Scope: new `state/liveStore.ts` (`useSyncExternalStore` external store for `hover`, `pin`, `chordHover`, `chordPick`, `chordHoverPitches`, `preview`, `sounding`, `soundingMarks`, `soundingGhosts`, `soundingPitches`, `soundingChords` + granular selectors `useNoteLive`, `useLiveHover`, `useLivePin`, `useLiveSounding`, `useLiveChord`, `useLivePreview`); update `state/labState.ts`, `state/LabProvider.tsx`, `state/context.ts`, `audio/useLabAudio.ts` (<= +1 KiB) so live ticks do not change slow `LabContext` identity.
-- Acceptance:
-  - [ ] Unit tests cover `LabLiveStore` subscriptions, reset on tab/field change, and frozen mode
-  - [ ] Existing provider/audio tests pass with no behavior regression; `H-46` appended to `DECISIONS.md`
-- Human checkpoint after: no
+### M4a: `LabLiveStore` extraction — done (2026-12-13; `H-46`, `state/liveStore.ts` via `createStore`, `LabSlowContext` + `LabLiveContext` + granular `useIsNote*`/`useLive*` selectors, `pointerEpoch` reset, `useLabAudio` `getChord()` +48 B; reviewed by: antigravity Carbon PASS)
 
 ### M4b: Migrate hot consumers & redraw-guard verification
 - Scope: migrate high-node views and hot marks (`FieldPanel`, `ModesPanel`, `PairsPanel`, `ChordsPanel`, `KeysPanel`, `TunerStrip`, `RingStats`, `ShelfPanel`, `NoteMark`, lattices, `RoughnessView`, `DissonanceView`, `IsoView`, `EdoFitView`, `KeyboardDock`) to read slow state from `useLab()` and live state from `LabLiveStore` selectors; add redraw-guard test.
@@ -45,7 +40,8 @@ Collapse finished milestones to 1 line before committing. Tick `[x]` only with `
 - Human checkpoint after: yes
 
 ### M5: Dead-code, lint & doc hygiene + arc close
-- Scope: remove verified dead code (`ReachView` unreachable `data-outside` CSS, any confirmed unused exports in `persist.ts`/HFL, `HarmonicFieldLab.m8g` lint warnings, stale `"snapshot"` wording, `WORKBENCH-STEERING.md` line counts); update `src/pages/harmonic-field-lab/ARCHITECTURE.md` and `DIGEST.md`; delete shipped items from `backlog/harmonic-field-lab.md` and `BACKLOG.md`.
+- Scope: remove verified dead code (`ReachView` unreachable `data-outside` CSS, any confirmed unused exports in `persist.ts`/HFL, `HarmonicFieldLab.m8g` lint warnings, stale `"snapshot"` wording, `WORKBENCH-STEERING.md` line counts); replace `fromCharCode(97 + i)` step-size letters in `src/lib/harmonic-field/shape.ts` with prefix-free case pairs (`a`..`z` for 1–26, `Aa`..`Zz` for 27–702) + verify `RingStats` step-letter slot width; update `src/pages/harmonic-field-lab/ARCHITECTURE.md` and `DIGEST.md`; delete shipped items from `backlog/harmonic-field-lab.md` and `BACKLOG.md`.
+- Checkpoint decisions (2026-12-13): Human chose prefix-free case pairs (`a`..`z`, `Aa`..`Az`, `Ba`..`Bz`, ..., `Zz`) for step-size labels (4+ sizes) to replace tofu overflow past 26 step sizes.
 - Acceptance:
   - [ ] Explicit human permission obtained; `corepack yarn check:hfl` passes and `node scripts/gate-receipt.mjs check:hfl --arc harmonic-field-lab` writes passing `RECEIPTS.md`
 - Human checkpoint after: yes
