@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { PitchRing, RING_R, type PitchRingNote } from './index';
+import { PitchRing, RING_R, boxesOverlap, type Box, type PitchRingNote } from './index';
 
 const JI_NOTES: PitchRingNote[] = [
   { cents: 0, label: '1/1' },
@@ -247,5 +247,58 @@ describe('PitchRing', () => {
     fireEvent.click(hit, { clientX: 2 * (cx + 50) + 100, clientY: 2 * cy + 50 });
     expect(clicks).toHaveLength(1);
     expect(clicks[0]).toBeCloseTo(300, 6);
+  });
+
+  it('places dense 41-EDO and tight JI cluster labels without overlaps', () => {
+    const edo41: PitchRingNote[] = Array.from({ length: 41 }, (_, i) => ({
+      cents: (i * 1200) / 41,
+      label: `${i}\\41`,
+    }));
+    let placed41: readonly Box[] = [];
+    render(
+      <PitchRing
+        notes={edo41}
+        modeRoot={0}
+        overlay={({ labels }) => {
+          placed41 = labels;
+          return null;
+        }}
+      />
+    );
+    expect(placed41).toHaveLength(41);
+    for (let i = 0; i < placed41.length; i++) {
+      for (let j = i + 1; j < placed41.length; j++) {
+        expect(boxesOverlap(placed41[i], placed41[j])).toBe(false);
+      }
+    }
+
+    const tightJi: PitchRingNote[] = [
+      { cents: 0, label: '1/1' },
+      { cents: 203.9, label: '9/8' },
+      { cents: 386.3, label: '5/4' },
+      { cents: 407.8, label: '81/64' },
+      { cents: 427.4, label: '32/25' },
+      { cents: 498.0, label: '4/3' },
+      { cents: 701.96, label: '3/2' },
+      { cents: 884.4, label: '5/3' },
+      { cents: 1088.3, label: '15/8' },
+    ];
+    let placedJi: readonly Box[] = [];
+    render(
+      <PitchRing
+        notes={tightJi}
+        modeRoot={4}
+        overlay={({ labels }) => {
+          placedJi = labels;
+          return null;
+        }}
+      />
+    );
+    expect(placedJi).toHaveLength(9);
+    for (let i = 0; i < placedJi.length; i++) {
+      for (let j = i + 1; j < placedJi.length; j++) {
+        expect(boxesOverlap(placedJi[i], placedJi[j])).toBe(false);
+      }
+    }
   });
 });

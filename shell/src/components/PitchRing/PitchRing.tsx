@@ -255,6 +255,7 @@ export function PitchRing({
       modeRoot !== null && marks[modeRoot]
         ? [chevronBox(C, C, marks[modeRoot].x, marks[modeRoot].y, RING_GAP * k, k)]
         : [];
+    const ringPad = RING_PAD + 44;
     const out = layoutLabels(
       order.map((i) => ({
         x: marks[i].lx,
@@ -266,7 +267,7 @@ export function PitchRing({
         cx: C,
         cy: C,
         laneStep: 22,
-        lanes: 3,
+        lanes: 4,
         advance: 6.6,
         subAdvance: 5.4,
         lineH: 12,
@@ -275,10 +276,10 @@ export function PitchRing({
         pad: 5.5,
         obstacles,
         bounds: {
-          x0: -RING_PAD,
-          y0: -RING_PAD,
-          x1: g.size + RING_PAD,
-          y1: g.size + RING_PAD,
+          x0: -ringPad,
+          y0: -ringPad,
+          x1: g.size + ringPad,
+          y1: g.size + ringPad,
         },
       }
     );

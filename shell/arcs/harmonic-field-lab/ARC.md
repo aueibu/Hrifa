@@ -28,13 +28,7 @@ Collapse finished milestones to 1 line before committing. Tick `[x]` only with `
 
 ### M2: Visual & panel polish sweep — done (2026-12-13; `FieldPanel` inline chevron, `.modeLine`/`.modesBig` `3.25rem`, `.sketchNotes` `5.5rem` scroll, mini `KeyRing` chevron + 16×16 legend icons; reviewed by: antigravity Carbon PASS-WITH-HUMAN-CHECK; human approved 2026-12-13: "looks good")
 
-### M3: Pitch Ring dense label layout
-- Scope: `src/components/PitchRing/labelLayout.ts` (lock `src/components/PitchRing/` first), `state/labelLayout.test.ts` (and any `PitchRing` tests/consumers).
-- Scenarios: tabulate dense-field and adjacent-label ordering cases (e.g., 24-EDO, tight JI clusters) showing angular order preserved and fewer/no overlaps before editing.
-- Acceptance:
-  - [ ] `layoutLabels` prevents tangential `SHIFTS` from swapping angular order past neighbors and reduces/eliminates dense-field overlaps; all `PitchRing` consumers checked
-  - [ ] Human visual check on dense fields on dev server
-- Human checkpoint after: yes
+### M3: Pitch Ring dense label layout — done (2026-12-13; strict circular order + 4 shift tiers in `labelLayout.ts`, `lanes: 4` & `RING_PAD + 44` in `PitchRing.tsx`; reviewed by: antigravity Carbon PASS-WITH-HUMAN-CHECK; human approved 2026-12-13: "everything looks great to me")
 
 ### M4a: `LabLiveStore` extraction (slow vs. live state split)
 - Scope: new `state/liveStore.ts` (`useSyncExternalStore` external store for `hover`, `pin`, `chordHover`, `chordPick`, `chordHoverPitches`, `preview`, `sounding`, `soundingMarks`, `soundingGhosts`, `soundingPitches`, `soundingChords` + granular selectors `useNoteLive`, `useLiveHover`, `useLivePin`, `useLiveSounding`, `useLiveChord`, `useLivePreview`); update `state/labState.ts`, `state/LabProvider.tsx`, `state/context.ts`, `audio/useLabAudio.ts` (<= +1 KiB) so live ticks do not change slow `LabContext` identity.

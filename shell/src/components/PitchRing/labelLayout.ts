@@ -62,8 +62,41 @@ export interface LabelPlace {
 }
 
 const GAP = 1;
-/** Sideways slides tried in each lane, in px along the ring (0 first). */
-const SHIFTS = [0, 14, -14, 28, -28];
+const TWO_PI = 2 * Math.PI;
+/** Natural angles within this tolerance (rad) are treated as identical (e.g. stacked labels). */
+const ANGLE_EPS = 1e-4;
+const ORDER_EPS = 1e-6;
+/** Sideways slides tried in each lane, in px along the ring, ordered from radial/small to wider shifts. */
+const SHIFT_TIERS: readonly (readonly number[])[] = [
+  [0],
+  [6, -6, 12, -12],
+  [18, -18, 24, -24],
+  [30, -30],
+];
+const ALL_SHIFTS: readonly number[] = SHIFT_TIERS.flat();
+
+const normAngle = (a: number): number => {
+  const r = ((a % TWO_PI) + TWO_PI) % TWO_PI;
+  return r >= TWO_PI ? 0 : r;
+};
+
+const angleOf = (x: number, y: number, cx: number, cy: number): number =>
+  normAngle(Math.atan2(y - cy, x - cx));
+
+/** Positive circular arc from `from` to `to` in [0, 2π). */
+const arcDist = (from: number, to: number): number => normAngle(to - from);
+
+/** Shortest circular distance between two angles in [0, π]. */
+const circDist = (a: number, b: number): number => {
+  const d = arcDist(a, b);
+  return d <= Math.PI ? d : TWO_PI - d;
+};
+
+/** Signed shortest angular difference from `from` to `to` in (-π, π]. */
+const signedDelta = (from: number, to: number): number => {
+  const d = normAngle(to - from);
+  return d > Math.PI ? d - TWO_PI : d;
+};
 export const boxesOverlap = (a: Box, b: Box, gap = 0): boolean =>
   Math.abs(a.x - b.x) < (a.w + b.w) / 2 + gap && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + gap;
 
@@ -86,6 +119,35 @@ export function labelBox(it: LabelItem, x: number, y: number, o: LabelOptions, s
  */
 export function layoutLabels(items: readonly LabelItem[], o: LabelOptions): LabelPlace[] {
   const placed: Box[] = [];
+  const placedEntries: { idx: number; delta: number }[] = [];
+  const natAngles = items.map((it) => angleOf(it.x, it.y, o.cx, o.cy));
+  const natRadii = items.map((it) => Math.hypot(it.x - o.cx, it.y - o.cy));
+  // Precompute each item's open angular interval between its immediate distinct natural neighbors.
+  const windows = items.map((_, i) => {
+    if (natRadii[i] <= ORDER_EPS) {
+      return { hasDistinct: false, prevArc: TWO_PI, nextArc: TWO_PI };
+    }
+    const ai = natAngles[i];
+    let prevArc = TWO_PI;
+    let nextArc = TWO_PI;
+    let hasDistinct = false;
+    for (let j = 0; j < items.length; j++) {
+      if (natRadii[j] <= ORDER_EPS || circDist(ai, natAngles[j]) <= ANGLE_EPS) {
+        continue;
+      }
+      hasDistinct = true;
+      const back = arcDist(natAngles[j], ai);
+      const fwd = arcDist(ai, natAngles[j]);
+      if (back < prevArc) {
+        prevArc = back;
+      }
+      if (fwd < nextArc) {
+        nextArc = fwd;
+      }
+    }
+    return { hasDistinct, prevArc, nextArc };
+  });
+
   const inside = (b: Box) =>
     b.x - b.w / 2 >= o.bounds.x0 &&
     b.x + b.w / 2 <= o.bounds.x1 &&
@@ -97,47 +159,114 @@ export function layoutLabels(items: readonly LabelItem[], o: LabelOptions): Labe
     !placed.some((p) => boxesOverlap(b, p, GAP));
   const minScale = o.minScale ?? 0.75;
   const scales = [1, 0.9, 0.8, minScale].filter((s, i, a) => s >= minScale && a.indexOf(s) === i);
-  return items.map((it) => {
+
+  return items.map((it, i) => {
     const dx = it.x - o.cx;
     const dy = it.y - o.cy;
-    const len = Math.hypot(dx, dy) || 1;
+    const len = natRadii[i] || 1;
     const dir = o.inward ? -1 : 1;
+    const win = windows[i];
+    const ai = natAngles[i];
     // a lane is a distance along the ray (away from the center, or toward it when `inward`); a shift slides the label sideways along the ring (the leader follows)
     const at = (lane: number, shift = 0) => ({
       x: it.x + (dx / len) * dir * lane * o.laneStep - (dy / len) * shift,
       y: it.y + (dy / len) * dir * lane * o.laneStep + (dx / len) * shift,
     });
-    // prefer full size in a farther lane or slid aside over a smaller label in a nearer one
+
+    const evalOrder = (p: { x: number; y: number }): number | null => {
+      if (!win.hasDistinct) {
+        return natRadii[i] <= ORDER_EPS ? 0 : signedDelta(ai, angleOf(p.x, p.y, o.cx, o.cy));
+      }
+      const px = p.x - o.cx;
+      const py = p.y - o.cy;
+      if (Math.hypot(px, py) <= ORDER_EPS) {
+        return null;
+      }
+      // Do not cross the center to the opposite ray.
+      const radialProj = (px * dx + py * dy) / len;
+      if (radialProj <= ORDER_EPS) {
+        return null;
+      }
+      const delta = signedDelta(ai, angleOf(p.x, p.y, o.cx, o.cy));
+      if (delta <= -win.prevArc + ORDER_EPS || delta >= win.nextArc - ORDER_EPS) {
+        return null;
+      }
+      for (const prev of placedEntries) {
+        if (natRadii[prev.idx] <= ORDER_EPS || circDist(ai, natAngles[prev.idx]) <= ANGLE_EPS) {
+          continue;
+        }
+        if (
+          arcDist(natAngles[prev.idx], ai) + delta - prev.delta <= ORDER_EPS ||
+          arcDist(ai, natAngles[prev.idx]) + prev.delta - delta <= ORDER_EPS
+        ) {
+          return null;
+        }
+      }
+      return delta;
+    };
+
+    // prefer full size in radial/small-shift lanes before wider tangential shifts, and before shrinking
     for (const scale of scales) {
-      for (let lane = 0; lane < o.lanes; lane++) {
-        for (const shift of SHIFTS) {
-          const p = at(lane, shift);
-          const box = labelBox(it, p.x, p.y, o, scale);
-          if (free(box)) {
-            placed.push(box);
-            return { ...p, lane, scale, leader: lane > 0 || shift !== 0, box, crowded: false };
+      for (const shifts of SHIFT_TIERS) {
+        for (let lane = 0; lane < o.lanes; lane++) {
+          for (const shift of shifts) {
+            const p = at(lane, shift);
+            const delta = evalOrder(p);
+            if (delta === null) {
+              continue;
+            }
+            const box = labelBox(it, p.x, p.y, o, scale);
+            if (free(box)) {
+              placed.push(box);
+              placedEntries.push({ idx: i, delta });
+              return { ...p, lane, scale, leader: lane > 0 || shift !== 0, box, crowded: false };
+            }
           }
         }
       }
     }
-    // nothing fits: the lane that overlaps least (fewest boxes), smallest size
-    let best = { lane: 0, hits: Infinity };
+
+    // nothing fits: the order-valid (lane, shift) that overlaps least (fewest boxes), smallest size
+    let best: {
+      lane: number;
+      shift: number;
+      p: { x: number; y: number };
+      delta: number;
+      box: Box;
+      hits: number;
+    } | null = null;
     const scale = scales[scales.length - 1];
     for (let lane = 0; lane < o.lanes; lane++) {
-      const p = at(lane);
-      const box = labelBox(it, p.x, p.y, o, scale);
-      const hits =
-        placed.filter((q) => boxesOverlap(box, q, GAP)).length +
-        o.obstacles.filter((q) => boxesOverlap(box, q)).length +
-        (inside(box) ? 0 : 1);
-      if (hits < best.hits) {
-        best = { lane, hits };
+      for (const shift of ALL_SHIFTS) {
+        const p = at(lane, shift);
+        const delta = evalOrder(p);
+        if (delta === null) {
+          continue;
+        }
+        const box = labelBox(it, p.x, p.y, o, scale);
+        const hits =
+          placed.filter((q) => boxesOverlap(box, q, GAP)).length +
+          o.obstacles.filter((q) => boxesOverlap(box, q)).length +
+          (inside(box) ? 0 : 1);
+        if (!best || hits < best.hits) {
+          best = { lane, shift, p, delta, box, hits };
+        }
       }
     }
-    const p = at(best.lane);
-    const box = labelBox(it, p.x, p.y, o, scale);
-    placed.push(box);
-    return { ...p, lane: best.lane, scale, leader: best.lane > 0, box, crowded: true };
+    if (!best) {
+      const p = at(0, 0);
+      best = { lane: 0, shift: 0, p, delta: 0, box: labelBox(it, p.x, p.y, o, scale), hits: 1 };
+    }
+    placed.push(best.box);
+    placedEntries.push({ idx: i, delta: best.delta });
+    return {
+      ...best.p,
+      lane: best.lane,
+      scale,
+      leader: best.lane > 0 || best.shift !== 0,
+      box: best.box,
+      crowded: true,
+    };
   });
 }
 
