@@ -10,6 +10,7 @@ Actionable items for `src/pages/composition-workbench/`, `src/lib/notation/`, an
 - [feature] **Per-object color overrides** — Share custom per-object colors between Arranger clips and Score object boundary rails (replacing the deterministic multi-hue fallback for overlapping objects). *(2026-12-09)*
 - [feature] **MusicXML / MIDI / PDF score export** — Export directly from the pure `src/lib/notation/` `ScoreDocument` IR (and evaluate optional Verovio/MEI wrapped-page rendering). *(2026-12-09)*
 - [feature] **Full top + bottom 2D skylines in Score** — Extend `vexflowModifiers.ts`'s bottom skyline to also pack above-staff tuplets, slurs, and high ledger lines. *(2026-12-09)*
+- [feature] **Desktop SMuFL `.otf` + `.json` export for Hrifa House Styles** — Merge `W-184` locked noteheads, Boulez straight flags, and Serif/Sans dynamics into installable SIL-OFL `Hrifa Serif` / `Hrifa Sans` `.otf` + SMuFL metadata `.json` packages (plus optional MuseScore `.mss` style sheet) for Dorico and MuseScore 4. *(2026-12-12)*
 
 ---
 
@@ -19,7 +20,7 @@ Actionable items for `src/pages/composition-workbench/`, `src/lib/notation/`, an
 - [polish] **Arranger header double-click rename** — Collection bands and Track headers in the Arranger cannot be renamed inline (rename exists only in Outliner & Properties). *(2026-11-26)*
 - [feature] **Split notes / interference pattern across tracks** — Split a note or interference pattern over a selection of tracks so each lane can be shaped independently. *(2026-12-03)*
 - [feature] **Quantized transport jumps while playing** — Optional launch quantization (off / beat / bar) so clicking the ruler or typing a position during playback jumps cleanly on the next beat/bar in `RollingScheduler`. *(2026-12-02)*
-- [feature] **Position parsing across meter changes** — Make `transportPosition.ts` (`W-143`) carry bar.beat across mixed meters once meter changes exist. *(2026-12-02)*
+- [feature] **Position parsing & ghost header across meter changes** — Make `transportPosition.ts` (`W-143`) carry bar.beat across mixed meters once meter changes exist, and pass the scrolled `measureIndex` into `renderScoreGhostHeaderSvg` (`scoreChunks.ts`) so the Score ghost header tracks mid-piece meter/key changes. *(2026-12-02 / 2026-12-12)*
 - [feature] **Edge-drag modifier to move content with edge** — Modifier key on Arranger edge drag to slide content with the edge ("option A") instead of trimming/revealing. *(2026-11-24)*
 - [feature] **Markers, meta track, curve meta tracks & sectionwide modifiers** — Whole-scene / span-scoped modifiers, cue markers, curve meta tracks, and D4 meta-clip arranger lane for per-section EDO, key snap, tonality shift, and rhythm structure. *(2026-11-24 / 2026-11-27)*
 - [polish] **O2b Arranger leftovers** — Escape to cancel a drag; linked vertical scroll between Arranger and Outliner; revisit 8 rem name-column width and playhead color (Blender blue vs. node red); Arranger Play vs. Global Play; shared row `onClick` a11y warning. *(2026-11-24)*
