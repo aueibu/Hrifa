@@ -4,7 +4,7 @@
 Ship the human's locked **Score House Style** stable directly into Hrifa's live `ScorePanel`: one shared custom SMuFL music overlay font (`BravuraHouseGlyphs.woff`: rounder, calmer noteheads + Boulez straight flags for regular, grace, cue, and ossia notes), two precomposed dynamic fonts (`BravuraHouseDynSerif.woff` for IBM Plex Serif and `BravuraHouseDynSans.woff` for Jost with widened `f` crossbars, hooked descenders, and per-dynamic optical kerning), self-hosted SIL-OFL `IBM Plex Serif` (450 Text) and `Jost` (400) score text webfonts with staff-space (`sp`) Engraving-scale sizing, and a persisted 3-way **Engraving style** selector (**Serif House** / **Sans Serif House** / **Bravura**) in Score Display.
 
 ## Parameters
-- Owned paths: `src/pages/composition-workbench/`, `src/lib/notation/`, `arcs/workbench/`, `public/fonts/BravuraHouse*.woff`, `public/fonts/IBMPlexSerif-*.woff2`, `public/fonts/Jost-*.woff2`, `public/fonts/IBM-Plex-Serif-OFL.txt`, `public/fonts/Jost-OFL.txt`, `scripts/build-house-style-fonts.mjs`
+- Owned paths: `src/pages/composition-workbench/`, `src/lib/notation/`, `arcs/workbench/`, `public/fonts/`, `scripts/build-house-style-fonts.mjs`
 - Shared paths it may touch: none expected (score fonts load via `FontFace` API in `ScorePanel/houseStyleFonts.ts`, leaving `src/theme/` untouched).
 - Check command: `corepack yarn check:workbench` (runs ONLY at arc END with explicit human permission, `GOVERNANCE-14`).
 - Concurrency: same checkout/branch; milestone commits via `node scripts/arc.mjs commit workbench -m "..." --agent antigravity`; `DECISIONS.md` prefix `W-` (continuing workbench log).
