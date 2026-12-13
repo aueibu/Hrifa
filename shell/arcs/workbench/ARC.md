@@ -1,92 +1,61 @@
-# ARC: Workbench Polish & Etude Arc 2 (Wave 1)
+# ARC: Score House Style (Engraving Fonts & Typography)
 
 ## Goal
-Close the ~18 high-visibility Workbench bugs, audio/preview rough edges, paused `fixes-2` leftovers, and fresh Arranger/Editor/Score polish items gathered from the 30-Second Etude Test and Dec 3–9 trials so day-to-day composing feels tight and consistent before starting larger Wave 3 feature arcs.
+Ship the human's locked **Score House Style** stable directly into Hrifa's live `ScorePanel`: one shared custom SMuFL music overlay font (`BravuraHouseGlyphs.woff`: rounder, calmer noteheads + Boulez straight flags for regular, grace, cue, and ossia notes), two precomposed dynamic fonts (`BravuraHouseDynSerif.woff` for IBM Plex Serif and `BravuraHouseDynSans.woff` for Jost with widened `f` crossbars, hooked descenders, and per-dynamic optical kerning), self-hosted SIL-OFL `IBM Plex Serif` (450 Text) and `Jost` (400) score text webfonts with staff-space (`sp`) Engraving-scale sizing, and a persisted 3-way **Engraving style** selector (**Serif House** / **Sans Serif House** / **Bravura**) in Score Display.
 
 ## Parameters
-- Owned paths: `src/pages/composition-workbench/`, `src/lib/notation/` (if Score touch needed), `arcs/workbench/`.
-- Shared paths it may touch: `src/lib/audio/` (safety limiter worklet/sanitizer if placed in shared audio — lock via `node scripts/arc.mjs lock` before editing). **Never touch `src/theme/`** (active uncommitted edits from another session).
+- Owned paths: `src/pages/composition-workbench/`, `src/lib/notation/`, `arcs/workbench/`, `public/fonts/BravuraHouse*.woff`, `public/fonts/IBMPlexSerif-*.woff2`, `public/fonts/Jost-*.woff2`, `public/fonts/IBM-Plex-Serif-OFL.txt`, `public/fonts/Jost-OFL.txt`, `scripts/build-house-style-fonts.mjs`
+- Shared paths it may touch: none expected (score fonts load via `FontFace` API in `ScorePanel/houseStyleFonts.ts`, leaving `src/theme/` untouched).
 - Check command: `corepack yarn check:workbench` (runs ONLY at arc END with explicit human permission, `GOVERNANCE-14`).
-- Concurrency: same checkout/branch; milestone commits via `node scripts/arc.mjs commit workbench -m "..." --agent antigravity`; `DECISIONS.md` prefix `W` (next ID: `W-179`).
+- Concurrency: same checkout/branch; milestone commits via `node scripts/arc.mjs commit workbench -m "..." --agent antigravity`; `DECISIONS.md` prefix `W-` (continuing workbench log).
+
+## Locked Visual Spec (approved 2026-12-12 in Design Hub `#35` & `#36`)
+- **Shared Music (`BravuraHouseGlyphs.woff`):** Noteheads `100%` black/half (`1.18 sp`), `95%` whole (`1.61 sp`), `70%` uprightness (`~10°` tilt), `10%` shoulder fullness, side-weighted real Bravura half/whole inner contours, Bravura hollow. Flags: Boulez straight `1.20 sp × 0.50 sp @ 14°` (`1:4` slope), `0.25 sp` stack gap (8th through 128th up/down), `0.50 sp` beams.
+- **Serif House (`serif`):** Dynamics `IBM Plex Serif` BoldItalic (`800`), `15°` slant, `100%` extended `p`/`f` descender & hooked `f`, widened `f` crossbar (`0.82 sp`), per-dynamic kerning (`track=2`), `115%` width (slant-compensated). Score text: `IBM Plex Serif` `450` (`Text` & `TextItalic`), Engraving `sp` scale (`0.94 sp` expr / `1.12 sp` tempo / `0.90 sp` lyrics / `0.86 sp` instrument / `1.42 sp` chord root), `+0.060em` italic tracking.
+- **Sans Serif House (`sans`):** Dynamics `Jost` SemiBoldItalic (`600`), `15°` slant, `100%` 180°-mirrored hooked `f` descender, widened `f` crossbar (`0.87 sp`), per-dynamic kerning (`track=6`), `100%` width. Score text: `Jost` `400`, Engraving `sp` scale, `0` italic tracking.
+- **Standard Bravura (`bravura`):** Unmodified `Bravura.woff2` noteheads, curved flags, and calligraphic dynamics.
 
 ## Preconditions
-- Human approves this `ARC.md` and answers the 4 behavior/taste choices below BEFORE C0/M1 (`WORKFLOW.md` rule 16).
-- Existing `C:\Data Files\Projects\Hrifa\.git\index.lock` cleared with human confirmation so commits can run cleanly.
+- Human approved this `ARC.md` and defaults on 2026-12-12:
+  - Default engraving style: **Serif House (`'serif'`)**, with **Sans (`'sans'`)** and **Bravura (`'bravura'`)** one click away in Score Display.
+  - Score left-gutter track names match the active score style (`IBM Plex Serif` 450 in Serif House, `Jost` 400 in Sans House, UI sans in Standard Bravura); toolbars and footer readout stay in app UI font.
+  - Standard Bravura dynamics match Engraving scale (`0.95 sp`) so switching styles compares glyphs without size jumps.
+- Unrelated uncommitted edits in `src/theme/*` and `research/expressive-midi/*` stay untouched.
 
 ## Non-goals
-- No `src/theme/` edits (active work in another session).
-- No Arranger Pencil/Paint clip drawing, synth preset saving, Dorico gate-length/articulation engraving, or node-canvas rewrites (tracked separately in `backlog/workbench.md`).
-- No per-row Arranger/Outliner redraw-guard rewrite (separate performance slice).
+- Do not modify `src/theme/*` or UI chrome typography outside Score View.
+- Do not bundle commercial fonts (`Brandon`).
+- Do not add new notation features (chord symbols, lyrics, tempo lanes); only provide the shared `sp`-calibrated typography contract so future notation layers inherit House Style automatically.
 
 ## Milestones
-Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only after `PROGRESS.md` logs check counts and `gate-receipt.mjs` records a passing receipt (or human approval for manual checks).
 
-### C0: Context scan
-- Read `shell/ARCHITECTURE.md` (headings), `DECISIONS.md` (grep), `BACKLOG.md` / `backlog/workbench.md`, `node scripts/arc.mjs status`, and `arcs/LOCKS.md`. Refresh `arcs/workbench/DIGEST.md` (<= 100 lines) and record findings in `PROGRESS.md`.
+### C0: Context scan & Digest refresh — DONE (confirmed VexFlow 5 native `setFonts`/`setTextFonts` + `StaveNote.getFlagPosition()` exact alignment, 0 active locks in `LOCKS.md`, `DIGEST.md` written)
+
+### M1: Reproducible House Style font builder & bundled SIL-OFL assets — DONE (baked `BravuraHouseGlyphs.woff`, `BravuraHouseDynSerif.woff`, `BravuraHouseDynSans.woff` + 6 SIL-OFL text WOFF2s & OFLs; `houseStyleFonts.test.ts` 3/3 + CFF winding/Y-origin verified; Carbon `PASS`)
+
+### M2: Score House Style contract, font loader & VexFlow engraving integration
+- Scope: `ScorePanel/houseStyle.ts`, `ScorePanel/houseStyleFonts.ts`, `ScorePanel/bravuraMetrics.ts`, `ScorePanel/vexflowModifiers.ts`, `ScorePanel/vexflowRenderer.ts`, `ScorePanel/scoreChunks.ts`, `ScorePanel/ScorePanel.module.css`, plus `houseStyle.test.ts` and `vexflowRenderer.test.tsx`.
+- Details: Define `ScoreHouseStyle` (`'serif' | 'sans' | 'bravura'`), `sp`-calibrated Engraving role metrics (`scoreFontSizePx`, `getScoreHouseTypography`), on-demand `FontFace` loading with `unicodeRange` overlay (`BravuraHouseGlyphs.woff` over `Bravura.woff2`) and `VexElement.clearTextMeasurementCache()`, dynamic rendering using `BravuraHouseDynSerif` / `BravuraHouseDynSans` at `0.95 sp` body scale, and beam/stem thickness alignment (`0.50 sp` beams).
 - Acceptance:
-  - [x] `PROGRESS.md` records C0 scan and `DIGEST.md` is refreshed for Wave 1.
+  - [ ] `corepack yarn vitest src/pages/composition-workbench/components/ScorePanel/houseStyle.test.ts` and `vexflowRenderer.test.tsx` pass
+  - [ ] `corepack yarn typecheck` passes; `ScorePanel` renders Serif House, Sans Serif House, and Bravura cleanly with zero layout drift
+  - [ ] Independent Carbon reviewer `PASS`
 - Human checkpoint after: no
 
-### M1: Safety limiter & track-aware note preview
-- Scope: `audio/audioGraph.ts` (plus `src/lib/audio/` under lock if adding shared peak-limiter/NaN sanitizer worklet), `audio/liveAudition.ts`, `components/NotesEditor.tsx`, `components/ScorePanel/ScorePanel.tsx`, `components/TransportBar.tsx`.
-- Checkpoint decisions (2026-12-10): keep DAW-standard mixer-faithful preview routing (follows track instrument, fader, pan, inserts, and Mute/Solo); add a persisted global Note Preview toggle button in `TransportBar` right next to the Metronome button that silences all edit previews (draw, move, and click-select in Note Editor, Score, and Chords) when OFF while leaving Spacebar/transport playback unaffected; human deferred M1 ear check until final arc sign-off (mobile).
-- Behavior:
-  - Instantaneous 0 ms attack / -0.3 dBFS (`0.9660509`) master safety limiter + NaN/Inf sanitization.
-  - Note audition in Note Editor (draw, move, and plain click-select) and Score (click-select) routes through the active track's instrument/synth patch and channel volume instead of bare `PREVIEW_BUS_ID`.
+### M3: Score Display style switcher, session persistence, live visual check & arc close
+- Scope: `scene/scoreSession.ts`, `ScorePanel/ScoreHeaderPopovers.tsx`, `ScorePanel/ScorePanel.tsx`, `ScorePanel/ScorePanel.test.tsx`, `redrawGuard.page.test.tsx`, `DECISIONS.md`, `docs/`.
+- Details: Persist `scoreStyle` in `hrifa.score-session.v1` (`sanitizeScoreSession`), wire 3-way `Engraving style` (`Serif | Sans | Bravura`) segmented control in Score Display popover (`UI-RULES.md` §3 `wcol_radio`), apply House typography to Score gutter track labels (per human choice), verify zero non-score redraws (`redrawGuard.page.test.tsx`), and record `DECISIONS.md` row.
 - Acceptance:
-  - [x] Unit tests verify limiter ceiling (`<= 0.9660509`), NaN/Inf sanitization, and track-aware preview routing in Note Editor & Score.
-  - [x] Independent reviewer pass (`reviewed by: <tool>`).
-- Human checkpoint after: yes (ear check on preview loudness/instrument & limiter behavior)
-
-### M2: Pre/Post fader sends & paused `fixes-2` sweep
-- Scope: `components/ChannelStripInspector.tsx`, `components/MixerStrips.tsx`, `components/ExportWavModal.tsx`, `components/WorkletSynthPatchControls.tsx`, `dataBlocks/rhythmPacketEdits.ts`, `components/WorkbenchStatusBar.tsx` (scene playback status, `ArrangerPanel.test.tsx:362`).
-- Checkpoint decisions (2026-12-10): scene playback status ("Loading...", "Playing", start errors) renders in the bottom Workbench status bar (always visible even when Arranger/Outliner is closed); human deferred M2–M5 visual/ear checkpoints to one combined desktop pass before final gate (mobile).
-- Behavior:
-  - Expose Pre/Post fader toggle per send in Mixer & Track Properties (wiring existing `SendConfig.preFader`, default Post) and tint Properties send bars to match their return track color.
-  - Show `clippedSamples` warning in `ExportWavModal.tsx`; relabel `"Square Plate"` and `"Gamelan"` as `(stylized)`; display `useScenePlayback` status/error messages in `WorkbenchStatusBar.tsx` and unskip `ArrangerPanel.test.tsx:362`; fix `rhythmPacketEdits.ts` leading-rest / multi-voice / tie / frameless trailing-rest quirks.
-- Acceptance:
-  - [x] Named unit/component tests pass for sends toggle, WAV clip warning, stylized labels, playback status, and rhythm packet round-trips.
-  - [x] Independent reviewer pass.
-- Human checkpoint after: yes (quick look at Pre/Post control & playback status bar)
-
-### M3: Arranger grid, `Ctrl+L` loop, ruler & Outliner polish
-- Scope: `components/ArrangerTools.tsx`, `components/ArrangerPanel.tsx`, `components/arrangerGeometry.ts`, `components/ArrangerRuler.tsx`, `components/ArrangerPanel.module.css`, `components/OutlinerPanel.tsx`, `components/OutlinerPanel.module.css`, `components/NotesEditor.tsx`, `components/RhythmRollEditor.tsx`.
-- Checkpoint decisions (2026-12-10): Arranger grid menu offers `Auto` (follows zoom), `Bar`, `Beat`, `1/2`, `1/4`, `1/8`, `1/16`, and `Off` (free drag).
-- Behavior:
-  - Add Arranger grid selector menu and make Arranger move/resize/shared-edge drags obey the selected grid / `gridLevel` (or free drag when `Off`) instead of hardcoded 1 beat.
-  - Wire `Ctrl+L` / `Mod+L` to set loop length from active time or note selection across Arranger, Note Editor, and Rhythm Roll.
-  - Move `ArrangerRuler` `.markLabel` inline at top (no bottom clipping); polish empty Arranger state + full-height sticky track header column; pin Returns & Master CSS-sticky to bottom of Outliner.
-- Acceptance:
-  - [x] Named tests cover `Ctrl+L`, grid-aware Arranger drags, ruler label layout, empty state, and sticky Outliner footer.
-  - [x] Independent reviewer pass.
-- Human checkpoint after: yes (visual & drag feel check)
-
-### M4: Editor, Properties & live Pitch Ring fixes
-- Scope: `components/RhythmRollEditor.tsx`, `components/NotesPropertiesPanel.tsx`, `components/PropertiesObjectTab.tsx`, `components/PitchRingRadar.tsx`, `components/PitchSetRingControl.tsx`.
-- Checkpoint decisions (2026-12-10): Desk background token tweak dropped from M4 pending human visual review (came from a Dec 3 note: "desk theming tokens - background drawn too light?").
-- Behavior:
-  - Fix `RhythmRollEditor` time-tool click-off to clear `selectedRange`; stop `NotesPropertiesPanel` `Start` edits from permanently shrinking loop length; make `PropertiesObjectTab` `Start`/`Duration` revert silently on bad typing (`W-148`); wire live playback notes to `PitchRing` `sounding` (green lit dots).
-- Acceptance:
-  - [x] Named tests cover Rhythm Roll click-off, Start/loop preservation, silent revert, and `PitchRing` live sounding dots.
-  - [x] Independent reviewer pass.
-- Human checkpoint after: yes (visual check of green Pitch Ring playback)
-
-### M5: Score quick fixes & arc close-out
-- Scope: `components/ScorePanel/ScoreObjectBands.tsx`, `components/ScorePanel/ScorePanel.module.css`, `components/ScorePanel/ScoreHeaderPopovers.tsx`, `backlog/workbench.md`.
-- Checkpoint decisions (2026-12-10): Hover/lock object highlight above the staff renders as colored start/end corner brackets (`┌` at start, `┐` at end — short vertical ticks + short inward top horizontal beams, no bottom beams, never crossing notes).
-- Behavior:
-  - Replace full-staff hover/lock `.objectBand` overlay with the open-bottom colored corner brackets (`┌` … `┐`) above the staff.
-  - In `ScoreSubsetPopover`, unchecking a Collection clears descendant `customObjectIds` and partial membership renders checkbox `indeterminate`.
-  - Delete shipped items from `backlog/workbench.md`; run `corepack yarn check:workbench` ONLY after explicit human permission and record `RECEIPTS.md`.
-- Acceptance:
-  - [x] Named Score tests pass + independent reviewer pass.
-  - [x] Human approves Score look and grants permission for final `check:workbench` gate + `RECEIPTS.md`.
-- Human checkpoint after: yes (Score look + gate permission)
+  - [ ] `corepack yarn vitest src/pages/composition-workbench/components/ScorePanel/ScorePanel.test.tsx` and `redrawGuard.page.test.tsx` pass
+  - [ ] Human visual check in live Hrifa Score View confirms noteheads, Boulez flags, Serif/Sans dynamics, and instant switching
+  - [ ] Independent Carbon reviewer `PASS`
+  - [ ] End-of-arc `corepack yarn check:workbench` passes with human permission and `RECEIPTS.md` staged (`GOVERNANCE-13`, `GOVERNANCE-14`)
+- Human checkpoint after: yes (live Score View visual check before final gate & arc close)
 
 ## Stop-and-ask conditions
-- A criterion fails after 2 builder attempts.
-- A change is needed outside owned/locked paths or requires touching `src/theme/`.
-- Any unspecified look, sound, or musical taste decision.
+- Any VexFlow 5 SVG font-override or stem-attachment mismatch that alters chord/beam geometry.
+- Any criterion fails after 2 builder attempts.
+- Any touch needed in `src/theme/` or outside owned paths.
 
 ## Budget
-Max 2 builder attempts per milestone (<= 100k–150k tokens per builder run).
+Max 2 builder attempts per milestone; then stop and report.
