@@ -190,11 +190,13 @@ function KeyRing({
   const { field, repC } = lab.base;
   const S = 56;
   const C = S / 2;
-  const R = 20;
+  const R = 18;
   const at = (c: number, r = R) => {
     const a = (c / repC) * 2 * Math.PI - Math.PI / 2;
     return { x: C + r * Math.cos(a), y: C + r * Math.sin(a) };
   };
+  const rootNote = field[k.rootIdx];
+  const rootDot = rootNote ? at(rootNote.c) : null;
   const x = commonTones(subset, k.idx);
   // the key's own notes from its root up, for hold 1
   const keyIdx = switchTo(k.idx, k.rootIdx);
@@ -257,6 +259,17 @@ function KeyRing({
               const p = at(n.c);
               return <circle key={i} className={classes.keyField} cx={p.x} cy={p.y} r={2} />;
             })}
+            {rootDot && (
+              <RingChevron
+                cx={C}
+                cy={C}
+                x={rootDot.x}
+                y={rootDot.y}
+                gap={5}
+                scale={0.55}
+                testId="mini-key-root"
+              />
+            )}
             {k.moved.map((m, d) => {
               const p = at(m.c, R + 0.5);
               return m.found ? (
@@ -374,43 +387,43 @@ export function KeysPanel() {
             <span className={classes.legend} aria-label="Marks">
               <Tip k="keyMarks">
                 <span className={classes.legendItem}>
-                  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-                    <circle className={classes.bigKeyCommon} cx="7" cy="7" r="4.5" />
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <circle className={classes.bigKeyCommon} cx="8" cy="8" r="5" />
                   </svg>
                   common
                 </span>{' '}
                 <span className={classes.legendItem}>
-                  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-                    <line className={classes.bigKeyCircle} x1="0" y1="7" x2="14" y2="7" />
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <line className={classes.bigKeyCircle} x1="0" y1="14" x2="16" y2="14" />
                     <ChangeTicks
                       ticks={[{ angle: 0, kind: 'added' }]}
                       R={0}
-                      k={1}
-                      center={{ x: 7, y: 7 }}
+                      k={0.8}
+                      center={{ x: 8, y: 14 }}
                     />
                   </svg>
                   added
                 </span>{' '}
                 <span className={classes.legendItem}>
-                  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-                    <line className={classes.bigKeyCircle} x1="0" y1="7" x2="14" y2="7" />
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <line className={classes.bigKeyCircle} x1="0" y1="2" x2="16" y2="2" />
                     <ChangeTicks
                       ticks={[{ angle: 0, kind: 'dropped' }]}
                       R={0}
-                      k={1}
-                      center={{ x: 7, y: 7 }}
+                      k={0.8}
+                      center={{ x: 8, y: 2 }}
                     />
                   </svg>
                   dropped
                 </span>{' '}
                 <span className={classes.legendItem}>
-                  <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
-                    <line className={classes.bigKeyCircle} x1="0" y1="7" x2="14" y2="7" />
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <line className={classes.bigKeyCircle} x1="0" y1="2" x2="16" y2="2" />
                     <ChangeTicks
                       ticks={[{ angle: 0, kind: 'missing' }]}
                       R={0}
-                      k={1}
-                      center={{ x: 7, y: 7 }}
+                      k={0.8}
+                      center={{ x: 8, y: 2 }}
                     />
                   </svg>
                   missing

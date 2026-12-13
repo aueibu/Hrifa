@@ -67,7 +67,10 @@ describe('Modes panel: wrapped tiles keep their columns', () => {
     expect(tiles).toMatch(/grid-template-columns:\s*repeat\(auto-fill/);
     // the row and the header share one three-column template: label | tiles | total
     const line = /\.modeLine \{([^}]*)\}/.exec(panelsCss)![1];
-    expect(line).toMatch(/grid-template-columns:\s*[\d.]+rem minmax\(0, 1fr\) [\d.]+rem/);
+    expect(line).toMatch(/grid-template-columns:\s*[\d.]+rem minmax\(0, 1fr\) 3\.25rem/);
+    const total = /\.heatTotal \{([^}]*)\}/.exec(panelsCss)![1];
+    expect(total).toMatch(/white-space:\s*nowrap/);
+    expect(total).toMatch(/text-align:\s*right/);
   });
 
   it('clicking a row still makes that mode current', () => {
@@ -216,5 +219,47 @@ describe('Keys panel: common tones and the big view (12-EDO C major)', () => {
     expect(tipks).toEqual(expect.arrayContaining(['keyView', 'keyMarks', 'keySwitch', 'keyAdd']));
     expect(tipks).toContain('keyRings');
     expect(tipks).toContain('commonTones');
+  });
+
+  it('mini KeyRings draw a root chevron inside their viewBox, and the legend uses 16x16 icons', async () => {
+    await openC12Keys();
+    const list = rings();
+    expect(list.length).toBeGreaterThan(0);
+    for (const item of list) {
+      const svg = item.querySelector('svg')!;
+      const [vx, vy, vw, vh] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+      const chevrons = svg.querySelectorAll('[data-testid="mini-key-root"]');
+      expect(chevrons).toHaveLength(1);
+      const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(chevrons[0].getAttribute('transform')!)!;
+      const [cx, cy] = [Number(m[1]), Number(m[2])];
+      expect(cx).toBeGreaterThan(vx);
+      expect(cx).toBeLessThan(vx + vw);
+      expect(cy).toBeGreaterThan(vy);
+      expect(cy).toBeLessThan(vy + vh);
+    }
+    const legend = screen.getByLabelText('Marks');
+    const svgs = [...legend.querySelectorAll('svg')];
+    expect(svgs).toHaveLength(4);
+    for (const svg of svgs) {
+      expect(svg).toHaveAttribute('viewBox', '0 0 16 16');
+      expect(svg).toHaveAttribute('width', '16');
+      expect(svg).toHaveAttribute('height', '16');
+      for (const line of svg.querySelectorAll('line')) {
+        for (const attr of ['x1', 'y1', 'x2', 'y2'] as const) {
+          const v = Number(line.getAttribute(attr));
+          expect(v).toBeGreaterThanOrEqual(0);
+          expect(v).toBeLessThanOrEqual(16);
+        }
+      }
+      for (const circle of svg.querySelectorAll('circle')) {
+        const cx = Number(circle.getAttribute('cx'));
+        const cy = Number(circle.getAttribute('cy'));
+        const r = Number(circle.getAttribute('r'));
+        expect(cx - r).toBeGreaterThanOrEqual(0);
+        expect(cx + r).toBeLessThanOrEqual(16);
+        expect(cy - r).toBeGreaterThanOrEqual(0);
+        expect(cy + r).toBeLessThanOrEqual(16);
+      }
+    }
   });
 });

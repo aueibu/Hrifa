@@ -804,12 +804,10 @@
 .modeGlyph {
   fill: none;
   flex: none;
-  margin-left: 0.25rem;
   stroke: var(--text);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2.2;
-  vertical-align: -1px;
 }
 
 .labelLeader {

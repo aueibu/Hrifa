@@ -1,4 +1,6 @@
 /** M9 step 2: the Positional section of the Chords panel (12-EDO C major scenarios), playing, arming, hold 4 and the pentatonic case. */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeCtx } from './audio/fakeContext';
@@ -196,5 +198,19 @@ describe('Positional section (12-EDO C major, pattern 2-2)', () => {
     expect(within(sketch()).getByText(/too few for 3-3/)).toBeTruthy();
     expect(within(sketch()).getByRole('button', { name: 'Play sketch' })).toBeDisabled();
     expect(within(sketch()).getByRole('button', { name: 'Stash' })).toBeDisabled();
+  });
+
+  it('the Sketch chord notes strip caps vertical growth with stable scroll', () => {
+    openScale(MAJOR);
+    const notes = within(sketch()).getByRole('list', { name: 'Sketch chord notes' });
+    expect(notes.className).toMatch(/sketchNotes/);
+    const panelsCss = readFileSync(
+      resolve(process.cwd(), 'src/pages/harmonic-field-lab/components/panels.module.css'),
+      'utf8'
+    );
+    const rule = /\.sketchNotes \{([^}]*)\}/.exec(panelsCss)![1];
+    expect(rule).toMatch(/max-height:\s*5\.5rem/);
+    expect(rule).toMatch(/overflow-y:\s*auto/);
+    expect(rule).toMatch(/scrollbar-gutter:\s*stable/);
   });
 });

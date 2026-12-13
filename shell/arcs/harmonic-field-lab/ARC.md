@@ -26,12 +26,7 @@ Collapse finished milestones to 1 line before committing. Tick `[x]` only with `
 
 ### M1: Parsing, stash & test-hygiene fixes — done (2026-12-13; `customTokens` `"700 c"`, hotkey `tail` + Shelf subtitle, Sketch `fromSketch` root vs Chords card `t.mode`, `positional2` 30 s; reviewed by: antigravity Carbon PASS)
 
-### M2: Visual & panel polish sweep
-- Scope: `components/FieldPanel.tsx` + `components/ModeRoot.tsx` + CSS (`RootGlyph` inline before ratio, pointing at ratio); `components/ModesPanel.tsx` + `components/panels.module.css` (`.modeTotalCol` fits `10/10`, `12/12`); `components/SketchRow.tsx` + `panels.module.css` (cap height / scroll on large chords so `.sketch` does not grow vertically); `components/KeysPanel.tsx` (mini `KeyRing` root `<RingChevron />` + align legend SVGs from 14×14 to 12×12 or 16×16).
-- Acceptance:
-  - [ ] Covering UI tests pass (`FieldPanel`, `ModesPanel`, `SketchRow`, `KeysPanel` tests) and `oxfmt`/`oxlint`/`stylelint` clean on touched files
-  - [ ] Human visual check on dev server (including Chords font-size DPI/zoom verification)
-- Human checkpoint after: yes
+### M2: Visual & panel polish sweep — done (2026-12-13; `FieldPanel` inline chevron, `.modeLine`/`.modesBig` `3.25rem`, `.sketchNotes` `5.5rem` scroll, mini `KeyRing` chevron + 16×16 legend icons; reviewed by: antigravity Carbon PASS-WITH-HUMAN-CHECK; human approved 2026-12-13: "looks good")
 
 ### M3: Pitch Ring dense label layout
 - Scope: `src/components/PitchRing/labelLayout.ts` (lock `src/components/PitchRing/` first), `state/labelLayout.test.ts` (and any `PitchRing` tests/consumers).

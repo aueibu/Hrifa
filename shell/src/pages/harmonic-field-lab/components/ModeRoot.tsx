@@ -61,6 +61,7 @@ export function RingChevron({
   y,
   gap = RING_GAP,
   scale,
+  testId,
 }: {
   cx: number;
   cy: number;
@@ -69,6 +70,7 @@ export function RingChevron({
   gap?: number;
   /** Shrinks the chevron (small rings). */
   scale?: number;
+  testId?: string;
 }) {
   const a = Math.atan2(y - cy, x - cx);
   return (
@@ -77,6 +79,7 @@ export function RingChevron({
       y={y + gap * Math.sin(a)}
       deg={(a * 180) / Math.PI + 180}
       scale={scale}
+      testId={testId}
     />
   );
 }

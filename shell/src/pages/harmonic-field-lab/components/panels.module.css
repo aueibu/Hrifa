@@ -393,6 +393,11 @@
   gap: 0.125rem;
 }
 
+.legendItem svg {
+  display: block;
+  flex: none;
+}
+
 /* A colored tile (Modes tiles, both legends, Pairs cells, the table dots): its colors come from inline custom
    properties set by state/tileColors.ts (Radix Colors steps, both schemes). The border is always 1px so the size never
    changes; it is `transparent` when the look has none. The border is set as separate longhands, never a shorthand
@@ -416,7 +421,7 @@
   align-items: start;
   display: grid;
   gap: 2px;
-  grid-template-columns: 4.75rem minmax(0, 1fr) 2rem;
+  grid-template-columns: 4.75rem minmax(0, 1fr) 3.25rem;
 }
 
 /* the tile area: the degree numbers and each row's tiles share this grid, so a wrapped line starts at the same column */
@@ -528,7 +533,7 @@
 }
 
 .modesBig .modeLine {
-  grid-template-columns: 6.5rem minmax(0, 1fr) 3rem;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 3.25rem;
 }
 
 .modesBig .modeTiles {
@@ -556,6 +561,8 @@
   display: flex;
   justify-content: flex-end;
   padding-right: 0.25rem;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .keyRings {
@@ -811,6 +818,12 @@
 
 .dt .l {
   text-align: left;
+}
+
+.ratioCell {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.25rem;
 }
 
 .dt tbody tr:nth-child(even) {
@@ -1591,6 +1604,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+  max-height: 5.5rem;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 /* the Sketch chord's name, pitches and step sizes under the note tiles (no sentence; the hold 4 / 5 help is the tooltip) */

@@ -158,17 +158,33 @@ describe('mode-root marker', () => {
     expect(within(diss).getAllByLabelText(/mode root/)).toHaveLength(1);
   });
 
-  it('the field table rows (compact and full) carry a glyph in the root row only', async () => {
+  it('the field table rows (compact and full) carry a glyph in the root row only, inline before the ratio', async () => {
     await openAll();
+    const checkInlineBeforeRatio = (table: HTMLElement) => {
+      expect(rootsIn(table)).toHaveLength(1);
+      const glyph = rootsIn(table)[0];
+      const cell = glyph.closest('td')!;
+      const wrap = glyph.parentElement!;
+      expect(wrap.className).toMatch(/ratioCell/);
+      const ratioSpan = [...wrap.children].find((el) => el !== glyph)!;
+      expect(ratioSpan.textContent).toBe('1/1');
+      expect(glyph.compareDocumentPosition(ratioSpan) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
+        0
+      );
+      expect(cell.contains(ratioSpan)).toBe(true);
+    };
     const compact = screen.getByRole('table', { name: 'Field notes' });
-    expect(rootsIn(compact)).toHaveLength(1);
+    checkInlineBeforeRatio(compact);
     const row = within(compact)
       .getAllByRole('row')
       .find((r) => /mode root/.test(r.getAttribute('aria-label') ?? ''));
     expect(row).toBeDefined();
     expect(rootsIn(row!)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /Open full table/ }));
-    expect(rootsIn(screen.getByRole('dialog'))).toHaveLength(1);
+    checkInlineBeforeRatio(within(screen.getByRole('dialog')).getByRole('table'));
+    const panels = css('panels.module.css');
+    expect(rule(panels, '.ratioCell')).toMatch(/display:\s*inline-flex/);
+    expect(rule(panels, '.ratioCell')).toMatch(/align-items:\s*center/);
   });
 
   it('a saved subset row marks its own mode root in its sparkline', async () => {

@@ -163,8 +163,10 @@ export function FieldTable() {
                 <Num muted>{r.i}</Num>
               </td>
               <td className={classes.l}>
-                <Num>{r.ratio}</Num>
-                {modeRoot === r.i && <RootGlyph />}
+                <span className={classes.ratioCell}>
+                  {modeRoot === r.i && <RootGlyph />}
+                  <Num>{r.ratio}</Num>
+                </span>
               </td>
               <td aria-label={r.topBottomName ?? 'none, an irrational note'}>
                 <Num>{r.topBottom ?? '—'}</Num>
@@ -273,8 +275,10 @@ export function FieldCompact() {
                   />
                 </td>
                 <td>
-                  <Num>{r.ratio}</Num>
-                  {modeRoot === r.i && <RootGlyph />}
+                  <span className={classes.ratioCell}>
+                    {modeRoot === r.i && <RootGlyph />}
+                    <Num>{r.ratio}</Num>
+                  </span>
                 </td>
                 <td aria-label={r.topBottomName ?? 'none, an irrational note'}>
                   <Num>{r.topBottom ?? '—'}</Num>
