@@ -437,6 +437,8 @@ export interface StashRequest {
   pattern?: string | null;
   /** M8d: the positional tail line ("7 of 12-EDO · 400-300 c") when the chord is a positional one. */
   tail?: string | null;
+  /** True when stashed from the Sketch row (button or `=`/`+` hotkey): saves the active Sketch root in `source.subset.root`. */
+  fromSketch?: boolean;
   name?: string;
   /** ISO date-time (passed in so the reducer stays pure). */
   date: string;

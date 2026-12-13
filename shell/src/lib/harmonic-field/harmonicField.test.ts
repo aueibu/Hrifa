@@ -899,3 +899,29 @@ describe('harmonic-field parseInterval EDO-step text (regression, same results a
     expect(H.parseInterval(text)).toBeNull();
   });
 });
+
+describe('parseCustom cents spacing', () => {
+  const rep = P('2/1');
+
+  it('treats horizontal whitespace between a number and c/C as one cents token', () => {
+    const single = H.parseCustom('700 c', rep);
+    expect(single.map((n) => n.c)).toEqual([0, 700]);
+    expect(single[1].m).toBeNull();
+
+    const fracNegTab = H.parseCustom('700.5 c, -14 c\t400\tC', rep);
+    expect(fracNegTab.map((n) => n.c)).toEqual([0, 700.5, -14, 400]);
+
+    const multi = H.parseCustom('400 c, 700 c\n900 c', rep);
+    expect(multi.map((n) => n.c)).toEqual([0, 400, 700, 900]);
+  });
+
+  it('keeps bare integers as ratios and still rejects a lone c on its own line', () => {
+    const ratio = H.parseCustom('700', rep);
+    expect(H.fmtRatio(ratio[1])).toBe('700/1');
+    expect(ratio[1].m).not.toBeNull();
+
+    expect(() => H.parseCustom('700\nc', rep)).toThrow('Cannot read "c"');
+    expect(() => H.parseCustom('3/2 c', rep)).toThrow('Cannot read "c"');
+    expect(() => H.parseCustom('700 card', rep)).toThrow('Cannot read "card"');
+  });
+});

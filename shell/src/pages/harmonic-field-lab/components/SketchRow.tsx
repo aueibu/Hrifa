@@ -259,6 +259,7 @@ export function SketchRow() {
                   pattern: naming && sk.positional ? sk.positional.pattern : null,
                   tail: naming && sk.positional ? naming.tail : null,
                   rootDeg: n ? deg : null,
+                  fromSketch: true,
                   date: new Date().toISOString(),
                 },
               })

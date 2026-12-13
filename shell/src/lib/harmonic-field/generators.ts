@@ -92,9 +92,14 @@ export function genCps(factors: Note[], k: number): Note[] {
   return out.map((n) => ({ ...mulNotes(n, low, -1), f: n.f }));
 }
 
+/** Split custom interval text on commas/whitespace while keeping horizontal space before `c`/`C` attached (`"700 c"`). */
+export function customTokens(txt: string): string[] {
+  return txt.match(/(-?\d*\.?\d+[ \t]+[cC])(?=$|[\s,])|[^\s,]+/g) ?? [];
+}
+
 /** Custom interval text: 1/1 is always added; an entry equal to the repeat is dropped. */
 export function parseCustom(txt: string, rep: Note): Note[] {
-  const toks = txt.split(/[\s,]+/).filter(Boolean);
+  const toks = customTokens(txt);
   const out: Note[] = [{ m: {}, c: 0 }];
   for (const t of toks) {
     const n = parseInterval(t);

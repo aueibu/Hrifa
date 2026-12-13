@@ -408,3 +408,51 @@ describe('shelf/clear', () => {
     expect(again.shelf.chords[0].id).toBe(`c${next}`);
   });
 });
+
+describe('sketch stash root vs non-sketch stash root', () => {
+  const C_MAJOR = [0, 2, 4, 5, 7, 9, 11];
+  const setupCMajor = (mode = 0) =>
+    run(
+      initialState(),
+      { type: 'gen/preset', name: '12-EDO' },
+      { type: 'sel/set', idx: C_MAJOR, mode }
+    );
+
+  it('fromSketch saves the active Sketch root in source.subset.root and reloads to that mode', () => {
+    const s0 = setupCMajor(0);
+    const f = activeTab(s0).field;
+    const s1 = stash(s0, {
+      pitches: [f[2], f[5], f[9]],
+      rootDeg: 1,
+      fromSketch: true,
+    });
+    expect(Math.round(s1.shelf.chords[0].source!.subset.root!.c)).toBe(200);
+    const reloaded = labReducer(s1, { type: 'shelf/reload', id: 'c1' });
+    expect(activeTab(reloaded).mode).toBe(1);
+  });
+
+  it('non-sketch stash (fromSketch omitted) keeps the tab mode root even when rootDeg is non-zero', () => {
+    const s0 = setupCMajor(0);
+    const f = activeTab(s0).field;
+    const s1 = stash(s0, {
+      pitches: [f[2], f[5], f[9]],
+      rootDeg: 1,
+    });
+    expect(Math.round(s1.shelf.chords[0].source!.subset.root!.c)).toBe(0);
+    const reloaded = labReducer(s1, { type: 'shelf/reload', id: 'c1' });
+    expect(activeTab(reloaded).mode).toBe(0);
+  });
+
+  it('fromSketch wraps (t.mode + deg) modulo selection length when tab mode is non-zero', () => {
+    const s0 = setupCMajor(1); // D (200 c)
+    const f = activeTab(s0).field;
+    const s1 = stash(s0, {
+      pitches: [f[5], f[9], f[0]],
+      rootDeg: 2, // (1 + 2) % 7 = 3 -> F (500 c)
+      fromSketch: true,
+    });
+    expect(Math.round(s1.shelf.chords[0].source!.subset.root!.c)).toBe(500);
+    const reloaded = labReducer(s1, { type: 'shelf/reload', id: 'c1' });
+    expect(activeTab(reloaded).mode).toBe(3);
+  });
+});

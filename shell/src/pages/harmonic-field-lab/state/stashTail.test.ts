@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ratioNote, type Note } from '../../../lib/harmonic-field';
+import { genEdo, parseInterval, ratioNote, type Note } from '../../../lib/harmonic-field';
 import { emptyShelf, stashChord, type StashInput } from './chordShelf';
 import { sanitizeShelf, shelfToStored } from './shelfStore';
+import { sketchPositionalStash } from './sketchChord';
 
 const edo = (...c: number[]): Note[] => c.map((x) => ({ m: null, c: x }));
 const base: StashInput = {
@@ -59,5 +60,40 @@ describe('scenario f: the stash keeps the positional tail', () => {
     expect(sanitizeShelf(stored(7))!.chords[0].tail).toBeNull();
     expect(sanitizeShelf(stored('y'.repeat(200)))!.chords[0].tail).toBeNull();
     expect(sanitizeShelf(stored(' t '))!.chords[0].tail).toBe('t');
+  });
+
+  it('sketchPositionalStash builds label, pattern, tail, and rootDeg for positional stashes', () => {
+    const rep = parseInterval('2/1')!;
+    const field = genEdo(12, rep);
+    const major = [0, 2, 4, 5, 7, 9, 11];
+    const res = sketchPositionalStash(
+      field,
+      rep,
+      major,
+      0,
+      { rootDeg: 3, positional: { pattern: '2-2' } },
+      '12-EDO'
+    );
+    expect(res).not.toBeNull();
+    expect(res!.template).toBe('2-2 on 4');
+    expect(res!.pattern).toBe('2-2');
+    expect(res!.tail).toBe('7 of 12-EDO · 400-300 c');
+    expect(res!.rootDeg).toBe(3);
+    expect(res!.pitches.map((p) => Math.round(p.c))).toEqual([500, 900, 1200]);
+
+    expect(
+      sketchPositionalStash(field, rep, major, 0, { rootDeg: 0, positional: null }, '12-EDO')
+    ).toBeNull();
+
+    const neg = sketchPositionalStash(
+      field,
+      rep,
+      major,
+      0,
+      { rootDeg: -1, positional: { pattern: '2-2' } },
+      '12-EDO'
+    );
+    expect(neg?.rootDeg).toBe(6);
+    expect(neg?.template).toBe('2-2 on 7');
   });
 });

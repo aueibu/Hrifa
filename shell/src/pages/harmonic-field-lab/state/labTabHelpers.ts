@@ -538,7 +538,7 @@ export function selectPitchTexts(tab: Tab, pitches: readonly string[]): Tab {
 /**
  * Switching to Cust or Rel carries the tab's current field over as that method's own text, so a scale can be edited there:
  * Rel's `notes` are the field's pitch texts (`3/2`, `700 c`); Cust's `custom` is one pitch per line with no 1/1 (the parser adds
- * it) and cents written `700c` (a bare number would read as a ratio, and `700 c` would split into two tokens). An empty field
+ * it) and cents written compactly as `700c` (a bare number reads as a ratio; `parseCustom` also accepts horizontal spacing like `700 c`). An empty field
  * (the tab has an error) carries nothing, so the method keeps its own text. Only a Cust to Rel (or Rel to Cust) switch carries:
  * leaving a generated mode never overwrites hand-made text; `gen/makeCust` is the explicit way to take a generated field.
  */

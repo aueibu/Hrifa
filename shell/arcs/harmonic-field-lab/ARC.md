@@ -24,13 +24,7 @@ Collapse finished milestones to 1 line before committing. Tick `[x]` only with `
 
 ### C0: Context scan — done (2026-12-13, `DIGEST.md` written; active locks: none; cross-page consumers logged in `PROGRESS.md`)
 
-### M1: Parsing, stash & test-hygiene fixes
-- Scope: `src/lib/harmonic-field/generators.ts` (`parseCustom` accepting `"700 c"` spacing) + `state/generate.ts`; `audio/useLabAudio.ts` (carry positional `tail` on `=`/`+` hotkey stash — respect 40 KiB cap, <= +1 KiB) + `components/ShelfPanel.tsx` (show `chord.tail` in subtitle); `state/labState.ts` (Split-mode stash saves active sketch root instead of `t.mode`); `HarmonicFieldLab.positional2.test.tsx` (bump timeout `15_000` -> `30_000`).
-- Scenarios: confirm `"700 c"` / `"700c"` / comma-separated custom inputs, Shelf subtitle format with `tail`, and Split-mode stash + reload/transpose root behavior before building.
-- Acceptance:
-  - [ ] Diverging unit/integration tests cover `parseCustom` (`"700 c"`), hotkey stash `tail` + Shelf subtitle, Split-mode stash root, and `positional2` timeout
-  - [ ] `corepack yarn typecheck` and literal covering vitest files pass; reviewed
-- Human checkpoint after: no
+### M1: Parsing, stash & test-hygiene fixes — done (2026-12-13; `customTokens` `"700 c"`, hotkey `tail` + Shelf subtitle, Sketch `fromSketch` root vs Chords card `t.mode`, `positional2` 30 s; reviewed by: antigravity Carbon PASS)
 
 ### M2: Visual & panel polish sweep
 - Scope: `components/FieldPanel.tsx` + `components/ModeRoot.tsx` + CSS (`RootGlyph` inline before ratio, pointing at ratio); `components/ModesPanel.tsx` + `components/panels.module.css` (`.modeTotalCol` fits `10/10`, `12/12`); `components/SketchRow.tsx` + `panels.module.css` (cap height / scroll on large chords so `.sketch` does not grow vertically); `components/KeysPanel.tsx` (mini `KeyRing` root `<RingChevron />` + align legend SVGs from 14×14 to 12×12 or 16×16).

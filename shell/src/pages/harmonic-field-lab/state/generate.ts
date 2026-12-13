@@ -11,6 +11,7 @@ import {
   PRIMES,
   buildField,
   cleanOddLimit,
+  customTokens,
   fmtRatio,
   generatorKey,
   genAdditive,
@@ -178,7 +179,7 @@ export function genFromPreset(p: Preset): GenSpec {
     g.cpsK = p.k ?? g.cpsK;
   }
   if (p.text != null) {
-    g.custom = p.text.trim().split(/\s+/).join('\n');
+    g.custom = customTokens(p.text).join('\n');
   }
   g.mask = Array<boolean>(PRIME_SLOTS).fill(!p.primes);
   if (p.primes) {

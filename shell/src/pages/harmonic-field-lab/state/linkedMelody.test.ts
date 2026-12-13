@@ -111,4 +111,31 @@ describe('linked melody scale', () => {
     // within the merge tolerance still counts as a member
     expect(linkedScale(cMajorChordOn(203), 1200, 'reroot')!.rootC).toBeCloseTo(200, 6);
   });
+
+  it('Sketch stash (fromSketch) saves the Sketch root so Transpose plays D Dorian over D; non-sketch plays D major', () => {
+    let base = run(initialState(), { type: 'gen/preset', name: '12-EDO' });
+    base = run(base, { type: 'sel/set', idx: C_MAJOR, mode: 0 });
+    const req = {
+      pitches: [{ m: null, c: 200 }],
+      template: '10:12:15',
+      rootDeg: 1,
+      date: '2026-12-13',
+    };
+    const fromSketch = run(base, {
+      type: 'shelf/stash',
+      stash: { ...req, fromSketch: true },
+    }).shelf.chords[0];
+    const fromList = run(base, { type: 'shelf/stash', stash: req }).shelf.chords[0];
+
+    expect(fromSketch.source!.subset.root!.c).toBeCloseTo(200, 6);
+    expect(fromList.source!.subset.root!.c).toBeCloseTo(0, 6);
+
+    const dorian = linkedScale(fromSketch, 1200, 'transpose')!;
+    expect(dorian.rootC).toBeCloseTo(200, 6);
+    expect(rounded(dorian.rel)).toEqual([0, 200, 300, 500, 700, 900, 1000]);
+
+    const dMajor = linkedScale(fromList, 1200, 'transpose')!;
+    expect(dMajor.rootC).toBeCloseTo(200, 6);
+    expect(rounded(dMajor.rel)).toEqual([0, 200, 400, 500, 700, 900, 1100]);
+  });
 });

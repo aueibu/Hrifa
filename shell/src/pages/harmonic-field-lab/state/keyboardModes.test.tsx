@@ -1,9 +1,10 @@
 // M8b through the live provider path: real key events, the lab reducer and the voice engine on a fake AudioContext.
 // Melody keys v2 (16 slots, , and . shift), the keyboard modes (Notes | Chords | Split), shelf paging, release safety,
 // the linked melody and the retuner taking the melody keys.
-import { act, render, screen, within } from '@test-utils';
+import { act, fireEvent, render, screen, within } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeCtx } from '../audio/fakeContext';
+import { ChordsPanel } from '../components/ChordsPanel';
 import { KeyboardDock } from '../components/KeyboardDock';
 import { ShelfPanel } from '../components/ShelfPanel';
 import { useLab, type Lab } from './context';
@@ -701,5 +702,70 @@ describe('Retuner precedence', () => {
     up('z');
     up('q');
     expect(running()).toHaveLength(0);
+  });
+});
+
+describe('Split-mode Sketch stash root vs list card stash root', () => {
+  it('Sketch Stash button and = hotkey save Sketch root (D Dorian); list card stash keeps tab mode (D major)', () => {
+    render(
+      <LabProvider initial={initialState()}>
+        <Probe />
+        <KeyboardDock open onToggle={() => undefined} />
+        <ChordsPanel />
+        <ShelfPanel />
+      </LabProvider>
+    );
+    dispatch(
+      { type: 'gen/preset', name: '12-EDO' },
+      { type: 'sel/set', idx: [0, 2, 4, 5, 7, 9, 11], mode: 0 },
+      {
+        type: 'ui',
+        patch: {
+          keyboardMode: 'split',
+          linkedMelody: true,
+          linkedRoot: 'transpose',
+          modePlayback: 'parallel',
+        },
+      }
+    );
+
+    const sketch = screen.getByRole('group', { name: 'Sketch a chord' });
+    const tmpl = within(sketch).getByRole<HTMLSelectElement>('combobox', {
+      name: 'Sketch template',
+    });
+    // Ratio sketch on degree 1 (D = 200 c): = hotkey and Stash button both save D as source.subset.root
+    act(() => {
+      within(sketch).getByRole('button', { name: 'Next root degree' }).click();
+    });
+    expect(lab().state.shelf.sketch.rootDeg).toBe(1);
+    down('=');
+    act(() => {
+      within(sketch).getByRole('button', { name: 'Stash' }).click();
+    });
+
+    // Positional sketch on degree 1 (D = 200 c): = hotkey saves D as source.subset.root too
+    fireEvent.change(tmpl, { target: { value: 'pos:2-2' } });
+    down('=');
+
+    // Contrast: Positional card on degree 1 (2-2 on 2) is NOT a Sketch stash, so source.subset.root stays C (0 c)
+    act(() => {
+      screen.getByRole('button', { name: 'Stash 2-2 on 2 on the shelf' }).click();
+    });
+
+    const roots = lab().state.shelf.chords.map((c) => Math.round(c.source!.subset.root!.c));
+    expect(roots).toEqual([200, 200, 200, 0]);
+
+    // Linked melody in Transpose + Parallel: degree 2 ('c') plays 300 c (D Dorian) for q/w/e, 400 c (D major) for r
+    const thirdCents = (chordKey: string) => {
+      tap(chordKey);
+      down('c');
+      const got = Math.round(1200 * Math.log2(hz(running()[0]) / BASE));
+      up('c');
+      return got;
+    };
+    expect(thirdCents('q')).toBe(300);
+    expect(thirdCents('w')).toBe(300);
+    expect(thirdCents('e')).toBe(300);
+    expect(thirdCents('r')).toBe(400);
   });
 });

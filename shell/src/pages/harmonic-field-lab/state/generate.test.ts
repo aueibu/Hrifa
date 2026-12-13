@@ -168,4 +168,19 @@ describe('genKey and names', () => {
       mosFor({ ...g, axes: [{ on: true, g: 'bad', n: 3, ctr: 0 }, ...g.axes.slice(1)] })
     ).toEqual([]);
   });
+
+  it('genFromPreset keeps "700 c" as one token per line instead of splitting across lines', () => {
+    const g = genFromPreset({
+      group: 'Custom',
+      name: 'Cents custom',
+      info: '',
+      gen: 'custom',
+      rep: '2/1',
+      text: '400 c, 700 c',
+    });
+    expect(g.custom).toBe('400 c\n700 c');
+    const built = generateField(g);
+    expect(built.ok).toBe(true);
+    expect(built.ok ? built.field.map((n) => n.c) : []).toEqual([0, 400, 700]);
+  });
 });

@@ -6,11 +6,15 @@ import {
   parsePattern,
   placeShape,
   positionalChord,
+  positionalNaming,
   sketchShape,
+  type ChordTemplate,
   type Note,
   type RelNote,
 } from '../../../lib/harmonic-field';
 import type { Sketch } from './chordShelf';
+
+const normDeg = (deg: number, n: number) => ((deg % n) + n) % n;
 
 export function sketchChord(
   field: readonly Note[],
@@ -20,7 +24,8 @@ export function sketchChord(
   tol: number
 ): { pitches: Note[]; deg: number } | null {
   const n = rel.length;
-  const root = n ? field[rel[sketch.rootDeg % n].src] : undefined;
+  const deg = n ? normDeg(sketch.rootDeg, n) : 0;
+  const root = n ? field[rel[deg].src] : undefined;
   if (!root || !sketch.template) {
     return null;
   }
@@ -33,7 +38,7 @@ export function sketchChord(
     tol,
     sketch.exact ? 'exact' : 'field'
   );
-  return shape ? { pitches: placeShape(root, shape), deg: sketch.rootDeg % n } : null;
+  return shape ? { pitches: placeShape(root, shape), deg } : null;
 }
 
 /**
@@ -55,5 +60,45 @@ export function sketchPositionalPitches(
   if (!n || !pattern || pattern.some((s) => s % n === 0)) {
     return null;
   }
-  return positionalChord(field, subsetIdx, pattern, sketch.rootDeg % n, mode, rep)?.pitches ?? null;
+  return (
+    positionalChord(field, subsetIdx, pattern, normDeg(sketch.rootDeg, n), mode, rep)?.pitches ??
+    null
+  );
+}
+
+/**
+ * Positional sketch stash payload (`pitches`, display `template` label, `pattern`, `tail`, `rootDeg`) shared by
+ * the Sketch row's Stash button and the `=`/`+` hotkey. Null when the sketch is not positional, invalid, or empty.
+ */
+export function sketchPositionalStash(
+  field: readonly Note[],
+  rep: Note,
+  subsetIdx: readonly number[],
+  mode: number,
+  sketch: Pick<Sketch, 'rootDeg' | 'positional'>,
+  genName: string,
+  templates?: readonly ChordTemplate[]
+): {
+  pitches: Note[];
+  template: string;
+  pattern: string;
+  tail: string;
+  rootDeg: number;
+} | null {
+  const n = subsetIdx.length;
+  const pattern = sketch.positional?.pattern;
+  const steps = pattern ? parsePattern(pattern) : null;
+  const pitches = sketchPositionalPitches(field, rep, subsetIdx, mode, sketch);
+  if (!n || !pattern || !steps || !pitches) {
+    return null;
+  }
+  const deg = normDeg(sketch.rootDeg, n);
+  const naming = positionalNaming({ pattern: steps, degree: deg, pitches }, n, genName, templates);
+  return {
+    pitches,
+    template: naming.label,
+    pattern,
+    tail: naming.tail,
+    rootDeg: deg,
+  };
 }

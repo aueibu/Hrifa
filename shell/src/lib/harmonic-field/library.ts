@@ -3,6 +3,7 @@
  * set against any field, the Update / Save-as-new / Import report with its undo data, and folder-path helpers.
  * Pure: no React, no DOM, no storage. See README.md ("Generator library").
  */
+import { customTokens } from './generators';
 import { cleanGenusN } from './genus';
 import { cleanOddLimit, parseInterval, reduceInto } from './intervals';
 import { readNoteText } from './relativePitches';
@@ -94,7 +95,7 @@ export function generatorKey(g: GeneratorInputs): string {
         sn: g.snap ? g.snap.notes.map((n) => n.c.toFixed(6)) : [],
       });
     default:
-      return JSON.stringify({ ...common, t: g.custom.trim().split(/\s+/).map(iv) });
+      return JSON.stringify({ ...common, t: customTokens(g.custom).map(iv) });
   }
 }
 

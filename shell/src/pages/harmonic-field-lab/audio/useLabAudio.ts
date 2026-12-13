@@ -8,10 +8,9 @@
 import { useEffect, useMemo, useRef, type Dispatch } from 'react';
 import {
   chordShape,
-  parsePattern,
   placeShape,
-  positionalLabel,
   sketchShape,
+  type ChordTemplate,
   type Note,
 } from '../../../lib/harmonic-field';
 import { chordPitchesFor, type ShelfChord } from '../state/chordShelf';
@@ -23,7 +22,7 @@ import type { Action, KeysRuntime, UiSettings } from '../state/labState';
 import { linkedPitch, linkedScaleOf, type LinkedScale } from '../state/linkedMelody';
 import { heldHz, litIndex, retunerLive, type RetState } from '../state/retuner';
 import { sendHasKey } from '../state/sendStore';
-import { sketchChord, sketchPositionalPitches } from '../state/sketchChord';
+import { sketchChord, sketchPositionalStash } from '../state/sketchChord';
 import { VoiceEngine, hasWebAudio, soundPartials } from './engine';
 import { deleteImpulse, saveImpulse } from './impulseStorage';
 import {
@@ -112,6 +111,8 @@ interface Args {
     /** M9: that positional chord's shape (intervals above its own root, root first); hold 4 and hold 5 both place it. */
     positionalShape: Note[] | null;
   };
+  genName: string;
+  templates: readonly ChordTemplate[];
   /** The shelf, in order: what the chord keys play (Chords and Split modes). */
   shelf: readonly ShelfChord[];
   /** The computer keys' runtime state: melody shift, shelf page, the chord the linked melody follows. */
@@ -132,6 +133,8 @@ export function useLabAudio({
   chord,
   retuner,
   sketch,
+  genName,
+  templates,
   shelf,
   keys,
   dispatch,
@@ -176,9 +179,33 @@ export function useLabAudio({
     retuner.settings.scorerOpts.rolloff
   );
   const impulse = useImpulseState();
-  const latest = useRef({ base, ui, chord, enabled, retuner, sketch, shelf, keys, sound });
+  const latest = useRef({
+    base,
+    ui,
+    chord,
+    enabled,
+    retuner,
+    sketch,
+    genName,
+    templates,
+    shelf,
+    keys,
+    sound,
+  });
   useEffect(() => {
-    latest.current = { base, ui, chord, enabled, retuner, sketch, shelf, keys, sound };
+    latest.current = {
+      base,
+      ui,
+      chord,
+      enabled,
+      retuner,
+      sketch,
+      genName,
+      templates,
+      shelf,
+      keys,
+      sound,
+    };
     // only on a change: setVolume schedules a ramp on the master gain
     if (engine.current && applied.current.volume !== ui.volume) {
       engine.current.setVolume(ui.volume);
@@ -1051,25 +1078,14 @@ export function useLabAudio({
       }
       if (e.code === 'Equal' || e.key === SHORTCUTS.stash || e.key === '+') {
         // = (or +, the same physical key) stashes the current Sketch, as the Stash button does
-        const { base: b, ui: u, sketch: sk } = latest.current;
-        const posPitches = sk.positional
-          ? sketchPositionalPitches(b.field, b.rep, b.idx, b.mode, sk)
-          : null;
-        const posSteps = sk.positional ? parsePattern(sk.positional.pattern) : null;
+        const { base: b, ui: u, sketch: sk, genName: gn, templates: tpls } = latest.current;
         if (sk.positional) {
-          // M9: a positional chord stashes its pattern (template = the display text, `2-2 on 4`)
-          if (posPitches && posSteps && b.rel.length) {
-            const deg = sk.rootDeg % b.rel.length;
+          const pos = sketchPositionalStash(b.field, b.rep, b.idx, b.mode, sk, gn, tpls);
+          if (pos) {
             e.preventDefault();
             dispatch({
               type: 'shelf/stash',
-              stash: {
-                pitches: posPitches,
-                template: positionalLabel(posSteps, deg),
-                pattern: sk.positional.pattern,
-                rootDeg: deg,
-                date: new Date().toISOString(),
-              },
+              stash: { ...pos, fromSketch: true, date: new Date().toISOString() },
             });
           }
           return;
@@ -1083,6 +1099,7 @@ export function useLabAudio({
               pitches: made.pitches,
               template: sk.template,
               rootDeg: made.deg,
+              fromSketch: true,
               date: new Date().toISOString(),
             },
           });

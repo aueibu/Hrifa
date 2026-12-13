@@ -27,6 +27,7 @@ import {
   stripDevs,
 } from './derive';
 import { readDeveloperOptions } from './developerOptions';
+import { autoName } from './generate';
 import { ownerOfTab, isModified, updateBlocker as blockerOf } from './generatorLibrary';
 import {
   activeTab,
@@ -287,6 +288,8 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
       positional: state.shelf.sketch.positional,
       positionalShape,
     },
+    genName: tab.gen.preset || autoName(tab.gen),
+    templates: state.templates,
     shelf: state.shelf.chords,
     keys: state.keys,
     dispatch,

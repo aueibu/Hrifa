@@ -806,7 +806,12 @@ function reduce(s: LabState, a: Action): LabState {
     case 'shelf/stash': {
       const t = activeTab(s);
       const st = a.stash;
-      const set = subsetFromSelection(t.field, t.sel, t.mode);
+      const deg = st.rootDeg ?? s.shelf.sketch.rootDeg;
+      const modeIdx =
+        st.fromSketch && t.sel.length > 0
+          ? (((t.mode + deg) % t.sel.length) + t.sel.length) % t.sel.length
+          : t.mode;
+      const set = subsetFromSelection(t.field, t.sel, modeIdx);
       const shelf = stashChord(s.shelf, {
         name: st.name,
         pitches: st.pitches,

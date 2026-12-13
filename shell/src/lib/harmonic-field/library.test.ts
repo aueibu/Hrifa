@@ -73,6 +73,16 @@ describe('generatorKey', () => {
     const on = { ...a, axes: a.axes.map((x, i) => (i === 1 ? { ...x, on: true } : x)) };
     expect(generatorKey(on)).not.toBe(generatorKey(a));
   });
+  it('custom keys treat horizontal cents spacing identically and distinguish newline breaks', () => {
+    const a = { ...base(), method: 'custom' as const };
+    expect(generatorKey({ ...a, custom: '700 c' })).toBe(generatorKey({ ...a, custom: '700c' }));
+    expect(generatorKey({ ...a, custom: '400 c, 700 c' })).toBe(
+      generatorKey({ ...a, custom: '400 c\n700 c' })
+    );
+    expect(generatorKey({ ...a, custom: '700 c' })).not.toBe(
+      generatorKey({ ...a, custom: '700\nc' })
+    );
+  });
 });
 
 describe('subsetFromSelection', () => {

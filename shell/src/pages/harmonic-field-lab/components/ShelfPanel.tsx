@@ -291,6 +291,7 @@ function Slot({
       : root
         ? templateOn(chord.template, noteLabel(root))
         : chord.template,
+    chord.tail,
     count1,
   ]
     .filter(Boolean)

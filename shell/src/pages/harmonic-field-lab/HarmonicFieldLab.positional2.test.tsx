@@ -5,7 +5,7 @@ import { HarmonicFieldLabPage } from '../HarmonicFieldLab.page';
 import { FakeCtx } from './audio/fakeContext';
 import { seedLabState, ungroupShapes } from './testUtils';
 
-vi.setConfig({ testTimeout: 15_000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 let contexts: FakeCtx[] = [];
 const oscs = () => contexts.flatMap((c) => c.oscs);
@@ -94,26 +94,34 @@ describe('stash provenance and send to composite', () => {
     await openC12();
     fireEvent.click(screen.getByRole('button', { name: 'Stash 2-2 on 2 on the shelf' }));
     let stored = JSON.parse(window.localStorage.getItem(SHELF_KEY) ?? '{}') as {
-      chords: { pattern?: string; template: string; pitches: { c: number }[]; rootDeg: number }[];
+      chords: {
+        pattern?: string;
+        template: string;
+        tail?: string;
+        pitches: { c: number }[];
+        rootDeg: number;
+      }[];
     };
     expect(stored.chords).toHaveLength(1);
     expect(stored.chords[0]).toMatchObject({ pattern: '2-2', template: '2-2 on 2', rootDeg: 1 });
     expect(stored.chords[0].pitches.map((p) => Math.round(p.c))).toEqual([200, 500, 900]);
-    // the Sketch row and the = key stash the picked positional chord with its pattern too
+    // the Sketch row and the = key stash the picked positional chord with its pattern and tail too
     fireEvent.change(template(), { target: { value: 'pos:2-3' } });
     fireEvent.click(within(sketch()).getByRole('button', { name: 'Stash' }));
     down('=');
     stored = JSON.parse(window.localStorage.getItem(SHELF_KEY) ?? '{}');
-    expect(stored.chords.map((c) => [c.pattern, c.template])).toEqual([
-      ['2-2', '2-2 on 2'],
-      ['2-3', '2-3 on 1'],
-      ['2-3', '2-3 on 1'],
+    expect(stored.chords.map((c) => [c.pattern, c.template, c.tail])).toEqual([
+      ['2-2', '2-2 on 2', '7 of 12-EDO · 300-400 c'],
+      ['2-3', '2-3 on 1', '7 of 12-EDO · 400-500 c'],
+      ['2-3', '2-3 on 1', '7 of 12-EDO · 400-500 c'],
     ]);
-    // the shelf slot line shows the pattern's display text
+    // the shelf slot line shows the pattern's display text and tail
     fireEvent.click(railTab(/^Shelf/));
     const list = screen.getByRole('list', { name: 'Chord shelf' });
-    expect(within(list).getAllByText(/2-2 on 2 · 3 notes/).length).toBe(1);
-    expect(within(list).getAllByText(/2-3 on 1 · 3 notes/).length).toBe(2);
+    const tail22 = /2-2 on 2 · 7 of 12-EDO · 300-400 c · 3 notes/;
+    const tail23 = /2-3 on 1 · 7 of 12-EDO · 400-500 c · 3 notes/;
+    expect(within(list).getAllByText(tail22)).toHaveLength(1);
+    expect(within(list).getAllByText(tail23)).toHaveLength(2);
     // playing the slot arms its pattern in the Sketch row
     fireEvent.click(within(list).getByRole('button', { name: 'Play Chord 3' }));
     fireEvent.click(within(list).getByRole('button', { name: 'Play Chord 1' }));
