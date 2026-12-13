@@ -28,9 +28,18 @@ import {
   type StaffClef,
 } from '../../../../lib/notation';
 import { pitchToCents } from '../../../../lib/pitch-output/pitch';
-import { SMUFL_DYNAMIC_GLYPHS, getAccidentalBBox, packAccidentalColumns } from './bravuraMetrics';
-
-const DYNAMIC_FONT_SIZE_PT = 24;
+import {
+  BRAVURA_ENGRAVING_DEFAULTS,
+  SMUFL_DYNAMIC_GLYPHS,
+  getAccidentalBBox,
+  packAccidentalColumns,
+} from './bravuraMetrics';
+import {
+  DEFAULT_SCORE_HOUSE_STYLE,
+  getScoreHouseTypography,
+  scoreDynamicFontSizePt,
+  type ScoreHouseStyle,
+} from './houseStyle';
 
 export interface ScoreTimeMapSegment {
   readonly measureIndex: number;
@@ -589,9 +598,12 @@ export function drawBeamList(
   ctx: RenderContext,
   inkColor: string,
   trackIdForBeam?: (beam: Beam) => string,
-  objectIdsForBeam?: (beam: Beam) => readonly string[]
+  objectIdsForBeam?: (beam: Beam) => readonly string[],
+  staffSpacePx = 10
 ): void {
+  const beamWidth = BRAVURA_ENGRAVING_DEFAULTS.beamThickness * Math.max(1, staffSpacePx);
   for (const beam of beams) {
+    beam.renderOptions.beamWidth = beamWidth;
     beam.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
     const trackId = trackIdForBeam?.(beam) ?? '';
     const objectIds = objectIdsForBeam?.(beam);
@@ -599,20 +611,24 @@ export function drawBeamList(
   }
 }
 
-/** Renders a Bravura dynamic glyph below the attached note, clearing any bottom-skyline obstacles. */
+/** Renders a dynamic glyph below the attached note using the active `ScoreHouseStyle` dynamic font. */
 export function drawDynamicGlyph(
   ctx: RenderContext,
   handle: DynamicDrawHandle,
   inkColor: string,
-  baselineY?: number
+  baselineY?: number,
+  scoreStyle: ScoreHouseStyle = DEFAULT_SCORE_HOUSE_STYLE,
+  staffSpacePx = 10
 ): void {
   const glyph = SMUFL_DYNAMIC_GLYPHS[handle.mark];
   const x = handle.staveNote.getAbsoluteX() + handle.staveNote.getXShift() - 2;
   const y = baselineY ?? handle.stave.getBottomLineY() + 26;
+  const dynamicFontFamily = getScoreHouseTypography(scoreStyle).dynamicFontFamily;
+  const fontSizePt = scoreDynamicFontSizePt(staffSpacePx);
   ctx.save();
   ctx.setFillStyle(inkColor);
   ctx.setStrokeStyle('none');
-  ctx.setFont('Bravura', DYNAMIC_FONT_SIZE_PT);
+  ctx.setFont(dynamicFontFamily, fontSizePt);
   ctx.fillText(glyph, x, y);
   ctx.restore();
 }

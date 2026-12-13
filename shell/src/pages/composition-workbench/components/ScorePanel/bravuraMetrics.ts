@@ -1,5 +1,10 @@
 import { Element as VexElement, VexFlow } from 'vexflow/core';
 import type { DynamicMark } from '../../../../lib/notation';
+import {
+  DEFAULT_SCORE_HOUSE_STYLE,
+  getScoreHouseTypography,
+  type ScoreHouseStyle,
+} from './houseStyle';
 
 /**
  * SMuFL / MuseScore engraving proportions expressed in staff spaces (`sp`).
@@ -274,16 +279,28 @@ export function packAccidentalColumns(
   };
 }
 
-let fontsConfigured = false;
+let activeConfiguredStyle: ScoreHouseStyle | null = null;
 let bravuraLoaded = false;
 let bravuraLoadPromise: Promise<void> | null = null;
 
-/** Configures VexFlow's music/text font stack once without clearing `Metrics` on every render. */
-export function configureVexFlowFonts(): void {
-  if (!fontsConfigured) {
-    VexFlow.setFonts('Bravura', 'IBM Plex Sans');
-    fontsConfigured = true;
+/**
+ * Configures VexFlow's music/text font stacks for `style` only when the active style changes,
+ * avoiding clearing `Metrics` on every render.
+ */
+export function configureVexFlowFonts(style: ScoreHouseStyle = DEFAULT_SCORE_HOUSE_STYLE): void {
+  if (activeConfiguredStyle !== style) {
+    const typography = getScoreHouseTypography(style);
+    VexFlow.setFonts(...typography.musicFonts);
+    VexFlow.setTextFonts(...typography.textFonts);
+    activeConfiguredStyle = style;
   }
+}
+
+/** Resets cached Bravura/VexFlow font configuration state for unit tests. */
+export function resetBravuraLoadedForTest(): void {
+  activeConfiguredStyle = null;
+  bravuraLoaded = false;
+  bravuraLoadPromise = null;
 }
 
 /**
@@ -311,7 +328,7 @@ export function isBravuraLoaded(): boolean {
  * `/fonts/Bravura.woff2` is loaded in browser environments. Safe no-op in jsdom/Node.
  */
 export function ensureBravuraLoaded(): Promise<void> {
-  configureVexFlowFonts();
+  configureVexFlowFonts(activeConfiguredStyle ?? DEFAULT_SCORE_HOUSE_STYLE);
 
   if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !document.fonts) {
     return Promise.resolve();

@@ -1,4 +1,4 @@
-import { Element as VexElement } from 'vexflow/core';
+import { Element as VexElement, VexFlow } from 'vexflow/core';
 import { describe, expect, it, vi } from 'vitest';
 import {
   RAT_ZERO,
@@ -1578,5 +1578,49 @@ describe('vexflowRenderer', () => {
     };
     expect(formatAnchorPitchMeta(anchor, false)).toBe('E\uE3034 (5/4 · 386.3c)');
     expect(formatAnchorPitchMeta(anchor, true)).toBe('E\uE3034 (5C↓ · 5/4 · 386.3c)');
+  });
+
+  it('configures VexFlow fonts, renders dynamic glyphs in HrifaDynSerif/HrifaDynSans/Bravura at 25.5pt, and keeps Sagittal in Bravura', () => {
+    const doc = makeRealisticScoreDocument();
+    const expectedCases = [
+      {
+        scoreStyle: 'serif',
+        dynamicFont: 'HrifaDynSerif',
+        musicFonts: ['HrifaMusicHouse', 'Bravura', 'IBM Plex Serif'],
+        textFonts: ['IBM Plex Serif', 'HrifaMusicHouse', 'Bravura'],
+      },
+      {
+        scoreStyle: 'sans',
+        dynamicFont: 'HrifaDynSans',
+        musicFonts: ['HrifaMusicHouse', 'Bravura', 'Jost'],
+        textFonts: ['Jost', 'HrifaMusicHouse', 'Bravura'],
+      },
+      {
+        scoreStyle: 'bravura',
+        dynamicFont: 'Bravura',
+        musicFonts: ['Bravura', 'IBM Plex Sans'],
+        textFonts: ['IBM Plex Sans', 'Bravura'],
+      },
+    ] as const;
+
+    for (const testCase of expectedCases) {
+      const container = document.createElement('div');
+      const layout = renderScoreToSvg(container, doc, { scoreStyle: testCase.scoreStyle });
+
+      expect(VexFlow.getFonts()).toEqual(testCase.musicFonts);
+      expect(VexFlow.getTextFonts()).toEqual(testCase.textFonts);
+
+      const textEls = Array.from(layout.svg?.querySelectorAll('text') ?? []);
+      const mpDyn = textEls.find((el) => el.textContent === SMUFL_DYNAMIC_GLYPHS.mp);
+      const fDyn = textEls.find((el) => el.textContent === SMUFL_DYNAMIC_GLYPHS.f);
+      expect(mpDyn?.getAttribute('font-family')).toBe(testCase.dynamicFont);
+      expect(mpDyn?.getAttribute('font-size')).toBe('25.5pt');
+      expect(fDyn?.getAttribute('font-family')).toBe(testCase.dynamicFont);
+      expect(fDyn?.getAttribute('font-size')).toBe('25.5pt');
+
+      const sagittalEl = textEls.find((el) => el.textContent === '\uE303');
+      expect(sagittalEl?.getAttribute('font-family')).toBe('Bravura');
+      expect(sagittalEl?.getAttribute('font-size')).toBe('30pt');
+    }
   });
 });

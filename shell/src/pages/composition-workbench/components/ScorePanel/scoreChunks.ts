@@ -1,10 +1,8 @@
 import { BarlineType, Renderer, Stave } from 'vexflow/core';
 import { ratToNumber, type ScoreDocument, type ScoreMeasure } from '../../../../lib/notation';
-import {
-  BRAVURA_ENGRAVING_DEFAULTS,
-  configureVexFlowFonts,
-  ensureBravuraLoaded,
-} from './bravuraMetrics';
+import { BRAVURA_ENGRAVING_DEFAULTS, configureVexFlowFonts } from './bravuraMetrics';
+import { DEFAULT_SCORE_HOUSE_STYLE } from './houseStyle';
+import { ensureHouseStyleLoaded } from './houseStyleFonts';
 import {
   KEY_SPEC_BY_FIFTHS,
   drawVexElement,
@@ -403,10 +401,14 @@ export interface RenderedScoreGhostHeader {
 export function renderScoreGhostHeaderSvg(
   container: HTMLElement,
   doc: ScoreDocument,
-  options?: Pick<RenderScoreOptions, 'zoom' | 'staffSpacingPx' | 'inkColor' | 'staffLineColor'>
+  options?: Pick<
+    RenderScoreOptions,
+    'zoom' | 'staffSpacingPx' | 'inkColor' | 'staffLineColor' | 'scoreStyle'
+  >
 ): RenderedScoreGhostHeader {
-  configureVexFlowFonts();
-  void ensureBravuraLoaded();
+  const scoreStyle = options?.scoreStyle ?? DEFAULT_SCORE_HOUSE_STYLE;
+  configureVexFlowFonts(scoreStyle);
+  void ensureHouseStyleLoaded(scoreStyle);
 
   const zoom = Math.max(0.25, options?.zoom ?? 1);
   const staffSpacingPx = options?.staffSpacingPx ?? DEFAULT_STAFF_SPACING_PX;

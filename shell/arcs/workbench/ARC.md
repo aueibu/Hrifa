@@ -33,14 +33,7 @@ Ship the human's locked **Score House Style** stable directly into Hrifa's live 
 
 ### M1: Reproducible House Style font builder & bundled SIL-OFL assets — DONE (baked `BravuraHouseGlyphs.woff`, `BravuraHouseDynSerif.woff`, `BravuraHouseDynSans.woff` + 6 SIL-OFL text WOFF2s & OFLs; `houseStyleFonts.test.ts` 3/3 + CFF winding/Y-origin verified; Carbon `PASS`)
 
-### M2: Score House Style contract, font loader & VexFlow engraving integration
-- Scope: `ScorePanel/houseStyle.ts`, `ScorePanel/houseStyleFonts.ts`, `ScorePanel/bravuraMetrics.ts`, `ScorePanel/vexflowModifiers.ts`, `ScorePanel/vexflowRenderer.ts`, `ScorePanel/scoreChunks.ts`, `ScorePanel/ScorePanel.module.css`, plus `houseStyle.test.ts` and `vexflowRenderer.test.tsx`.
-- Details: Define `ScoreHouseStyle` (`'serif' | 'sans' | 'bravura'`), `sp`-calibrated Engraving role metrics (`scoreFontSizePx`, `getScoreHouseTypography`), on-demand `FontFace` loading with `unicodeRange` overlay (`BravuraHouseGlyphs.woff` over `Bravura.woff2`) and `VexElement.clearTextMeasurementCache()`, dynamic rendering using `BravuraHouseDynSerif` / `BravuraHouseDynSans` at `0.95 sp` body scale, and beam/stem thickness alignment (`0.50 sp` beams).
-- Acceptance:
-  - [ ] `corepack yarn vitest src/pages/composition-workbench/components/ScorePanel/houseStyle.test.ts` and `vexflowRenderer.test.tsx` pass
-  - [ ] `corepack yarn typecheck` passes; `ScorePanel` renders Serif House, Sans Serif House, and Bravura cleanly with zero layout drift
-  - [ ] Independent Carbon reviewer `PASS`
-- Human checkpoint after: no
+### M2: Score House Style contract, font loader & VexFlow engraving integration — DONE (`houseStyle.ts`, `houseStyleFonts.ts`, `bravuraMetrics.ts`, `vexflowModifiers.ts`, `vexflowRenderer.ts`, `scoreChunks.ts`; `houseStyle.test.ts` 7/7 + `vexflowRenderer.test.tsx` 18/18; Carbon `PASS`)
 
 ### M3: Score Display style switcher, session persistence, live visual check & arc close
 - Scope: `scene/scoreSession.ts`, `ScorePanel/ScoreHeaderPopovers.tsx`, `ScorePanel/ScorePanel.tsx`, `ScorePanel/ScorePanel.test.tsx`, `redrawGuard.page.test.tsx`, `DECISIONS.md`, `docs/`.

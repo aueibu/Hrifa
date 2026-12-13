@@ -25,11 +25,9 @@ import {
   type ScoreTupletSpec,
   type StaffClef,
 } from '../../../../lib/notation';
-import {
-  BRAVURA_ENGRAVING_DEFAULTS,
-  configureVexFlowFonts,
-  ensureBravuraLoaded,
-} from './bravuraMetrics';
+import { BRAVURA_ENGRAVING_DEFAULTS, configureVexFlowFonts } from './bravuraMetrics';
+import { DEFAULT_SCORE_HOUSE_STYLE, type ScoreHouseStyle } from './houseStyle';
+import { ensureHouseStyleLoaded } from './houseStyleFonts';
 import {
   KEY_SPEC_BY_FIFTHS,
   SagittalAccidentalModifier,
@@ -91,6 +89,7 @@ export interface RenderScoreOptions {
   readonly showDynamics?: boolean;
   readonly showSlurs?: boolean;
   readonly showArticulations?: boolean;
+  readonly scoreStyle?: ScoreHouseStyle;
   /** Optional slice `[start, end)` for virtualized chunk engraving. Defaults to all measures. */
   readonly measureRange?: ScoreMeasureRange;
 }
@@ -257,8 +256,9 @@ export function renderScoreToSvg(
   doc: ScoreDocument,
   options?: RenderScoreOptions
 ): RenderedScoreLayout {
-  configureVexFlowFonts();
-  void ensureBravuraLoaded();
+  const scoreStyle = options?.scoreStyle ?? DEFAULT_SCORE_HOUSE_STYLE;
+  configureVexFlowFonts(scoreStyle);
+  void ensureHouseStyleLoaded(scoreStyle);
 
   const zoom = Math.max(0.25, options?.zoom ?? 1);
   const staffSpacingPx = options?.staffSpacingPx ?? DEFAULT_STAFF_SPACING_PX;
@@ -775,7 +775,8 @@ export function renderScoreToSvg(
         const firstNote = beam.getNotes()[0] as StaveNote | undefined;
         return firstNote ? (trackIdByStaveNote.get(firstNote) ?? '') : '';
       },
-      (beam) => collectObjectIds(beam.getNotes())
+      (beam) => collectObjectIds(beam.getNotes()),
+      staffSpacePx
     );
     for (let s = 0; s < staffBuiltVoices.length; s += 1) {
       const staffId = doc.staves[s].id;
@@ -954,7 +955,7 @@ export function renderScoreToSvg(
     withTrackGroup(
       ctx,
       trackIdByStaffId.get(dyn.staffId) ?? '',
-      () => drawDynamicGlyph(ctx, dyn, inkColor, baselineY),
+      () => drawDynamicGlyph(ctx, dyn, inkColor, baselineY, scoreStyle, staffSpacePx),
       objectIdsByStaveNote.get(dyn.staveNote)
     );
   }
