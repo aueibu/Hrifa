@@ -363,10 +363,13 @@ describe('ScorePanel', () => {
     fireEvent.click(followBtn);
     expect(followBtn).toHaveAttribute('aria-pressed', 'true');
 
-    // Ghost clef/key overlay stays hidden at scrollLeft=0 and appears once scrolled past Bar 1 header.
+    // Ghost clef/key/time-signature overlay stays hidden at scrollLeft=0 and appears once scrolled past Bar 1 header.
     const ghostOverlay = screen.getByTestId('score-ghost-header');
     expect(ghostOverlay.dataset.visible).toBe('false');
-    expect(ghostOverlay.querySelector('svg')).not.toBeNull();
+    const ghostSvg = ghostOverlay.querySelector('svg');
+    expect(ghostSvg).not.toBeNull();
+    // Includes active 4/4 time signature digits (SMuFL U+E084) alongside clef & key signature.
+    expect(ghostSvg?.textContent ?? '').toContain('\uE084');
 
     const scroller = container.querySelector('[class*="scoreScroll"]') as HTMLDivElement | null;
     expect(scroller).not.toBeNull();

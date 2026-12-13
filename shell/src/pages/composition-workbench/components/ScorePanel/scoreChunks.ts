@@ -394,8 +394,8 @@ export interface RenderedScoreGhostHeader {
 }
 
 /**
- * Renders a lightweight Bravura ghost header (opening clef + active key signature per staff,
- * no barlines or notes) aligned to the exact vertical staff geometry of `renderScoreToSvg`.
+ * Renders a lightweight Bravura ghost header (opening clef + active key signature + time signature
+ * per staff, no barlines or notes) aligned to the exact vertical staff geometry of `renderScoreToSvg`.
  * Shown over the left viewport edge once Bar 1 scrolls out of frame (MuseScore Continuous View).
  */
 export function renderScoreGhostHeaderSvg(
@@ -404,7 +404,7 @@ export function renderScoreGhostHeaderSvg(
   options?: Pick<
     RenderScoreOptions,
     'zoom' | 'staffSpacingPx' | 'inkColor' | 'staffLineColor' | 'scoreStyle'
-  >
+  > & { readonly measureIndex?: number }
 ): RenderedScoreGhostHeader {
   const scoreStyle = options?.scoreStyle ?? DEFAULT_SCORE_HOUSE_STYLE;
   configureVexFlowFonts(scoreStyle);
@@ -431,8 +431,12 @@ export function renderScoreGhostHeaderSvg(
   const logicalHeight =
     (staffYPositions[staffYPositions.length - 1] ?? TOP_MARGIN_PX) + BOTTOM_MARGIN_PX;
 
-  const keyAbs = Math.abs(doc.keySignature);
-  const baseWidth = 54 + (keyAbs > 0 ? keyAbs * 11 + 14 : 0);
+  const activeMeasure = refMeasureAt(doc, options?.measureIndex ?? 0) ?? refMeasureAt(doc, 0);
+  const activeKey = activeMeasure ? activeMeasure.keySignature : doc.keySignature;
+  const activeTs = activeMeasure?.timeSignature;
+  const keyAbs = Math.abs(activeKey);
+  const tsWidth = activeTs ? 28 : 0;
+  const baseWidth = 54 + (keyAbs > 0 ? keyAbs * 11 + 14 : 0) + tsWidth;
   const headerStaves: Stave[] = [];
 
   for (let s = 0; s < doc.staves.length; s += 1) {
@@ -450,8 +454,11 @@ export function renderScoreGhostHeaderSvg(
       lineWidth: BRAVURA_ENGRAVING_DEFAULTS.staffLineThickness * staffSpacePx,
     });
     vfStave.addClef(clefSpec.staveClef, undefined, clefSpec.annotation);
-    if (staff.clef !== 'percussion' && doc.keySignature !== 0) {
-      vfStave.addKeySignature(KEY_SPEC_BY_FIFTHS[doc.keySignature]);
+    if (staff.clef !== 'percussion' && activeKey !== 0) {
+      vfStave.addKeySignature(KEY_SPEC_BY_FIFTHS[activeKey]);
+    }
+    if (activeTs) {
+      vfStave.addTimeSignature(`${activeTs.numerator}/${activeTs.denominator}`);
     }
     for (const mod of vfStave.getModifiers()) {
       mod.setStyle({ fillStyle: inkColor, strokeStyle: inkColor });
