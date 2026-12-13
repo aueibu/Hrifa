@@ -27,7 +27,8 @@ import {
   clearScorePlaybackFilter,
   scorePlaybackFilterStore,
 } from '../../scene/scorePlaybackFilter';
-import { scoreSessionStore } from '../../scene/scoreSession';
+import { sanitizeScoreSession, scoreSessionStore } from '../../scene/scoreSession';
+import { SMUFL_DYNAMIC_GLYPHS } from './bravuraMetrics';
 import { ScorePanel } from './ScorePanel';
 
 function KeySignatureProbe() {
@@ -1089,5 +1090,73 @@ describe('ScorePanel', () => {
     });
     expect(scoreSessionStore.get().showSagittalCommas).toBe(true);
     expect(container.querySelector('[data-score-chunk="0"] svg')).toBe(svgBefore);
+  });
+
+  it('defaults scoreStyle to serif, preserves legacy session blobs, and switches engraving style via Score Display', async () => {
+    expect(sanitizeScoreSession({}).scoreStyle).toBe('serif');
+    expect(
+      sanitizeScoreSession({
+        scope: 'custom',
+        zoom: 120,
+        lightPaper: true,
+      })
+    ).toMatchObject({
+      scope: 'custom',
+      zoom: 120,
+      lightPaper: true,
+      scoreStyle: 'serif',
+    });
+    expect(sanitizeScoreSession({ scoreStyle: 'sans' }).scoreStyle).toBe('sans');
+    expect(sanitizeScoreSession({ scoreStyle: 'bravura' }).scoreStyle).toBe('bravura');
+    expect(sanitizeScoreSession({ scoreStyle: 'invalid' }).scoreStyle).toBe('serif');
+
+    await seedDesk([
+      notesBlock('vn-notes', [{ at: 0, pitches: [7200], velocity: 0.85, length: 2 }]),
+      trackBlock('violin', false, 'Violin'),
+      objectBlock('vn-clip', { primaryDataRef: { id: 'vn-notes' }, trackRef: { id: 'violin' } }),
+      collectionBlock('root', ['violin']),
+      sceneBlock('scene-1', 'root'),
+    ]);
+    writeSceneSession({ activeSceneId: 'scene-1', selectedId: 'vn-clip' });
+
+    const { container } = renderScorePanel();
+    await screen.findByLabelText('Score');
+
+    const dynamicGlyphs = new Set(Object.values(SMUFL_DYNAMIC_GLYPHS));
+    const findDynamicText = () =>
+      Array.from(container.querySelectorAll('[data-score-chunk="0"] svg text')).find((el) =>
+        dynamicGlyphs.has(el.textContent ?? '')
+      );
+
+    const gutter = screen.getByLabelText('Score tracks');
+    expect(gutter.getAttribute('data-score-style')).toBe('serif');
+    expect(scoreSessionStore.get().scoreStyle).toBe('serif');
+
+    await waitFor(() => {
+      const dynEl = findDynamicText();
+      expect(dynEl).toBeDefined();
+      expect(dynEl?.getAttribute('font-family')).toBe('HrifaDynSerif');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Display' }));
+    const styleGroup = await screen.findByRole('radiogroup', { name: 'Engraving style' });
+    const serifRadio = within(styleGroup).getByRole('radio', { name: 'Serif' });
+    const sansRadio = within(styleGroup).getByRole('radio', { name: 'Sans' });
+    const bravuraRadio = within(styleGroup).getByRole('radio', { name: 'Bravura' });
+    expect(serifRadio).toBeChecked();
+
+    fireEvent.click(sansRadio);
+    await waitFor(() => {
+      expect(scoreSessionStore.get().scoreStyle).toBe('sans');
+      expect(gutter.getAttribute('data-score-style')).toBe('sans');
+      expect(findDynamicText()?.getAttribute('font-family')).toBe('HrifaDynSans');
+    });
+
+    fireEvent.click(bravuraRadio);
+    await waitFor(() => {
+      expect(scoreSessionStore.get().scoreStyle).toBe('bravura');
+      expect(gutter.getAttribute('data-score-style')).toBe('bravura');
+      expect(findDynamicText()?.getAttribute('font-family')).toBe('Bravura');
+    });
   });
 });

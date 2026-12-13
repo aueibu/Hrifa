@@ -1,10 +1,11 @@
 import { Fragment, useMemo, useState } from 'react';
 import { Popover } from '@mantine/core';
 import type { KeySignatureSetting } from '../../../../lib/notation';
-import { Button, Checkbox, Switch } from '../../../../ui';
+import { Button, Checkbox, SegmentedControl, Switch } from '../../../../ui';
 import type { StoredDataBlock } from '../../dataBlocks/registry';
 import { collectionDataOf, objectDataOf, sceneDataOf, trackDataOf } from '../../scene/sceneTypes';
 import { toggleCustomTrack, updateScoreSession, type ScoreSession } from '../../scene/scoreSession';
+import { SCORE_HOUSE_STYLE_OPTIONS, type ScoreHouseStyle } from './houseStyle';
 import classes from './ScorePanel.module.css';
 
 export const KEY_SIGNATURE_OPTIONS: readonly {
@@ -433,6 +434,21 @@ export function ScoreDisplayPopover({ session }: { readonly session: ScoreSessio
           <div className={classes.popoverHeader}>
             <span>Score display</span>
           </div>
+          <div className={classes.popoverStyleBlock}>
+            <span className={classes.popoverStyleLabel}>Engraving style</span>
+            <SegmentedControl
+              size="xs"
+              fullWidth
+              aria-label="Engraving style"
+              value={session.scoreStyle}
+              onChange={(value) => updateScoreSession({ scoreStyle: value as ScoreHouseStyle })}
+              data={SCORE_HOUSE_STYLE_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: opt.label,
+              }))}
+            />
+          </div>
+          <div className={classes.popoverDivider} />
           <div className={classes.popoverSwitchRow}>
             <span>Dynamics &amp; hairpins</span>
             <Switch

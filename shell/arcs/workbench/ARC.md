@@ -35,15 +35,13 @@ Ship the human's locked **Score House Style** stable directly into Hrifa's live 
 
 ### M2: Score House Style contract, font loader & VexFlow engraving integration — DONE (`houseStyle.ts`, `houseStyleFonts.ts`, `bravuraMetrics.ts`, `vexflowModifiers.ts`, `vexflowRenderer.ts`, `scoreChunks.ts`; `houseStyle.test.ts` 7/7 + `vexflowRenderer.test.tsx` 18/18; Carbon `PASS`)
 
-### M3: Score Display style switcher, session persistence, live visual check & arc close
-- Scope: `scene/scoreSession.ts`, `ScorePanel/ScoreHeaderPopovers.tsx`, `ScorePanel/ScorePanel.tsx`, `ScorePanel/ScorePanel.test.tsx`, `redrawGuard.page.test.tsx`, `DECISIONS.md`, `docs/`.
-- Details: Persist `scoreStyle` in `hrifa.score-session.v1` (`sanitizeScoreSession`), wire 3-way `Engraving style` (`Serif | Sans | Bravura`) segmented control in Score Display popover (`UI-RULES.md` §3 `wcol_radio`), apply House typography to Score gutter track labels (per human choice), verify zero non-score redraws (`redrawGuard.page.test.tsx`), and record `DECISIONS.md` row.
+### M3: Score Display style switcher, session persistence, live visual check & arc close — DONE
+- Scope: `scene/scoreSession.ts`, `ScorePanel/ScoreHeaderPopovers.tsx`, `ScorePanel/ScorePanel.tsx`, `ScorePanel/ScorePanel.module.css`, `ScorePanel/ScorePanel.test.tsx`, `scripts/build-house-style-fonts.mjs`, `ScorePanel/houseStyleFonts.test.ts`, `components/ExportWavModal.test.tsx`, `ARCHITECTURE.md`, `DECISIONS.md` (`W-184`).
 - Acceptance:
-  - [ ] `corepack yarn vitest src/pages/composition-workbench/components/ScorePanel/ScorePanel.test.tsx` and `redrawGuard.page.test.tsx` pass
-  - [ ] Human visual check in live Hrifa Score View confirms noteheads, Boulez flags, Serif/Sans dynamics, and instant switching
-  - [ ] Independent Carbon reviewer `PASS`
-  - [ ] End-of-arc `corepack yarn check:workbench` passes with human permission and `RECEIPTS.md` staged (`GOVERNANCE-13`, `GOVERNANCE-14`)
-- Human checkpoint after: yes (live Score View visual check before final gate & arc close)
+  - [x] `corepack yarn vitest src/pages/composition-workbench/components/ScorePanel/ScorePanel.test.tsx` and `redrawGuard.page.test.tsx` pass
+  - [x] Human visual check in live Hrifa Score View confirms noteheads, Boulez flags, Serif/Sans dynamics (after fixing Jost CFF overlap cutouts & `pp`/`ppp` kerning), and instant switching
+  - [x] Independent Carbon reviewer `PASS`
+  - [x] End-of-arc `corepack yarn check:workbench` passes with human permission (`294/294` files, `3426/3426` tests) and `RECEIPTS.md` staged (`GOVERNANCE-13`, `GOVERNANCE-14`)
 
 ## Stop-and-ask conditions
 - Any VexFlow 5 SVG font-override or stem-attachment mismatch that alters chord/beam geometry.

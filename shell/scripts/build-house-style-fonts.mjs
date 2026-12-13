@@ -216,9 +216,10 @@ function contourSignedArea2(pts) {
  * automatically normalizing winding to OpenType CFF convention (CCW outer / CW hole, net area > 0).
  * This handles both standard TrueType CW-outer fonts (IBM Plex Serif) and CCW-outer TTFs (Jost).
  */
-function ttContoursToCubicCmds(contours) {
+function ttContoursToCubicCmds(contours, orientation = 'auto') {
   const netArea2 = contours.reduce((sum, pts) => sum + contourSignedArea2(pts), 0);
-  const reverseWinding = netArea2 < 0;
+  const reverseWinding =
+    orientation === 'reverse' ? true : orientation === 'keep' ? false : netArea2 < 0;
   const cmds = [];
   for (const rawPts of contours) {
     if (rawPts.length === 0) {
@@ -1145,15 +1146,15 @@ function buildPlexDynSpecs() {
   const trackUpm = 2 * 10;
 
   const PLEX_PAIR_KERN = {
-    pp: -88,
-    mp: -52,
-    mf: 4,
-    pf: -10,
-    ff: -18,
-    fp: -16,
-    sf: 8,
-    rf: 10,
-    fz: -14,
+    pp: -24,
+    mp: -24,
+    mf: 10,
+    pf: 12,
+    ff: 84,
+    fp: 24,
+    sf: 22,
+    rf: 20,
+    fz: 20,
   };
 
   function plexLetterContours(ch) {
@@ -1205,8 +1206,7 @@ function buildPlexDynSpecs() {
       const prev = i > 0 ? text[i - 1] : '';
       const pair = prev + ch;
       if (i > 0) {
-        const trackMult = pair === 'pp' && trackUpm > 0 ? 0.35 : 1;
-        cursorX += trackUpm * trackMult + (PLEX_PAIR_KERN[pair] || 0) + (isTripleP ? -10 : 0);
+        cursorX += trackUpm + (PLEX_PAIR_KERN[pair] || 0) + (isTripleP ? -4 : 0);
       }
       const letterCmds = ttContoursToCubicCmds(plexLetterContours(ch));
       const offsetX = cursorX;
@@ -1221,13 +1221,161 @@ function buildPlexDynSpecs() {
   });
 }
 
+/** Splits a cubic Bezier segment at `t in (0, 1)` via De Casteljau into `[left, right]`. */
+function splitCubicSegment(seg, t) {
+  const lerp = (a, b) => a + (b - a) * t;
+  const q0x = lerp(seg.x0, seg.x1);
+  const q0y = lerp(seg.y0, seg.y1);
+  const q1x = lerp(seg.x1, seg.x2);
+  const q1y = lerp(seg.y1, seg.y2);
+  const q2x = lerp(seg.x2, seg.x);
+  const q2y = lerp(seg.y2, seg.y);
+  const r0x = lerp(q0x, q1x);
+  const r0y = lerp(q0y, q1y);
+  const r1x = lerp(q1x, q2x);
+  const r1y = lerp(q1y, q2y);
+  const sx = lerp(r0x, r1x);
+  const sy = lerp(r0y, r1y);
+  return [
+    { op: 'C', x0: seg.x0, y0: seg.y0, x1: q0x, y1: q0y, x2: r0x, y2: r0y, x: sx, y: sy },
+    { op: 'C', x0: sx, y0: sy, x1: r1x, y1: r1y, x2: q2x, y2: q2y, x: seg.x, y: seg.y },
+  ];
+}
+
+/**
+ * Analytically unions a 4-vertex slanted stem parallelogram with a CCW curved contour crossing its
+ * right edge (used for Jost `p` and `r`, whose source TTF stores overlapping stem + bowl/arm
+ * contours that cause even-odd XOR cutouts in CFF rasterizers like Windows DirectWrite).
+ */
+function mergeJostStemAndRightCurve(stemContour, curveContour) {
+  const sortedY = [...stemContour].sort((a, b) => b.y - a.y);
+  const topPair = sortedY.slice(0, 2).sort((a, b) => a.x - b.x);
+  const botPair = sortedY.slice(2, 4).sort((a, b) => a.x - b.x);
+  const topLeft = topPair[0];
+  const topRight = topPair[1];
+  const botLeft = botPair[0];
+  const botRight = botPair[1];
+  const slopeR = (topRight.x - botRight.x) / (topRight.y - botRight.y);
+  const signedRightDist = (x, y) => x - (botRight.x + slopeR * (y - botRight.y));
+
+  const rawCmds = ttContoursToCubicCmds([curveContour]);
+  const segs = [];
+  let cx = 0;
+  let cy = 0;
+  for (const c of rawCmds) {
+    if (c.op === 'M') {
+      cx = c.x;
+      cy = c.y;
+    } else if (c.op === 'L') {
+      if (c.x !== cx || c.y !== cy) {
+        segs.push({ op: 'L', x0: cx, y0: cy, x: c.x, y: c.y });
+      }
+      cx = c.x;
+      cy = c.y;
+    } else {
+      segs.push({
+        op: 'C',
+        x0: cx,
+        y0: cy,
+        x1: c.x1,
+        y1: c.y1,
+        x2: c.x2,
+        y2: c.y2,
+        x: c.x,
+        y: c.y,
+      });
+      cx = c.x;
+      cy = c.y;
+    }
+  }
+
+  const evalSeg = (seg, t) => {
+    if (seg.op === 'L') {
+      return [seg.x0 + (seg.x - seg.x0) * t, seg.y0 + (seg.y - seg.y0) * t];
+    }
+    const m = 1 - t;
+    return [
+      m * m * m * seg.x0 + 3 * m * m * t * seg.x1 + 3 * m * t * t * seg.x2 + t * t * t * seg.x,
+      m * m * m * seg.y0 + 3 * m * m * t * seg.y1 + 3 * m * t * t * seg.y2 + t * t * t * seg.y,
+    ];
+  };
+
+  let enterHit = null;
+  let exitHit = null;
+  for (let idx = 0; idx < segs.length; idx += 1) {
+    const seg = segs[idx];
+    const f0 = signedRightDist(seg.x0, seg.y0);
+    const f1 = signedRightDist(seg.x, seg.y);
+    if ((f0 <= 0 && f1 > 0) || (f0 >= 0 && f1 < 0)) {
+      let lo = 0;
+      let hi = 1;
+      for (let k = 0; k < 32; k += 1) {
+        const mid = (lo + hi) / 2;
+        const [mx, my] = evalSeg(seg, mid);
+        if (f0 <= 0 === signedRightDist(mx, my) <= 0) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      const t = (lo + hi) / 2;
+      if (f0 <= 0) {
+        enterHit = { idx, t };
+      } else {
+        exitHit = { idx, t };
+      }
+    }
+  }
+
+  if (!enterHit || !exitHit) {
+    return ttContoursToCubicCmds([stemContour, curveContour]);
+  }
+
+  const splitAt = (seg, t) => {
+    if (seg.op === 'L') {
+      const [mx, my] = evalSeg(seg, t);
+      return [
+        { op: 'L', x0: seg.x0, y0: seg.y0, x: mx, y: my },
+        { op: 'L', x0: mx, y0: my, x: seg.x, y: seg.y },
+      ];
+    }
+    return splitCubicSegment(seg, t);
+  };
+
+  const rightSegs = [];
+  const [, enterTail] = splitAt(segs[enterHit.idx], enterHit.t);
+  const [exitHead] = splitAt(segs[exitHit.idx], exitHit.t);
+  rightSegs.push(enterTail);
+  for (let i = (enterHit.idx + 1) % segs.length; i !== exitHit.idx; i = (i + 1) % segs.length) {
+    rightSegs.push(segs[i]);
+  }
+  rightSegs.push(exitHead);
+
+  const out = [
+    { op: 'M', x: topRight.x, y: topRight.y },
+    { op: 'L', x: topLeft.x, y: topLeft.y },
+    { op: 'L', x: botLeft.x, y: botLeft.y },
+    { op: 'L', x: botRight.x, y: botRight.y },
+    { op: 'L', x: enterTail.x0, y: enterTail.y0 },
+  ];
+  for (const s of rightSegs) {
+    if (s.op === 'L') {
+      out.push({ op: 'L', x: s.x, y: s.y });
+    } else {
+      out.push({ op: 'C', x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, x: s.x, y: s.y });
+    }
+  }
+  out.push({ op: 'L', x: topRight.x, y: topRight.y });
+  return out;
+}
+
 function buildJostDynSpecs() {
   const ttfPath = path.join(SOURCE_FONTS_DIR, 'Jost-SemiBoldItalic.ttf');
   const parsed = parseTtfGlyphs(ttfPath, ['p', 'm', 'f', 'r', 's', 'z']);
 
   // Locked Sans Serif House dynamics spec:
   // Jost SemiBoldItalic (600), 15° slant, 100% 180°-mirrored hook f, widened f crossbar (-44/+50),
-  // per-pair kerning (track=6), 100% width.
+  // per-pair kerning (track=6), 100% width, zero-overlap CFF contours for p/f/r.
   const targetTan = Math.tan((15 * Math.PI) / 180);
   const nativeTan = 0.171;
   const deltaSkewYUp = targetTan - nativeTan;
@@ -1235,15 +1383,15 @@ function buildJostDynSpecs() {
   const trackUpm = 6 * 10;
 
   const JOST_PAIR_KERN = {
-    pp: -96,
-    mp: -48,
-    mf: 14,
-    pf: -10,
-    ff: -28,
-    fp: -14,
-    sf: 10,
-    rf: 12,
-    fz: -18,
+    pp: -52,
+    mp: -30,
+    mf: 24,
+    pf: 10,
+    ff: 44,
+    fp: 14,
+    sf: 22,
+    rf: 20,
+    fz: 18,
   };
 
   const pDescY = Math.min(...parsed.glyphs.p.contours.flat().map((pt) => pt.y));
@@ -1258,6 +1406,15 @@ function buildJostDynSpecs() {
       y: pt.y,
       on: pt.on,
     }));
+    const barSortedY = [...widenedBar].sort((a, b) => b.y - a.y);
+    const barTopPair = barSortedY.slice(0, 2).sort((a, b) => a.x - b.x);
+    const barBotPair = barSortedY.slice(2, 4).sort((a, b) => a.x - b.x);
+    const barTL = barTopPair[0];
+    const barTR = barTopPair[1];
+    const barBL = barBotPair[0];
+    const barBR = barBotPair[1];
+    const yBarTop = barTL.y;
+    const yBarBot = barBL.y;
 
     const baseIdxs = [];
     stemRaw.forEach((pt, idx) => {
@@ -1304,7 +1461,41 @@ function buildJostDynSpecs() {
       return { x: newX, y: newY, on: pt.on };
     });
 
-    return [widenedBar, [...topArch, ...botArch]];
+    // Analytically splice the widened crossbar into the left & right stem edges as ONE single
+    // zero-overlap CCW contour (preventing even-odd XOR cutouts in Windows DirectWrite CFF).
+    const xStemL = (y) => baseLeftPt.x + slopeL * y;
+    const xStemR = (y) => baseRightPt.x + slopeR * y;
+    const mergedF = [
+      ...topArch,
+      { x: xStemL(yBarTop), y: yBarTop, on: true },
+      { x: barTL.x, y: yBarTop, on: true },
+      { x: barBL.x, y: yBarBot, on: true },
+      { x: xStemL(yBarBot), y: yBarBot, on: true },
+      ...botArch,
+      { x: xStemR(yBarBot), y: yBarBot, on: true },
+      { x: barBR.x, y: yBarBot, on: true },
+      { x: barTR.x, y: yBarTop, on: true },
+      { x: xStemR(yBarTop), y: yBarTop, on: true },
+    ];
+    return [mergedF];
+  }
+
+  function jostLetterCubicCmds(ch) {
+    if (ch === 'f') {
+      return ttContoursToCubicCmds(buildJostFContours());
+    }
+    if (ch === 'p') {
+      const [stem, outerBowl, innerHole] = parsed.glyphs.p.contours;
+      return [
+        ...mergeJostStemAndRightCurve(stem, outerBowl),
+        ...ttContoursToCubicCmds([innerHole], 'keep'),
+      ];
+    }
+    if (ch === 'r') {
+      const [stem, arm] = parsed.glyphs.r.contours;
+      return mergeJostStemAndRightCurve(stem, arm);
+    }
+    return ttContoursToCubicCmds(parsed.glyphs[ch].contours);
   }
 
   return SMUFL_DYNAMICS.map(([cp, text]) => {
@@ -1316,11 +1507,9 @@ function buildJostDynSpecs() {
       const prev = i > 0 ? text[i - 1] : '';
       const pair = prev + ch;
       if (i > 0) {
-        const trackMult = pair === 'pp' && trackUpm > 0 ? 0.35 : 1;
-        cursorX += trackUpm * trackMult + (JOST_PAIR_KERN[pair] || 0) + (isTripleP ? -12 : 0);
+        cursorX += trackUpm + (JOST_PAIR_KERN[pair] || 0) + (isTripleP ? -4 : 0);
       }
-      const contours = ch === 'f' ? buildJostFContours() : parsed.glyphs[ch].contours;
-      const letterCmds = ttContoursToCubicCmds(contours);
+      const letterCmds = jostLetterCubicCmds(ch);
       const offsetX = cursorX;
       const placed = transformCubicCmds(letterCmds, (x, y) => [
         (x + offsetX + deltaSkewYUp * y) * scale,

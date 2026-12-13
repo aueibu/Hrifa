@@ -41,7 +41,8 @@ import {
 } from '../../scene/scoreSession';
 import { parseMeter } from '../../transport';
 import { panElementScroll, useMiddleMousePan, useNonPassiveWheel } from '../useMiddleMousePan';
-import { ensureBravuraLoaded, isBravuraLoaded } from './bravuraMetrics';
+import type { ScoreHouseStyle } from './houseStyle';
+import { ensureHouseStyleLoaded, isHouseStyleLoaded } from './houseStyleFonts';
 import {
   SCORE_CHUNK_MEASURES,
   SCORE_CHUNK_OVERSCAN_PX,
@@ -148,7 +149,10 @@ export function ScorePanel() {
   const { setKeySignature } = useCompositionSettingsActions();
   const liveAudition = useLiveAudition(PREVIEW_BUS_ID);
 
-  const [fontReady, setFontReady] = useState<boolean>(() => isBravuraLoaded());
+  const [loadedStyle, setLoadedStyle] = useState<ScoreHouseStyle | null>(() =>
+    isHouseStyleLoaded(session.scoreStyle) ? session.scoreStyle : null
+  );
+  const fontReady = isHouseStyleLoaded(session.scoreStyle) || loadedStyle === session.scoreStyle;
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [hoveredObject, setHoveredObject] = useState<{
     readonly objectId: string;
@@ -194,15 +198,16 @@ export function ScorePanel() {
       return undefined;
     }
     let mounted = true;
-    void ensureBravuraLoaded().then(() => {
+    const targetStyle = session.scoreStyle;
+    void ensureHouseStyleLoaded(targetStyle).then(() => {
       if (mounted) {
-        setFontReady(true);
+        setLoadedStyle(targetStyle);
       }
     });
     return () => {
       mounted = false;
     };
-  }, [fontReady]);
+  }, [fontReady, session.scoreStyle]);
 
   useEffect(() => {
     if (session.scope === 'custom' && session.playShownOnly) {
@@ -272,11 +277,13 @@ export function ScorePanel() {
     showDynamics: session.showDynamics,
     showSlurs: session.showSlurs,
     showArticulations: session.staccatoShorthand,
+    scoreStyle: session.scoreStyle,
   });
   displayOptsRef.current = {
     showDynamics: session.showDynamics,
     showSlurs: session.showSlurs,
     showArticulations: session.staccatoShorthand,
+    scoreStyle: session.scoreStyle,
   };
 
   const syncVisibleChunks = useCallback((forceRemount: boolean) => {
@@ -338,6 +345,7 @@ export function ScorePanel() {
         showDynamics: opts.showDynamics,
         showSlurs: opts.showSlurs,
         showArticulations: opts.showArticulations,
+        scoreStyle: opts.scoreStyle,
         measureRange: { start: desc.startMeasure, end: desc.endMeasure },
       });
       cache.set(idx, {
@@ -416,6 +424,7 @@ export function ScorePanel() {
     session.showDynamics,
     session.showSlurs,
     session.staccatoShorthand,
+    session.scoreStyle,
     fontReady,
     syncVisibleChunks,
   ]);
@@ -448,7 +457,10 @@ export function ScorePanel() {
       }
       return;
     }
-    const rendered = renderScoreGhostHeaderSvg(host, deferredScoreDoc, { zoom: 1 });
+    const rendered = renderScoreGhostHeaderSvg(host, deferredScoreDoc, {
+      zoom: 1,
+      scoreStyle: session.scoreStyle,
+    });
     ghostHeaderRef.current = rendered;
     const zoom = zoomRef.current;
     applyScoreSvgZoom(rendered.svg, rendered.logicalWidth, rendered.logicalHeight, zoom);
@@ -456,7 +468,7 @@ export function ScorePanel() {
       overlay.style.width = `${Math.ceil((rendered.logicalWidth + 14) * zoom)}px`;
     }
     syncGhostOverlayVisibility();
-  }, [deferredScoreDoc, fontReady, syncGhostOverlayVisibility]);
+  }, [deferredScoreDoc, fontReady, session.scoreStyle, syncGhostOverlayVisibility]);
 
   // Apply zoom purely via SVG viewBox scaling + chunk repositioning (zero VexFlow re-engraving).
   useLayoutEffect(() => {
@@ -1020,7 +1032,11 @@ export function ScorePanel() {
         data-testid="score-viewport"
         data-light-paper={session.lightPaper ? 'true' : undefined}
       >
-        <div className={classes.gutter} aria-label="Score tracks">
+        <div
+          className={classes.gutter}
+          aria-label="Score tracks"
+          data-score-style={session.scoreStyle}
+        >
           <div
             ref={gutterInnerRef}
             className={classes.gutterInner}

@@ -13,6 +13,8 @@ interface GlyphGeometry {
   /** Signed polygon area (Y-up, >0 = CCW outer, <0 = CW hole) for each contour. */
   readonly contourAreas: readonly number[];
   readonly netArea: number;
+  /** Count of interior grid points with winding >= 2 or < 0 (overlapping/inverted CFF contours). */
+  readonly overlapSampleCount: number;
 }
 
 interface WoffSummary {
@@ -239,14 +241,42 @@ function decodeType2CharString(cs: Buffer): GlyphGeometry {
     return area2 / 2;
   });
   const netArea = contourAreas.reduce((sum, a) => sum + a, 0);
+  const safeMinX = Number.isFinite(minX) ? minX : 0;
+  const safeMinY = Number.isFinite(minY) ? minY : 0;
+  const safeMaxX = Number.isFinite(maxX) ? maxX : 0;
+  const safeMaxY = Number.isFinite(maxY) ? maxY : 0;
+
+  let overlapSampleCount = 0;
+  for (let py = safeMinY + 6; py <= safeMaxY - 6; py += 16) {
+    for (let px = safeMinX + 6; px <= safeMaxX - 6; px += 16) {
+      let winding = 0;
+      for (const pts of contours) {
+        for (let k = 0; k < pts.length; k += 1) {
+          const a = pts[k];
+          const b = pts[(k + 1) % pts.length];
+          if (a.y <= py) {
+            if (b.y > py && (b.x - a.x) * (py - a.y) - (px - a.x) * (b.y - a.y) > 0) {
+              winding += 1;
+            }
+          } else if (b.y <= py && (b.x - a.x) * (py - a.y) - (px - a.x) * (b.y - a.y) < 0) {
+            winding -= 1;
+          }
+        }
+      }
+      if (winding >= 2 || winding < 0) {
+        overlapSampleCount += 1;
+      }
+    }
+  }
 
   return {
-    minX: Number.isFinite(minX) ? minX : 0,
-    minY: Number.isFinite(minY) ? minY : 0,
-    maxX: Number.isFinite(maxX) ? maxX : 0,
-    maxY: Number.isFinite(maxY) ? maxY : 0,
+    minX: safeMinX,
+    minY: safeMinY,
+    maxX: safeMaxX,
+    maxY: safeMaxY,
     contourAreas,
     netArea,
+    overlapSampleCount,
   };
 }
 
@@ -423,13 +453,22 @@ describe('House Style bundled font assets (M1)', () => {
       for (const cp of expectedDynCps) {
         expect(summary.codepointsFmt4.get(cp)).toBe(summary.codepointsFmt12.get(cp));
         expect(summary.advanceWidthByCp.get(cp)).toBeGreaterThan(100);
-        // OpenType CFF convention: every glyph must have CCW outer contours (positive net area).
+        // OpenType CFF convention: every glyph must have CCW outer contours and zero overlaps
+        // (overlapping contours cause even-odd XOR cutouts in Windows DirectWrite).
         const geom = summary.geometryByCp.get(cp)!;
         expect(geom.netArea).toBeGreaterThan(0);
+        expect(geom.overlapSampleCount).toBe(0);
       }
 
-      // Dynamic `p` (U+E520) must have CCW outer contour(s) (>0) and CW bowl counter (<0).
+      // Every single-letter dynamic (p, m, f, r, s, z) must have exactly 1 CCW outer contour.
+      for (const singleCp of [0xe520, 0xe521, 0xe522, 0xe523, 0xe524, 0xe525]) {
+        const posContours = summary.geometryByCp.get(singleCp)!.contourAreas.filter((a) => a > 0);
+        expect(posContours).toHaveLength(1);
+      }
+
+      // Dynamic `p` (U+E520) must have 1 CCW outer contour (>0) and 1 CW bowl counter (<0).
       const pAreas = summary.geometryByCp.get(0xe520)!.contourAreas;
+      expect(pAreas).toHaveLength(2);
       expect(pAreas.some((a) => a > 0)).toBe(true);
       expect(pAreas.some((a) => a < 0)).toBe(true);
 

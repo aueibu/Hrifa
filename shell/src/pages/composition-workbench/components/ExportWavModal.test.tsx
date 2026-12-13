@@ -1,50 +1,45 @@
 import { fireEvent, render, screen, waitFor } from '@test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { OfflineBounceResult } from '../audio/offlineBounce';
+import * as offlineBounce from '../audio/offlineBounce';
+import * as compositionSettings from '../compositionSettings';
+import * as desk from '../desk';
 import { defaultMusicalTimeline, rational } from '../musicalTime';
+import * as projects from '../projects';
+import * as sceneEval from '../scene/SceneEvaluationContext';
 import { ExportWavModal } from './ExportWavModal';
 
-const bounceMock = vi.fn<() => Promise<OfflineBounceResult>>();
-
-vi.mock('../audio/offlineBounce', () => ({
-  bounceSceneToWav: (...args: unknown[]) => bounceMock(...(args as [])),
-}));
-
-vi.mock('../scene/SceneEvaluationContext', () => ({
-  useOptionalSceneEvaluationContext: () => ({
-    activeSceneId: 'scene-1',
-    evaluation: {
-      plan: {
-        id: 'plan-1',
-        sourceId: 'scene-1',
-        warnings: [],
-        timebase: { kind: 'musical', timeline: defaultMusicalTimeline },
-        duration: { quarterNotes: rational(4) },
-        events: [],
-      },
+const MOCK_SCENE_EVAL = {
+  activeSceneId: 'scene-1',
+  evaluation: {
+    plan: {
+      id: 'plan-1',
+      sourceId: 'scene-1',
+      warnings: [],
+      timebase: { kind: 'musical' as const, timeline: defaultMusicalTimeline },
+      duration: { quarterNotes: rational(4) },
+      events: [],
     },
-  }),
-}));
-
-vi.mock('../desk', () => ({
-  useOptionalDeskNow: () => () => ({ allDataBlocks: [] }),
-}));
-
-vi.mock('../compositionSettings', () => ({
-  useOptionalCompositionSettings: () => null,
-}));
-
-vi.mock('../projects', () => ({
-  readCurrentProject: () => ({ name: 'Etude Test' }),
-}));
+  },
+};
 
 describe('ExportWavModal clip warning', () => {
   const createObjectUrlSpy = vi.fn(() => 'blob:mock-wav');
   const revokeObjectUrlSpy = vi.fn();
+  let bounceMock: ReturnType<typeof vi.spyOn>;
   let clickSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    bounceMock.mockReset();
+    bounceMock = vi.spyOn(offlineBounce, 'bounceSceneToWav');
+    vi.spyOn(sceneEval, 'useOptionalSceneEvaluationContext').mockReturnValue(
+      MOCK_SCENE_EVAL as unknown as ReturnType<typeof sceneEval.useOptionalSceneEvaluationContext>
+    );
+    vi.spyOn(desk, 'useOptionalDeskNow').mockReturnValue((() => ({
+      allDataBlocks: [],
+    })) as unknown as ReturnType<typeof desk.useOptionalDeskNow>);
+    vi.spyOn(compositionSettings, 'useOptionalCompositionSettings').mockReturnValue(null);
+    vi.spyOn(projects, 'readCurrentProject').mockReturnValue({
+      name: 'Etude Test',
+    } as unknown as ReturnType<typeof projects.readCurrentProject>);
     createObjectUrlSpy.mockClear();
     revokeObjectUrlSpy.mockClear();
     vi.stubGlobal('URL', {
@@ -56,7 +51,7 @@ describe('ExportWavModal clip warning', () => {
   });
 
   afterEach(() => {
-    clickSpy.mockRestore();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 

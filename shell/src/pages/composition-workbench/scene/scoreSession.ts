@@ -1,4 +1,9 @@
 import { createPersistedStore } from '../../../lib/core';
+import {
+  DEFAULT_SCORE_HOUSE_STYLE,
+  isScoreHouseStyle,
+  type ScoreHouseStyle,
+} from '../components/ScorePanel/houseStyle';
 import type { ScoreScope, ScoreSourceMode } from './scoreAdapter';
 
 export const SCORE_SESSION_KEY = 'hrifa.score-session.v1';
@@ -19,6 +24,7 @@ export interface ScoreSession {
   readonly showObjectBoundaries: boolean;
   readonly showSagittalCommas: boolean;
   readonly lightPaper: boolean;
+  readonly scoreStyle: ScoreHouseStyle;
   readonly zoom: number;
 }
 
@@ -35,6 +41,7 @@ export const DEFAULT_SCORE_SESSION: ScoreSession = {
   showObjectBoundaries: true,
   showSagittalCommas: false,
   lightPaper: false,
+  scoreStyle: DEFAULT_SCORE_HOUSE_STYLE,
   zoom: 100,
 };
 
@@ -87,6 +94,7 @@ export function sanitizeScoreSession(raw: unknown): ScoreSession {
     showObjectBoundaries: obj.showObjectBoundaries !== false,
     showSagittalCommas: obj.showSagittalCommas === true,
     lightPaper: obj.lightPaper === true,
+    scoreStyle: isScoreHouseStyle(obj.scoreStyle) ? obj.scoreStyle : DEFAULT_SCORE_HOUSE_STYLE,
     zoom: clampScoreZoom(typeof obj.zoom === 'number' ? obj.zoom : DEFAULT_SCORE_SESSION.zoom),
   };
 }
@@ -123,6 +131,7 @@ export function updateScoreSession(patch: Partial<ScoreSession>): void {
       next.showObjectBoundaries === prev.showObjectBoundaries &&
       next.showSagittalCommas === prev.showSagittalCommas &&
       next.lightPaper === prev.lightPaper &&
+      next.scoreStyle === prev.scoreStyle &&
       next.zoom === prev.zoom
     ) {
       return prev;
