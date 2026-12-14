@@ -8,14 +8,14 @@ import type { ReactNode } from 'react';
 import { addFold, foldId } from '../state/foldIds';
 import type { TipKey } from '../texts';
 import { ChevronDownIcon } from './icons';
-import { Hint, Num, Tip, useLab } from './ui';
+import { Hint, Num, Tip, useLabSlow } from './ui';
 import classes from './panels.module.css';
 
 export { foldId };
 
 /** Folded state of one section and the toggle. */
 export function useFold(id: string): { folded: boolean; toggle: () => void } {
-  const { state, dispatch } = useLab();
+  const { state, dispatch } = useLabSlow();
   const folds = state.ui.folds;
   const folded = folds[id] === true;
   const toggle = () => {
@@ -68,7 +68,7 @@ export function FoldHead({ id, tip, title, count, label }: FoldHeadProps) {
 
 /** M8i: expanded state of one shape group, stored in the same `ui.folds` record but reversed: a stored `grp:` id = EXPANDED. */
 export function useGroupExpanded(id: string): { expanded: boolean; toggle: () => void } {
-  const { state, dispatch } = useLab();
+  const { state, dispatch } = useLabSlow();
   const folds = state.ui.folds;
   const expanded = folds[id] === true;
   const toggle = () => {
@@ -92,7 +92,7 @@ export function useGroupExpanded(id: string): { expanded: boolean; toggle: () =>
  * both states (`.foldCount`, fits `nnn (mm)`), right-aligned, so toggling the switch never shifts the header row.
  */
 export function GroupedCount({ n, m }: { n: number; m: number | null }) {
-  const { state } = useLab();
+  const { state } = useLabSlow();
   if (!state.ui.groupShapes || m === null) {
     return <span className={classes.foldCount}>{n}</span>;
   }

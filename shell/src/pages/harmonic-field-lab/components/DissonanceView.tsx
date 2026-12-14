@@ -11,7 +11,17 @@ import { SVG_FS_SMALL } from '../state/typeScale';
 import { OutsideCount, useGhosts } from './GhostMarks';
 import { HeBlurSlider } from './HeBlurSlider';
 import { ModeChevron, rootLabel, useModeRoot } from './ModeRoot';
-import { Num, Row, Tip, noteHandlers, useLab } from './ui';
+import {
+  Num,
+  Row,
+  Tip,
+  noteHandlers,
+  useLabSlow,
+  useLiveHover,
+  useLivePin,
+  useLiveSelected,
+  useLiveSounding,
+} from './ui';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -28,7 +38,11 @@ const PH = H - MT - MB;
 const BAND_Y = MT + PH + 22;
 
 export function DissonanceBody() {
-  const lab = useLab();
+  const lab = useLabSlow();
+  const hover = useLiveHover();
+  const pin = useLivePin();
+  const sounding = useLiveSounding();
+  const subsetSelected = useLiveSelected();
   const modeRoot = useModeRoot();
   const { field, repC, repText, ratios } = lab.base;
   const { curve: dissCurve, dips: dissDips } = lab.an.diss;
@@ -81,7 +95,7 @@ export function DissonanceBody() {
   );
   // the notes whose ratio label is drawn: sounding or in the subset
   const labeled = fieldCents.flatMap((_, i) =>
-    lab.sounding.has(i) || lab.selected.has(i) ? [i] : []
+    sounding.has(i) || subsetSelected.has(i) ? [i] : []
   );
   const labeledNoteXs = labeled.map((i) => xOf(fieldCents[i]));
   // the dip at the far end is the repeat itself (an octave, a tritave ...), not a second unison: name it by the repeat's ratio
@@ -128,7 +142,7 @@ export function DissonanceBody() {
     const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
     setAt(Math.min(dissCurve.cents.length - 1, Math.round(frac * (dissCurve.cents.length - 1))));
   };
-  const selected = lab.hover ?? lab.pin;
+  const selected = hover ?? pin;
   return (
     <>
       <div className={classes.heHeader} data-testid="he-header">
@@ -161,14 +175,14 @@ export function DissonanceBody() {
               onPointerLeave={() => setAt(null)}
             />
             {fieldCents.map((c, i) => {
-              const state = lab.sounding.has(i) ? 'lit' : lab.selected.has(i) ? 'on' : 'off';
+              const state = sounding.has(i) ? 'lit' : subsetSelected.has(i) ? 'on' : 'off';
               return (
                 <g key={i}>
                   <line
                     className={classes.dissMark}
                     data-state={state}
                     data-sel={selected === i ? 'true' : undefined}
-                    data-pin={lab.pin === i ? 'true' : undefined}
+                    data-pin={pin === i ? 'true' : undefined}
                     x1={xOf(c)}
                     x2={xOf(c)}
                     y1={MT}
@@ -184,7 +198,7 @@ export function DissonanceBody() {
                     onMouseLeave={() => lab.setHover(null)}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${ratios[i]}${lab.selected.has(i) ? ', in subset' : ''}${lab.pin === i ? ', pinned' : ''}${rootLabel(modeRoot, i)}`}
+                    aria-label={`${ratios[i]}${subsetSelected.has(i) ? ', in subset' : ''}${pin === i ? ', pinned' : ''}${rootLabel(modeRoot, i)}`}
                     onFocus={() => lab.setHover(i)}
                     onBlur={() => lab.setHover(null)}
                     {...noteHandlers(lab, i)}

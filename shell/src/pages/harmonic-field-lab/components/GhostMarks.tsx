@@ -6,12 +6,13 @@
 import { useMemo } from 'react';
 import { ghostsOf, type Ghost } from '../state/ghosts';
 import { stripLeft } from './TunerStrip';
-import { Hint, useLab } from './ui';
+import { Hint, useLabSlow, useLiveSoundingGhosts } from './ui';
 import classes from './lab.module.css';
 
 /** The ghosts of what sounds now, against the active tab's field. */
 export function useGhosts(): Ghost[] {
-  const { base, soundingGhosts } = useLab();
+  const { base } = useLabSlow();
+  const soundingGhosts = useLiveSoundingGhosts();
   return useMemo(
     () => ghostsOf(base.field, base.repC, soundingGhosts),
     [base.field, base.repC, soundingGhosts]
@@ -45,7 +46,7 @@ export function OutsideCount({
 
 /** Ghost circles on the tuner strip, at the pitch's true column, level with the note marks. */
 export function StripGhosts() {
-  const { base } = useLab();
+  const { base } = useLabSlow();
   const ghosts = useGhosts();
   return (
     <>

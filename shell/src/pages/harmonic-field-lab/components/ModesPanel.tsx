@@ -20,7 +20,7 @@ import {
   signChar,
   signedCents,
   severity,
-  useLab,
+  useLabSlow,
   Hint,
 } from './ui';
 import { useTiles } from './useTiles';
@@ -28,7 +28,7 @@ import classes from './panels.module.css';
 
 /** The heat grid, its legend and the empty-state messages: the same component in the panel and in the large window. */
 function ModesBody({ big }: { big?: boolean }) {
-  const lab = useLab();
+  const lab = useLabSlow();
   const { an, base } = lab;
   const tol = lab.state.ui.tol;
   const [dev] = useLabDeveloperOptions();

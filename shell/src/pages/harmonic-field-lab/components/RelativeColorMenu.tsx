@@ -29,7 +29,7 @@ import {
 } from '../state/intervalColor';
 import { RADIUS_LABELS } from '../state/nearRadius';
 import { HeBlurSlider } from './HeBlurSlider';
-import { Tip, useLab } from './ui';
+import { Tip, useLabSlow } from './ui';
 import classes from './relativeMenu.module.css';
 
 /** The Hue choices, in the menu's order. */
@@ -65,7 +65,7 @@ export function RelativeColorControls({
   /** The memoized legend (D23), drawn under the Brightness select. */
   legend?: ReactNode;
 }) {
-  const lab = useLab();
+  const lab = useLabSlow();
   const view: RelColorView = monzo ? 'monzo' : near ? 'near' : 'rings';
   const stored = lab.state.ui.relColor;
   const value: RelMonzoColor & RelNearColor = {

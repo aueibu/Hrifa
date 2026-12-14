@@ -27,8 +27,9 @@ import { fieldRowsOf, fifthsFor, periodText, spectrumOf } from '../state/derive'
 import { useLabDeveloperOptions } from '../state/developerOptions';
 import { ghostsOf, type Ghost } from '../state/ghosts';
 import type { RingView } from '../state/labState';
+import { noteRender } from '../state/renderProbe';
 import { FieldCompact } from './FieldPanel';
-import { OutsideCount, useGhosts } from './GhostMarks';
+import { OutsideCount } from './GhostMarks';
 import { GearIcon } from './icons';
 import { rootLabel, useModeRoot } from './ModeRoot';
 import type { MonzoView } from './MonzoPanel';
@@ -41,7 +42,18 @@ import {
   type RelativeHover,
   type RelativeMode,
 } from './RelativeMenu';
-import { Num, Row, Tip, noteHandlers, signed, useLab } from './ui';
+import {
+  Num,
+  Row,
+  Tip,
+  noteHandlers,
+  signed,
+  useLabSlow,
+  useLiveHover,
+  useLivePin,
+  useLiveSelect,
+  useLiveSelected,
+} from './ui';
 import classes from './lab.module.css';
 
 export type { RingDotExtra, RingOverlayArgs };
@@ -83,6 +95,9 @@ export interface PitchRingProps {
   ariaLabel?: string;
 }
 
+const EMPTY_SET: ReadonlySet<number> = new Set();
+const EMPTY_CENTS: readonly number[] = [];
+
 export function PitchRing({
   view,
   steps,
@@ -100,11 +115,16 @@ export function PitchRing({
   className,
   ariaLabel,
 }: PitchRingProps) {
-  const lab = useLab();
-  const { base, state, selected } = lab;
-  const sounding = soundingProp ?? lab.sounding;
-  const chord = chordProp ?? lab.chord;
-  const hoverIdx = hoverProp !== undefined ? hoverProp : lab.hover;
+  const lab = useLabSlow();
+  const { base, state } = lab;
+  const selected = useLiveSelected();
+  const liveSounding = useLiveSelect((s) => (soundingProp !== undefined ? EMPTY_SET : s.sounding));
+  const sounding = soundingProp ?? liveSounding;
+  const liveChord = useLiveSelect((s) => (chordProp !== undefined ? EMPTY_SET : s.chord));
+  const chord = chordProp ?? liveChord;
+  const liveHover = useLiveSelect((s) => (hoverProp !== undefined ? null : s.hover));
+  const hoverIdx = hoverProp !== undefined ? hoverProp : liveHover;
+  const pin = useLivePin();
   const { field, repC, ratios } = base;
   const modeRoot = useModeRoot();
   const center = (SIZE + 2 * (radius - R)) / 2;
@@ -141,10 +161,10 @@ export function PitchRing({
           ly: center + rl * Math.sin(a),
           turn: p.turn,
         },
-        ariaLabel: `${ratios[i]}, ${n.c.toFixed(1)} cents${on ? ', in subset' : ''}${lab.pin === i ? ', pinned' : ''}${isLit ? ', sounding' : ''}${rootLabel(modeRoot, i)}${extra}`,
+        ariaLabel: `${ratios[i]}, ${n.c.toFixed(1)} cents${on ? ', in subset' : ''}${pin === i ? ', pinned' : ''}${isLit ? ', sounding' : ''}${rootLabel(modeRoot, i)}${extra}`,
       };
     });
-  }, [view, L, field, ratios, center, selected, sounding, lab.pin, modeRoot]);
+  }, [view, L, field, ratios, center, selected, sounding, pin, modeRoot]);
 
   const ticks = useMemo<PitchRingTick[] | undefined>(() => {
     if (!L) {
@@ -157,7 +177,13 @@ export function PitchRing({
     }));
   }, [L, steps]);
 
-  const labGhosts = useGhosts();
+  const liveGhostCents = useLiveSelect((s) =>
+    ghostsProp !== undefined ? EMPTY_CENTS : s.soundingGhosts
+  );
+  const labGhosts = useMemo(
+    () => (ghostsProp !== undefined ? [] : ghostsOf(field, repC, liveGhostCents)),
+    [ghostsProp, field, repC, liveGhostCents]
+  );
   const ghosts = ghostsProp ?? labGhosts;
   const sharedGhosts = useMemo<PitchRingGhost[] | undefined>(() => {
     if (view !== 'chromatic') {
@@ -217,7 +243,7 @@ export function PitchRing({
       chordCents={view === 'chromatic' ? chordCents : undefined}
       sounding={sounding}
       hover={hoverIdx}
-      pin={lab.pin}
+      pin={pin}
       modeRoot={modeRoot}
       ghosts={sharedGhosts}
       afterOverlayGhosts={afterOverlayGhosts}
@@ -244,7 +270,7 @@ const MainPitchRing = memo(PitchRing);
 
 /** The ring with its header: caption, the view toggle (Chromatic | Fifths) centered over the ring, and the ring menu. */
 export function RingPanel() {
-  const lab = useLab();
+  const lab = useLabSlow();
   const { state, dispatch, tab, base } = lab;
   const { ringView: view, ringSteps: steps, ringGen } = state.ui;
   const genOk = parseInterval(ringGen) !== null;
@@ -494,10 +520,13 @@ const ordinal = (n: number) =>
 
 /** The row of the note pointed at (or pinned with Alt+click): a small readout card; dashes until something is pointed at. */
 function Inspector() {
-  const lab = useLab();
+  noteRender('Inspector');
+  const lab = useLabSlow();
+  const hover = useLiveHover();
+  const pin = useLivePin();
   const { field, repC } = lab.base;
   const rows = useMemo(() => fieldRowsOf(field, repC), [field, repC]);
-  const i = lab.hover ?? lab.pin;
+  const i = hover ?? pin;
   const r = i === null ? null : (rows[i] ?? null);
   const dash = <span className={classes.kvName}>&ndash;</span>;
   return (
@@ -507,7 +536,7 @@ function Inspector() {
           {r ? (
             <>
               <Num>{r.ratio}</Num>
-              {lab.pin === i && (
+              {pin === i && (
                 <Tip k="unpinNote" as="control">
                   <button
                     type="button"
@@ -553,7 +582,8 @@ function Inspector() {
 
 /** Glanceable basics beside the ring, and the note inspector. */
 export function Stats() {
-  const { base } = useLab();
+  noteRender('Stats');
+  const { base } = useLabSlow();
   const { analysis, field } = base;
   return (
     <div className={classes.stats}>
@@ -583,7 +613,7 @@ export function Stats() {
 
 /** Beside the strip: the shape verdicts and the step-size bars (their letters are the ones under the strip). */
 export function ShapeStats() {
-  const { base } = useLab();
+  const { base } = useLabSlow();
   const { analysis } = base;
   const sp = useMemo(() => spectrumOf(base), [base]);
   const maxStep = analysis ? Math.max(...analysis.groups.map((g) => g.size)) : 1;

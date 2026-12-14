@@ -1,7 +1,7 @@
 /** The EDO fit view: for every n from 5 to 72, how far the subset's notes are from the nearest step of n-EDO. */
 import { useState } from 'react';
 import type { VizId } from '../state/layout';
-import { Num, Row, Tip, useLab, useViz } from './ui';
+import { Num, Row, Tip, useLabSlow, useViz } from './ui';
 import classes from './panels.module.css';
 
 const W = 360;
@@ -16,7 +16,7 @@ const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 export function EdoFitBody({ id }: { id: VizId }) {
   const viz = useViz();
-  const { an } = useLab();
+  const { an } = useLabSlow();
   const edoRows = an.edo.rows;
   const edoBest = an.edo.best;
   const N0 = edoRows[0].n;

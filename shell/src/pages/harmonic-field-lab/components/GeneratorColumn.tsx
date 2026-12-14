@@ -22,7 +22,7 @@ import {
   DebouncedTextarea,
   Num,
   Tip,
-  useLab,
+  useLabSlow,
 } from './ui';
 import classes from './lab.module.css';
 
@@ -38,7 +38,7 @@ const METHODS: { value: Method; label: string }[] = [
 ];
 
 function FieldSettings({ gen }: { gen: GenSpec }) {
-  const { dispatch } = useLab();
+  const { dispatch } = useLabSlow();
   return (
     <div className={classes.formStack}>
       <PrimeFilterChips
@@ -90,7 +90,7 @@ const genusText = (gen: GenSpec) => gen.genusN ?? '';
  * box (another tab, a preset), the text is rebuilt from the stored digits unless it already means that number.
  */
 function GenusForm({ gen }: { gen: GenSpec }) {
-  const { tab, dispatch } = useLab();
+  const { tab, dispatch } = useLabSlow();
   const [text, setText] = useState(genusText(gen));
   const stored = genusText(gen);
   useEffect(() => {
@@ -130,7 +130,7 @@ function GenusForm({ gen }: { gen: GenSpec }) {
 }
 
 function Params({ gen }: { gen: GenSpec }) {
-  const { tab, dispatch } = useLab();
+  const { tab, dispatch } = useLabSlow();
   const patch = (p: Partial<GenSpec>) => dispatch({ type: 'gen/patch', patch: p });
   const mos = useMemo(() => mosFor(gen), [gen]);
   const file = useRef<HTMLInputElement>(null);
@@ -415,7 +415,7 @@ function Params({ gen }: { gen: GenSpec }) {
 }
 
 export function GeneratorColumn() {
-  const { tab, dispatch } = useLab();
+  const { tab, dispatch } = useLabSlow();
   const { gen } = tab;
   const failed = tab.err !== '' && !/^Truncated|^Prime filter|^Odd limit/.test(tab.err);
   const filtering = filterSummary(gen);

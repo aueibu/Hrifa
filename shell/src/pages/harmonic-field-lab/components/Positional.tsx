@@ -24,7 +24,7 @@ import { ChordCard, fmtCentsList, fmtSteps } from './ChordCard';
 import { FoldHead, GroupedCount, NestGuide, foldId, useFold, useGroupExpanded } from './Fold';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from './icons';
 import { useSendHover } from './Send';
-import { Num, Tip, useLab } from './ui';
+import { Num, Tip, useLabSlow, useLiveSelect } from './ui';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -62,7 +62,7 @@ interface RowProps {
 
 function PositionalRow({ chord, pattern, naming, clicked, setClicked, group }: RowProps) {
   const rank = chord.rank;
-  const lab = useLab();
+  const lab = useLabSlow();
   const { state, dispatch, audio, base } = lab;
   const abs = useMemo(() => chord.pitches.map((p) => p.c), [chord]);
   const parallel = state.ui.modePlayback !== 'relative';
@@ -70,13 +70,18 @@ function PositionalRow({ chord, pattern, naming, clicked, setClicked, group }: R
   const cents = useMemo(() => abs.map((c) => (parallel ? c - abs[0] : c)), [abs, parallel]);
   const lit = useMemo(() => new Set(chord.members), [chord]);
   // picked = this very row (twins with the same notes in a small subset are separate rows) and the highlight is still its notes
-  const isPicked = (c: RankedRow) =>
-    clicked === `${pattern}:${c.degree}` &&
-    lab.chordPicked !== null &&
-    lab.chordPicked.size === new Set(c.members).size &&
-    c.members.every((i) => lab.chordPicked?.has(i));
   // a group is picked when ANY of its rows is
-  const picked = group ? group.members.some((m) => isPicked(m.c)) : isPicked(chord);
+  const picked = useLiveSelect((s) => {
+    const p = s.chordPick;
+    if (!p) {
+      return false;
+    }
+    const isPicked = (c: RankedRow) =>
+      clicked === `${pattern}:${c.degree}` &&
+      p.size === new Set(c.members).size &&
+      c.members.every((i) => p.has(i));
+    return group ? group.members.some((m) => isPicked(m.c)) : isPicked(chord);
+  });
   const n = group?.members.length ?? 1;
   const first = group?.members[0] ?? { c: chord, naming };
   // identical shapes tie: the group shows the best rank of its rows (and that row's score)
@@ -235,7 +240,7 @@ function PositionalGroupRows({
   clicked: string | null;
   setClicked: (id: string | null) => void;
 }) {
-  const { base, state } = useLab();
+  const { base, state } = useLabSlow();
   const { expanded, toggle } = useGroupExpanded(id);
   const n = base.idx.length;
   const rep = representative(members, (m) => m.c.degree, n ? state.shelf.sketch.rootDeg % n : 0);
@@ -282,7 +287,7 @@ function PositionalRows({
   clicked: string | null;
   setClicked: (id: string | null) => void;
 }) {
-  const { state, base, tab } = useLab();
+  const { state, base, tab } = useLabSlow();
   const n = base.idx.length;
   const genName = tab.gen.preset || autoName(tab.gen);
   const steps = useMemo(() => parsePattern(pattern), [pattern]);
@@ -402,7 +407,7 @@ function PositionalGroup({
   /** The number of shapes the pattern's rows make (null when the switch is off). */
   shapes: number | null;
 }) {
-  const { base } = useLab();
+  const { base } = useLabSlow();
   const n = base.idx.length;
   const id = foldId('pos', pattern);
   const { folded, toggle } = useFold(id);
@@ -440,7 +445,7 @@ function PositionalGroup({
 
 /** The Positional section of the Chords panel: every pattern is its own foldable group, ranked among itself only. */
 export function PositionalSection() {
-  const { state, dispatch, base } = useLab();
+  const { state, dispatch, base } = useLabSlow();
   const list = state.patterns.list;
   const n = base.idx.length;
   const order: PositionalOrder = state.ui.positionalOrder;
@@ -546,7 +551,7 @@ function PatternField({
 
 /** The editable pattern list (inside the template editor): add, edit in place, delete, reorder, Restore defaults. */
 export function PatternsEditor() {
-  const { state, dispatch } = useLab();
+  const { state, dispatch } = useLabSlow();
   const { list, refusal } = state.patterns;
   const [draft, setDraft] = useState('');
   const add = () => {

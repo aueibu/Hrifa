@@ -16,7 +16,11 @@ import {
   noteHandlers,
   previewKind,
   signed,
-  useLab,
+  useLabSlow,
+  useLivePin,
+  useLiveSelected,
+  useLiveSounding,
+  useLiveSoundingMarks,
   Hint,
 } from './ui';
 import classes from './lab.module.css';
@@ -40,7 +44,7 @@ const GUTTER_ZERO: Record<CmpRef, (m: number) => string> = {
 
 /** A quiet reference line at every 100 c: absolute 12-EDO pitch (1/1 = C), light for white keys, dark for black. */
 export function RefLines({ thin }: { thin?: boolean }) {
-  const { base } = useLab();
+  const { base } = useLabSlow();
   const count = Math.min(60, Math.floor(base.repC / 100 + 1e-9) + 1);
   return (
     <div className={classes.refs} aria-hidden="true">
@@ -58,8 +62,12 @@ export function RefLines({ thin }: { thin?: boolean }) {
 }
 
 export function TunerStrip() {
-  const lab = useLab();
-  const { base, tab, strip, selected, sounding, soundingMarks, dispatch } = lab;
+  const lab = useLabSlow();
+  const { base, tab, strip, dispatch } = lab;
+  const selected = useLiveSelected();
+  const sounding = useLiveSounding();
+  const soundingMarks = useLiveSoundingMarks();
+  const pin = useLivePin();
   const { rel, repC, analysis } = base;
   const { cmp } = tab;
   const modeRoot = useModeRoot();
@@ -146,10 +154,10 @@ export function TunerStrip() {
                     data-ratio={d.ratio}
                     data-lit={lit}
                     data-on={active}
-                    data-pin={lab.pin === fi}
+                    data-pin={pin === fi}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${d.ratio}, ${signed(d.dev)} cents from ${d.label}${active ? '' : ', not in the subset'}${lab.pin === fi ? ', pinned' : ''}${lit ? ', sounding' : ''}${rootLabel(modeRoot, fi)}`}
+                    aria-label={`${d.ratio}, ${signed(d.dev)} cents from ${d.label}${active ? '' : ', not in the subset'}${pin === fi ? ', pinned' : ''}${lit ? ', sounding' : ''}${rootLabel(modeRoot, fi)}`}
                     data-root={modeRoot === fi ? 'true' : undefined}
                     onMouseEnter={() => {
                       lab.audio.setPreviewTarget({ kind: 'strip', i: fi, dev: d.dev });
@@ -184,7 +192,7 @@ export function TunerStrip() {
                       mid={MARK_MID}
                       half={MARK_HALF}
                       lit={lit}
-                      pinned={lab.pin === fi}
+                      pinned={pin === fi}
                       root={modeRoot === fi}
                     />
                     <span className={classes.colNum} data-dir={sharp ? 'sharp' : 'flat'}>

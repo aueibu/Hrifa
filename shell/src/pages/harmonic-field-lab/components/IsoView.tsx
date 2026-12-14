@@ -8,7 +8,19 @@ import { isoOf } from '../state/derive';
 import type { VizId } from '../state/layout';
 import { ISO_G1, ISO_G2, ISO_TOLS } from '../state/vizState';
 import { ModeChevron, rootLabel, useModeRoot } from './ModeRoot';
-import { Num, Row, Tip, noteHandlers, useLab, useViz } from './ui';
+import {
+  Num,
+  Row,
+  Tip,
+  noteHandlers,
+  useLabSlow,
+  useLiveChord,
+  useLiveHover,
+  useLivePin,
+  useLiveSelected,
+  useLiveSounding,
+  useViz,
+} from './ui';
 import classes from './panels.module.css';
 
 const COLS = 10;
@@ -27,7 +39,12 @@ const hexPoints = (cx: number, cy: number) =>
 const sgn = (x: number) => (x > 0 ? '+' : '') + x.toFixed(1);
 
 export function IsoBody({ id }: { id: VizId }) {
-  const lab = useLab();
+  const lab = useLabSlow();
+  const hover = useLiveHover();
+  const pin = useLivePin();
+  const chord = useLiveChord();
+  const sounding = useLiveSounding();
+  const selected = useLiveSelected();
   const viz = useViz();
   const s = viz.settings(id);
   const { base } = lab;
@@ -37,7 +54,7 @@ export function IsoBody({ id }: { id: VizId }) {
     () => isoOf(base, s.isoG1, s.isoG2, s.isoTol),
     [base, s.isoG1, s.isoG2, s.isoTol]
   );
-  const shown = lab.hover ?? lab.pin;
+  const shown = hover ?? pin;
   const found = new Set(cells.filter((c) => c.note !== null).map((c) => c.note));
   const blank = cells.filter((c) => c.note === null).length;
   return (
@@ -85,8 +102,8 @@ export function IsoBody({ id }: { id: VizId }) {
             const cx = 4 + HW / 2 + c.col * HW + (c.row % 2 ? HW / 2 : 0);
             const cy = H - 4 - R - c.row * 1.5 * R;
             const n = c.note;
-            const lit = n !== null && lab.sounding.has(n);
-            const on = n !== null && lab.selected.has(n);
+            const lit = n !== null && sounding.has(n);
+            const on = n !== null && selected.has(n);
             const state = n === null ? 'blank' : on ? 'on' : 'off';
             const ratio = n === null ? '' : ratios[n];
             return (
@@ -94,16 +111,16 @@ export function IsoBody({ id }: { id: VizId }) {
                 <polygon
                   className={classes.isoHex}
                   data-state={state}
-                  data-chord={n !== null && lab.chord.has(n) ? 'true' : undefined}
+                  data-chord={n !== null && chord.has(n) ? 'true' : undefined}
                   data-sel={n !== null && shown === n ? 'true' : undefined}
-                  data-pin={n !== null && lab.pin === n ? 'true' : undefined}
+                  data-pin={n !== null && pin === n ? 'true' : undefined}
                   points={hexPoints(cx, cy)}
                   role={n === null ? undefined : 'button'}
                   tabIndex={n === null ? undefined : 0}
                   aria-label={
                     n === null
                       ? undefined
-                      : `${ratio}${on ? ', in subset' : ''}${n !== null && lab.pin === n ? ', pinned' : ''}${lit ? ', sounding' : ''}${rootLabel(modeRoot, n)}, ${sgn(c.err)} c from the pitch`
+                      : `${ratio}${on ? ', in subset' : ''}${n !== null && pin === n ? ', pinned' : ''}${lit ? ', sounding' : ''}${rootLabel(modeRoot, n)}, ${sgn(c.err)} c from the pitch`
                   }
                   onMouseEnter={n === null ? undefined : () => lab.setHover(n)}
                   onMouseLeave={n === null ? undefined : () => lab.setHover(null)}

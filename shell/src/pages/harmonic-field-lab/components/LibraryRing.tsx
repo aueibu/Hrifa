@@ -31,7 +31,7 @@ import { signedBandTextColor, signedErrorTextColor } from '../state/tileColors';
 import { SVG_FS_LABEL } from '../state/typeScale';
 import { RING_SOUND_R, RingDot, RingLabel, RingOutline } from './ringMarks';
 import { PitchRing, type RingDotExtra, type RingOverlayArgs } from './RingStats';
-import { Hint, Num, Tip, severity, signed, useLab } from './ui';
+import { Hint, Num, Tip, severity, signed, useLabSlow } from './ui';
 import labClasses from './lab.module.css';
 import classes from './libraryRing.module.css';
 import panelClasses from './panels.module.css';
@@ -494,7 +494,7 @@ export function LibraryRingPanel({
   sounding,
   ghosts,
 }: LibraryRingPanelProps) {
-  const { base } = useLab();
+  const { base } = useLabSlow();
   const rows = ring ? readoutRows(ring) : [];
   // the note a dot or an exact readout row points at wears the main ring's hover outline. It is this panel's own state: setting
   // the lab's hover would re-draw every view behind the dialog on each dot, and sweeping the ring would skip dots

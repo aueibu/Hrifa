@@ -1,13 +1,13 @@
 /** Spectrum panel: every generic interval with the sizes it takes (wrapped chips), plus the propriety clashes. */
 import { MAX_SPECTRUM } from '../state/derive';
-import { Num, Row, Strip, Tip, useLab } from './ui';
+import { Num, Row, Strip, Tip, useLabSlow } from './ui';
 import classes from './panels.module.css';
 
 const ordinal = (n: number) =>
   n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
 export function SpectrumPanel() {
-  const { an } = useLab();
+  const { an } = useLabSlow();
   if (!an.spectrum) {
     return (
       <>

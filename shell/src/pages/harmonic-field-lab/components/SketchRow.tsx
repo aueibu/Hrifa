@@ -23,7 +23,7 @@ import { sketchPositionalPitches } from '../state/sketchChord';
 import { signedErrorTileStyle } from '../state/tileColors';
 import { PlayIcon } from './icons';
 import { tooFewHint } from './Positional';
-import { Hint, Num, Tip, severity, useLab } from './ui';
+import { Hint, Num, Tip, severity, useLabSlow } from './ui';
 import { useTiles } from './useTiles';
 import { ValueList } from './ValueList';
 import classes from './panels.module.css';
@@ -62,7 +62,7 @@ function positionalGroup(list: readonly string[], current: string | null) {
 }
 
 export function SketchRow() {
-  const lab = useLab();
+  const lab = useLabSlow();
   const tiles = useTiles();
   const { state, tab, base, dispatch, audio } = lab;
   const sk = state.shelf.sketch;

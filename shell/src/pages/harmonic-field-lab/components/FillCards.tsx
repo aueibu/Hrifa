@@ -17,7 +17,7 @@ import {
 } from '../state/fillCards';
 import { ownerOfTab, subsetsOf } from '../state/generatorLibrary';
 import type { RetState } from '../state/retuner';
-import { Num, Tip, useLab } from './ui';
+import { Num, Tip, useLabSlow } from './ui';
 import classes from './panels.module.css';
 
 const SOURCE_LABEL: Record<FillSource, string> = {
@@ -28,7 +28,7 @@ const SOURCE_LABEL: Record<FillSource, string> = {
 const TAG_TEXT = { retuned: 'retuned notes', different: 'different notes' } as const;
 
 export function FillCards({ r }: { r: RetState }) {
-  const { state, tab, an, dispatch } = useLab();
+  const { state, tab, an, dispatch } = useLabSlow();
   const [open, setOpen] = useState(false);
   const [sources, setSources] = useState<ReadonlySet<FillSource>>(
     () => new Set<FillSource>(['modes', 'keys'])

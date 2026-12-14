@@ -1,7 +1,7 @@
 /**
  * Shelf panel (M8a): the stashed chords as slots (name, note count, a small chord drawing), with rename, reorder, delete,
  * additive multi-select, Play selected, click-to-play, hover + hold 1 (a selected slot layers every selected one) and Reload
- * (the chord's source as a new tab). Everything reads and writes the shelf through `useLab()`; nothing is stored here.
+ * (the chord's source as a new tab). Everything reads and writes the shelf through `useLabSlow()`; nothing is stored here.
  */
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { mulNotes } from '../../../lib/harmonic-field';
@@ -11,13 +11,14 @@ import type { PreviewTarget } from '../audio/plan';
 import { SHORTCUTS } from '../audio/shortcuts';
 import { chordPitchesFor, type ShelfChord } from '../state/chordShelf';
 import { noteLabel } from '../state/derive';
+import { noteRender } from '../state/renderProbe';
 import { litIndex } from '../state/retuner';
 import { ChordCard, notesText, pitchTexts, templateOn } from './ChordCard';
 import { DescriptionLine } from './DescriptionLine';
 import { ArrowDownIcon, ArrowUpIcon, CopyIcon, NotepadIcon, PlayIcon, TrashIcon } from './icons';
 import { ModeChevron } from './ModeRoot';
 import { SendMany, shelfChordItem, useSendHover } from './Send';
-import { Hint, Strip, Tip, useLab } from './ui';
+import { Hint, Strip, Tip, useLabSlow, useLiveSelect } from './ui';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -137,7 +138,7 @@ export function ChordDrawing({
 
 /** The slot name: click it to rename in place (Enter or leaving keeps it, Escape cancels); a "Chord N" name is automatic (muted italic). */
 function SlotName({ chord }: { chord: ShelfChord }) {
-  const { dispatch } = useLab();
+  const { dispatch } = useLabSlow();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(chord.name);
   const done = (keep: boolean) => {
@@ -202,7 +203,8 @@ function Slot({
   litOf: (cents: readonly number[]) => Set<number>;
   targetFor: (c: ShelfChord) => PreviewTarget;
 }) {
-  const lab = useLab();
+  noteRender(`ShelfSlot:${chord.id}`);
+  const lab = useLabSlow();
   const { state, dispatch, audio, base } = lab;
   const { shelf } = state;
   const [confirming, setConfirming] = useState(false);
@@ -219,11 +221,11 @@ function Slot({
   const cents = useMemo(() => centsOf(chord), [centsOf, chord]);
   const lights = useMemo(() => lightOf(chord), [lightOf, chord]);
   const lit = useMemo(() => litOf(lights), [litOf, lights]);
-  const picked =
-    lab.chordPicked !== null &&
-    lit.size > 0 &&
-    lab.chordPicked.size === lit.size &&
-    [...lit].every((i) => lab.chordPicked?.has(i));
+  const playing = useLiveSelect((s) => s.soundingChords.has(chord.id));
+  const picked = useLiveSelect((s) => {
+    const p = s.chordPick;
+    return p !== null && lit.size > 0 && p.size === lit.size && [...lit].every((i) => p.has(i));
+  });
   const selected = shelf.selected.includes(chord.id);
   const parentGone = chord.parent !== null && !shelf.chords.some((c) => c.id === chord.parent);
   const parent = chord.parent ? shelf.chords.find((c) => c.id === chord.parent) : undefined;
@@ -308,7 +310,7 @@ function Slot({
       className={classes.slot}
       data-selected={selected}
       data-picked={picked}
-      data-playing={lab.soundingChords.has(chord.id)}
+      data-playing={playing}
       onMouseEnter={enter}
       onMouseLeave={leave}
       onFocus={enter}
@@ -488,7 +490,7 @@ function Slot({
 
 /** Delete all: two clicks (the second reads "Delete all N?"); leaving, blurring or Escape cancels. */
 function DeleteAll({ count }: { count: number }) {
-  const { dispatch } = useLab();
+  const { dispatch } = useLabSlow();
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     if (count === 0) {
@@ -531,7 +533,8 @@ function DeleteAll({ count }: { count: number }) {
 }
 
 export function ShelfPanel() {
-  const lab = useLab();
+  noteRender('ShelfPanel');
+  const lab = useLabSlow();
   const { state, dispatch, audio, base } = lab;
   const { shelf } = state;
   const frame = state.ui.modePlayback;

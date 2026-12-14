@@ -132,7 +132,7 @@ import {
 import { RelativeMetaPanel } from './RelativeMetaPanel';
 import { RING_PX_PER_UNIT, RING_R, RingDot } from './ringMarks';
 import { PitchRing, type RingDotExtra, type RingOverlayArgs } from './RingStats';
-import { noteHandlers, useLab } from './ui';
+import { noteHandlers, useLabSlow } from './ui';
 import { previewMonzo, shownMonzoOf, useLocalMonzo } from './useLocalMonzo';
 import { useTiles } from './useTiles';
 import classes from './relativeMenu.module.css';
@@ -308,7 +308,7 @@ export function RelativeModal({
   metaSets,
   onMetaSets,
 }: RelativeModalProps) {
-  const lab = useLab();
+  const lab = useLabSlow();
   // F21: every added note (Add, a typed step, a pin card) bumps this, so the Monzo shift buttons forget their frozen set
   const addEpoch = useRef(0);
   const onAdd = useCallback(

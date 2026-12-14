@@ -36,7 +36,7 @@ import { openSendPopup, useSendView, type SendItem } from '../state/sendStore';
 import { ChangeTicks, type TickSpec } from './ChangeTicks';
 import { CloseIcon } from './icons';
 import { ChordDrawing, DRAWING_DOT_R, DRAWING_R } from './ShelfPanel';
-import { Num, Strip, Tip, useLab } from './ui';
+import { Num, Strip, Tip, useLabSlow } from './ui';
 import labClasses from './lab.module.css';
 import panelClasses from './panels.module.css';
 import classes from './productPanel.module.css';
@@ -137,7 +137,7 @@ export function productLine(total: number, distinct: number, inField: number): s
 
 /** The Product... button on the subset row: opens (or closes) the product module under the tools row. */
 export function ProductButton() {
-  const { tab } = useLab();
+  const { tab } = useLabSlow();
   const { open, setOpen } = useContext(ProductOpenContext);
   return (
     <Tip k="subsetProduct" as="control">
@@ -160,7 +160,7 @@ export function ProductButton() {
  * setting starts fresh each time it opens; the page stays usable around it.
  */
 export function ProductPanel({ onClose }: { onClose: () => void }) {
-  const { state, tab, dispatch } = useLab();
+  const { state, tab, dispatch } = useLabSlow();
   const [dev] = useLabDeveloperOptions();
   const [sourceId, setSourceId] = useState(THIS);
   const [shapeId, setShapeId] = useState(THIS);

@@ -180,8 +180,8 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
           a.type === 'lib/sync' ||
           a.type === 'preset/update' ||
           a.type === 'notice/undo' ||
-          ((a.type === 'preset/delete' || a.type === 'preset/rename') &&
-            next.library !== prev.library)
+          (a.type === 'preset/delete' && next.library !== prev.library) ||
+          (a.type === 'folder/delete-tree' && next.library.presets !== prev.library.presets)
         ) {
           liveStore.setPreview(null);
         }

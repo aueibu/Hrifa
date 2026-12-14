@@ -49,7 +49,7 @@ import { MinusIcon, PlusIcon, TrashIcon } from './icons';
 import { PatternsEditor, PositionalSection, positionalGroupIds } from './Positional';
 import { useSendHover } from './Send';
 import { SketchRow } from './SketchRow';
-import { DebouncedText, Num, Strip, Tip, severity, signed, useLab } from './ui';
+import { DebouncedText, Num, Strip, Tip, severity, signed, useLabSlow, useLiveSelect } from './ui';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -106,13 +106,17 @@ function Chip({
   onRaise: (tol: number) => void;
   group?: ChipGroupProps;
 }) {
-  const lab = useLab();
-  const isPicked = (c: ChordChip) =>
-    lab.chordPicked !== null &&
-    lab.chordPicked.size === c.memberIdx.length &&
-    c.memberIdx.every((i) => lab.chordPicked?.has(i));
+  const lab = useLabSlow();
   // a group is picked when ANY of its members is the picked chord
-  const picked = group ? group.members.some(isPicked) : isPicked(chip);
+  const picked = useLiveSelect((s) => {
+    const p = s.chordPick;
+    if (!p) {
+      return false;
+    }
+    const isPicked = (c: ChordChip) =>
+      p.size === c.memberIdx.length && c.memberIdx.every((i) => p.has(i));
+    return group ? group.members.some(isPicked) : isPicked(chip);
+  });
   const rootDeg = lab.base.rel.findIndex((r) => r.src === chip.rootIdx);
   const templateFamily = lab.state.templates.find((t) => t.text === chip.template)?.family;
   // the found chord as an item for the `-` popup and the right-click menu: its field notes, root first then upward
@@ -314,12 +318,12 @@ function cpsTemplate(g: CpsChord, labels: readonly string[]): string | null {
 
 /** A chip of the "Chords inside this CPS" rows: behaves like a ratio chip (stash +, `-` send, right-click, arming for hold 4). */
 function CpsChip({ g, labels }: { g: CpsChord; labels: readonly string[] }) {
-  const lab = useLab();
+  const lab = useLabSlow();
   const idx = g.members.map((m) => m.i);
-  const picked =
-    lab.chordPicked !== null &&
-    lab.chordPicked.size === idx.length &&
-    idx.every((i) => lab.chordPicked?.has(i));
+  const picked = useLiveSelect((s) => {
+    const p = s.chordPick;
+    return p !== null && p.size === idx.length && idx.every((i) => p.has(i));
+  });
   const common = g.common.map((x) => labels[x] ?? x).join('·');
   const name = cpsName(g, labels);
   const template = cpsTemplate(g, labels);
@@ -436,7 +440,7 @@ function CpsChip({ g, labels }: { g: CpsChord; labels: readonly string[] }) {
 
 /** The chords that exist inside a CPS (a combination product set): otonal and utonal chips, shown for the CPS method only. */
 function CpsChords() {
-  const { base, tab, state } = useLab();
+  const { base, tab, state } = useLabSlow();
   const { chordSort, chordSortReverse } = state.ui;
   const labels = useMemo(() => cpsFactorNames(tab.gen), [tab.gen]);
   const chords = useMemo(() => cpsChords(base.field), [base.field]);
@@ -493,7 +497,7 @@ function CpsChords() {
 }
 
 function TemplateEditor() {
-  const { state, dispatch, base } = useLab();
+  const { state, dispatch, base } = useLabSlow();
   const rows = state.templates;
   // bumped when a cleared ratios box is put back, so the box shows the kept text again
   const [rev, setRev] = useState(0);
@@ -595,7 +599,7 @@ function ChipGroup({
   id: string;
   onRaise: (tol: number) => void;
 }) {
-  const { base, state } = useLab();
+  const { base, state } = useLabSlow();
   const { expanded, toggle } = useGroupExpanded(id);
   const n = base.rel.length;
   const stepper = n ? state.shelf.sketch.rootDeg % n : 0;
@@ -637,7 +641,7 @@ function FamilyRow({
 }) {
   const id = foldId('fam', size, family);
   const { folded } = useFold(id);
-  const { base, state } = useLab();
+  const { base, state } = useLabSlow();
   const counts = useMemo(
     () => shapeCounts(row, base.field, base.repC),
     [row, base.field, base.repC]
@@ -697,7 +701,7 @@ function FamiliesGroup({
   onRaise: (tol: number) => void;
 }) {
   const { folded } = useFold('families');
-  const { base } = useLab();
+  const { base } = useLabSlow();
   const total = useMemo(
     () => shapeCounts(chips, base.field, base.repC),
     [chips, base.field, base.repC]
@@ -744,7 +748,7 @@ function SizeSection({
   onRaise: (tol: number) => void;
 }) {
   const { folded, toggle } = useFold(foldId('size', size));
-  const { base } = useLab();
+  const { base } = useLabSlow();
   const counts = useMemo(
     () => shapeCounts(inSize, base.field, base.repC),
     [inSize, base.field, base.repC]
@@ -772,7 +776,7 @@ function SizeSection({
 }
 
 export function ChordsPanel() {
-  const { an, state, dispatch, tab, base } = useLab();
+  const { an, state, dispatch, tab, base } = useLabSlow();
   const [editing, setEditing] = useState(false);
   const [library, setLibrary] = useState(false);
   const model = an.chords;

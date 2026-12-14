@@ -18,11 +18,22 @@ import {
   type KeyDiff,
 } from '../state/keysModes';
 import { chevronBox, fitView, layoutLabels, leaderEnds, type Box } from '../state/labelLayout';
+import { noteRender } from '../state/renderProbe';
 import { SVG_FS_LABEL } from '../state/typeScale';
 import { ChangeTicks, type TickSpec } from './ChangeTicks';
 import { RING_GAP, RingChevron } from './ModeRoot';
 import { useSendHover } from './Send';
-import { Hint, Num, Strip, Tip, useLab } from './ui';
+import {
+  Hint,
+  Num,
+  Strip,
+  Tip,
+  useLabSlow,
+  useLiveChord,
+  useLiveHover,
+  useLivePin,
+  useLiveSounding,
+} from './ui';
 import classes from './panels.module.css';
 
 /** The big ring's width on screen, px (22rem, `.bigKeySvg`), for the ticks' px-to-units factor. */
@@ -35,7 +46,12 @@ const BPAD = 50;
 
 /** The large comparison ring: four groups with four shapes (filled, plus, minus strike, dashed). */
 function BigKeyRing({ k, diff, label }: { k: KeyRingData; diff: KeyDiff; label: string }) {
-  const lab = useLab();
+  noteRender('BigKeyRing');
+  const lab = useLabSlow();
+  const liveHover = useLiveHover();
+  const livePin = useLivePin();
+  const liveSounding = useLiveSounding();
+  const liveChord = useLiveChord();
   const { field, repC, ratios } = lab.base;
   const at = (c: number, r = BR) => {
     const a = (c / repC) * 2 * Math.PI - Math.PI / 2;
@@ -105,7 +121,7 @@ function BigKeyRing({ k, diff, label }: { k: KeyRingData; diff: KeyDiff; label: 
             : dropped.has(i)
               ? 'dropped'
               : 'plain';
-        const sounding = lab.sounding.has(i);
+        const sounding = liveSounding.has(i);
         // the key's root is the mode root this key would give
         const isRoot = i === k.rootIdx;
         const label = places.get(i)!;
@@ -122,14 +138,14 @@ function BigKeyRing({ k, diff, label }: { k: KeyRingData; diff: KeyDiff; label: 
             onMouseLeave={() => lab.setHover(null)}
             onClick={(e) => {
               if (e.altKey) {
-                lab.setPin(lab.pin === i ? null : i);
+                lab.setPin(livePin === i ? null : i);
               }
             }}
           >
-            {lab.pin === i && <circle className={classes.pinRing} cx={p.x} cy={p.y} r={14} />}
-            {lab.hover === i && <circle className={classes.selRing} cx={p.x} cy={p.y} r={14} />}
+            {livePin === i && <circle className={classes.pinRing} cx={p.x} cy={p.y} r={14} />}
+            {liveHover === i && <circle className={classes.selRing} cx={p.x} cy={p.y} r={14} />}
             {sounding && <circle className={classes.bigKeyLit} cx={p.x} cy={p.y} r={11} />}
-            {lab.chord.has(i) && <circle className={classes.bigKeyChord} cx={p.x} cy={p.y} r={9} />}
+            {liveChord.has(i) && <circle className={classes.bigKeyChord} cx={p.x} cy={p.y} r={9} />}
             {isRoot && <RingChevron cx={BC} cy={BC} x={p.x} y={p.y} />}
             {kind === 'plain' && <circle className={classes.bigKeyPlain} cx={p.x} cy={p.y} r={3} />}
             {kind === 'common' && (
@@ -186,7 +202,7 @@ function KeyRing({
   onHover: (root: number | null) => void;
   onAct: (k: KeyRingData, e: ActEvent) => void;
 }) {
-  const lab = useLab();
+  const lab = useLabSlow();
   const { field, repC } = lab.base;
   const S = 56;
   const C = S / 2;
@@ -297,7 +313,8 @@ function KeyRing({
 }
 
 export function KeysPanel() {
-  const lab = useLab();
+  noteRender('KeysPanel');
+  const lab = useLabSlow();
   const { an, base } = lab;
   const [clicked, setClicked] = useState<ClickedKey | null>(null);
   const [hoverKey, setHoverKey] = useState<number | null>(null);
@@ -354,7 +371,8 @@ export function KeysPanel() {
   const onAct = (r: KeyRingData, e: ActEvent) => {
     if (e.altKey) {
       // Alt+click pins the key's root note, as Alt+click pins a note in every other view
-      lab.setPin(lab.pin === r.rootIdx ? null : r.rootIdx);
+      const pin = lab.liveStore.get().pin;
+      lab.setPin(pin === r.rootIdx ? null : r.rootIdx);
     } else if (e.ctrlKey || e.metaKey) {
       setClicked({ root: r.rootIdx, sig });
       lab.audio.playFieldScale(switchTo(r.idx, r.rootIdx).idx);

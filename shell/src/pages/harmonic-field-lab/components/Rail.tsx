@@ -4,7 +4,7 @@
  */
 import { useMemo } from 'react';
 import { chooseAxes3d, rankAxes3d, type AxisRank } from '../../../lib/harmonic-field';
-import type { Lab } from '../state/context';
+import type { LabSlow } from '../state/context';
 import { effectiveLatMode, isoOf, latAvail } from '../state/derive';
 import {
   DEFAULT_VIEWS,
@@ -16,12 +16,14 @@ import {
   type VizId,
   type VizView,
 } from '../state/layout';
+import type { LabLiveState } from '../state/liveStore';
+import { noteRender } from '../state/renderProbe';
 import { VIEW_TIP, type VizSettings } from '../state/vizState';
 import type { TipKey } from '../texts';
 import { PinIcon } from './icons';
 import { PinMenu } from './PinMenu';
 import { reachSummary } from './ReachView';
-import { Tip, useLab } from './ui';
+import { Tip, useLabSlow, useLiveSelect } from './ui';
 import classes from './lab.module.css';
 
 export type { PanelId } from '../state/layout';
@@ -47,8 +49,17 @@ export const panelLabel = (id: PanelId, view?: (id: VizId) => VizView) =>
 const panelTip = (id: PanelId, tip: TipKey, view: (id: VizId) => VizView): TipKey =>
   isViz(id) ? VIEW_TIP[view(id)] : tip;
 
+const isRoughnessSounding = (s: LabLiveState): boolean =>
+  s.sounding.size + s.soundingMarks.size + s.soundingGhosts.length > 0;
+
+function RoughnessSummary() {
+  noteRender('RoughnessSummary');
+  const sounding = useLiveSelect(isRoughnessSounding);
+  return <>{sounding ? 'sounding' : 'silent'}</>;
+}
+
 /** Rail summary of a visualizer: a live figure for its view. */
-function vizSummary(view: VizView, s: VizSettings, lab: Lab, ranks: AxisRank[]): string {
+function vizSummary(view: VizView, s: VizSettings, lab: LabSlow, ranks: AxisRank[]): string {
   switch (view) {
     case 'lattice':
       const mode = effectiveLatMode(
@@ -63,9 +74,7 @@ function vizSummary(view: VizView, s: VizSettings, lab: Lab, ranks: AxisRank[]):
     case 'dissonance':
       return `${lab.an.diss.dips.length} dips`;
     case 'roughness':
-      return lab.sounding.size + lab.soundingMarks.size + lab.soundingGhosts.length > 0
-        ? 'sounding'
-        : 'silent';
+      return isRoughnessSounding(lab.liveStore.get()) ? 'sounding' : 'silent';
     case 'iso':
       return `${
         new Set(
@@ -79,7 +88,7 @@ function vizSummary(view: VizView, s: VizSettings, lab: Lab, ranks: AxisRank[]):
   }
 }
 
-export function summaryOf(id: PanelId, lab: Lab, ranks: AxisRank[]): string {
+export function summaryOf(id: PanelId, lab: LabSlow, ranks: AxisRank[]): string {
   switch (id) {
     case 'chords':
       return lab.an.chords ? String(lab.an.chords.chordsAt(lab.state.ui.tol).length) : '–';
@@ -124,7 +133,8 @@ interface Props {
 }
 
 export function Rail({ panel, onPick, pinned, shown, onTogglePin, onPin }: Props) {
-  const lab = useLab();
+  noteRender('Rail');
+  const lab = useLabSlow();
   const viz = lab.viz;
   const { field, rep, idx } = lab.base;
   // Auto follows the best fit to the selected notes
@@ -158,7 +168,13 @@ export function Rail({ panel, onPick, pinned, shown, onTogglePin, onPin }: Props
                   onClick={() => onPick(p.id)}
                 >
                   <span className={classes.railLabel}>{label}</span>
-                  <span className={classes.railCount}>{summaryOf(p.id, lab, ranks)}</span>
+                  <span className={classes.railCount}>
+                    {isViz(p.id) && viz.view(p.id) === 'roughness' ? (
+                      <RoughnessSummary />
+                    ) : (
+                      summaryOf(p.id, lab, ranks)
+                    )}
+                  </span>
                 </button>
               </Tip>
               <Tip

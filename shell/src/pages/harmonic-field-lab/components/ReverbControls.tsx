@@ -1,7 +1,7 @@
 /**
  * The reverb part of the Sound settings popover (A1, H-31): preset, Mix, Load impulse and Remove custom impulse. The setting
  * (`ui.reverb`) is in the lab state; the loaded impulse (its name and length, a note when it was lost) is the shared
- * runtime store `audio/impulseStore.ts`; loading and removing go through the audio hook (`useLab().audio`). Without Web Audio
+ * runtime store `audio/impulseStore.ts`; loading and removing go through the audio hook (`useLabSlow().audio`). Without Web Audio
  * every control here is disabled and says so; the rest of the popover (Wave, Volume ...) stays usable.
  */
 import { useRef, useState } from 'react';
@@ -9,7 +9,7 @@ import { Slider, Text } from '@mantine/core';
 import { NativeSelect, Button } from '../../../ui';
 import { useImpulseState } from '../audio/impulseStore';
 import { DEFAULT_WET_MIX, REVERB_PRESETS, customLabel, type ReverbPreset } from '../audio/reverb';
-import { Tip, useLab } from './ui';
+import { Tip, useLabSlow } from './ui';
 import classes from './lab.module.css';
 
 const PRESET_LABEL: Record<ReverbPreset, string> = {
@@ -23,7 +23,7 @@ const PRESET_LABEL: Record<ReverbPreset, string> = {
 const ACCEPT = 'audio/*,.wav,.aif,.aiff,.mp3,.ogg';
 
 export function ReverbControls() {
-  const { state, dispatch, audio } = useLab();
+  const { state, dispatch, audio } = useLabSlow();
   const { reverb } = state.ui;
   const imp = useImpulseState();
   const [error, setError] = useState<string | null>(null);

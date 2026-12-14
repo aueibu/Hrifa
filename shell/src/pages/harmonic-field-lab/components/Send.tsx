@@ -22,6 +22,7 @@ import {
   type CompositeItem,
   type ItemInput,
 } from '../state/composites';
+import type { LabSlow } from '../state/context';
 import { useLabDeveloperOptions } from '../state/developerOptions';
 import { generateField, type GenSpec } from '../state/generate';
 import { ownerGen, ownerLabel, type LibSubset } from '../state/generatorLibrary';
@@ -60,7 +61,7 @@ import {
   type SendItem,
 } from '../state/sendStore';
 import { CompositeRing, centsOfNotes } from './CompositeRing';
-import { Num, useLab } from './ui';
+import { Num, useLabSlow } from './ui';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -145,9 +146,9 @@ export function compositeItemItem(it: CompositeItem): SendItem {
   };
 }
 
-/** The single note under the pointer in any ring, strip, lattice or table (`lab.hover`), as an item. */
-function noteItem(lab: ReturnType<typeof useLab>): SendItem | null {
-  const i = lab.hover;
+/** The single note under the pointer in any ring, strip, lattice or table (`lab.liveStore.get().hover`), as an item. */
+function noteItem(lab: LabSlow): SendItem | null {
+  const i = lab.liveStore.get().hover;
   const n = i === null ? undefined : lab.base.field[i];
   if (i === null || !n) {
     return null;
@@ -166,7 +167,7 @@ function noteItem(lab: ReturnType<typeof useLab>): SendItem | null {
  * at once: duplicates (already in the target, or repeated in the list) are skipped and summarized, never silently lost.
  */
 export function useSendTo() {
-  const lab = useLab();
+  const lab = useLabSlow();
   return useCallback(
     (items: SendItem | readonly SendItem[], to: number | 'new', mode?: SendMode) => {
       const m = mode ?? sendModeOf(lab.state.shelf.sketch);
@@ -254,7 +255,7 @@ function PopupRow({
   /** The popup's own Field | Exact choice. */
   mode: SendMode;
 }) {
-  const lab = useLab();
+  const lab = useLabSlow();
   const [dev] = useLabDeveloperOptions();
   const send = useSendTo();
   const p = useMemo(
@@ -355,7 +356,7 @@ function SendPopup({
   at: { x: number; y: number };
   mode: SendMode;
 }) {
-  const lab = useLab();
+  const lab = useLabSlow();
   const send = useSendTo();
   const list = lab.state.composites.list;
   const left = Math.max(8, Math.min(at.x + 14, window.innerWidth - 420));
@@ -416,7 +417,7 @@ function CompositeItems({
   mode?: SendMode;
   onPick: (id: number, shift: boolean) => void;
 }) {
-  const { state } = useLab();
+  const { state } = useLabSlow();
   return (
     <>
       {ids.map((id) => {
@@ -449,7 +450,7 @@ function CompositeItems({
 
 /** "Stash on shelf": the chord chips' second menu entry (the same as their + button). */
 function StashEntry({ item }: { item: SendItem }) {
-  const { dispatch } = useLab();
+  const { dispatch } = useLabSlow();
   return (
     <Menu.Item
       onClick={() => {
@@ -469,7 +470,7 @@ function StashEntry({ item }: { item: SendItem }) {
 
 /** "Send to composite" with the three most recent at the top, a divider, New composite and All composites. */
 function SendMenuBody({ item }: { item: SendItem }) {
-  const { state } = useLab();
+  const { state } = useLabSlow();
   const send = useSendTo();
   const [open, setOpen] = useState(false);
   const [all, setAll] = useState(false);
@@ -525,7 +526,7 @@ function SendMenuBody({ item }: { item: SendItem }) {
 
 /** The menu button of the shelf strip: send the ticked chords (each its own item) to a composite or a new one. */
 export function SendMany({ items, disabled }: { items: SendItem[]; disabled: boolean }) {
-  const { state } = useLab();
+  const { state } = useLabSlow();
   const send = useSendTo();
   return (
     <Menu position="bottom-start" withinPortal>
@@ -553,7 +554,7 @@ export function SendMany({ items, disabled }: { items: SendItem[]; disabled: boo
 
 /** Mounted once inside the provider: the `-` key, the right-click menu, the popup and the brief confirmation. */
 export function SendLayer() {
-  const lab = useLab();
+  const lab = useLabSlow();
   const view = useSendView();
   const send = useSendTo();
   const latest = useRef({ lab, send });

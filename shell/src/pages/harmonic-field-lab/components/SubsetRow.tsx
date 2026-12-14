@@ -11,7 +11,7 @@ import {
 } from '../../../ui';
 import { PICK_ED, PICK_ODD, resolveScale } from '../state/labState';
 import { ProductButton } from './ProductDialog';
-import { Hint, Num, Tip, useLab } from './ui';
+import { Hint, Num, Tip, useLabSlow } from './ui';
 import classes from './lab.module.css';
 
 function scaleOptions() {
@@ -33,7 +33,7 @@ function scaleOptions() {
 }
 
 export function SubsetRow() {
-  const { tab, base, dispatch } = useLab();
+  const { tab, base, dispatch } = useLabSlow();
   const options = useMemo(scaleOptions, []);
   const n = tab.sel.length;
   const root = n ? base.ratios[tab.sel[tab.mode]] : '–';

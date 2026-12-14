@@ -1,6 +1,6 @@
 /**
  * Composites panel (M8c step 2): one row per composite (number, name, merged note count, a small ring of the merged notes, an
- * item list you can open, Open as tab, Delete). Reads and writes the composites through `useLab()`; nothing is stored here.
+ * item list you can open, Open as tab, Delete). Reads and writes the composites through `useLabSlow()`; nothing is stored here.
  * Items are hover sources for the `-` popup and the right-click menu, like chips and slots.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -13,14 +13,14 @@ import { litIndex } from '../state/retuner';
 import { CompositeRing, centsOfNotes } from './CompositeRing';
 import { ChevronDownIcon, CloseIcon, PlusIcon } from './icons';
 import { compositeItemItem, useSendHover } from './Send';
-import { Num, Strip, Tip, useLab } from './ui';
+import { Num, Strip, Tip, useLabSlow } from './ui';
 import { ValueList } from './ValueList';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
 /** The name: click it to rename in place (Enter or leaving keeps it, Escape cancels); "Composite N" is automatic (muted italic). */
 function CompName({ c }: { c: Composite }) {
-  const { dispatch } = useLab();
+  const { dispatch } = useLabSlow();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(c.name);
   const done = (keep: boolean) => {
@@ -74,7 +74,7 @@ function CompName({ c }: { c: Composite }) {
  * ones included. Leaving, or the row going away under a resting pointer, clears it.
  */
 function useChordHover() {
-  const lab = useLab();
+  const lab = useLabSlow();
   const { base } = lab;
   const setChord = useRef(lab.setChord);
   setChord.current = lab.setChord;
@@ -165,7 +165,7 @@ function ItemRow({
   it: CompositeItem;
   onLight: (id: string | null, rootC?: number | null) => void;
 }) {
-  const { dispatch } = useLab();
+  const { dispatch } = useLabSlow();
   const hover = useSendHover(`ci:${c.id}:${it.id}`, () => compositeItemItem(it));
   const chord = useChordHover();
   const itemCents = it.pitches.map((p) => p.c);
@@ -225,7 +225,7 @@ function ItemRow({
 }
 
 function Row({ c }: { c: Composite }) {
-  const lab = useLab();
+  const lab = useLabSlow();
   const { dispatch, base } = lab;
   const [dev] = useLabDeveloperOptions();
   const [open, setOpen] = useState(false);
@@ -357,7 +357,7 @@ function Row({ c }: { c: Composite }) {
 }
 
 export function CompositesPanel() {
-  const { state, dispatch } = useLab();
+  const { state, dispatch } = useLabSlow();
   const { list, lastAdded, refusal } = state.composites;
   const added = lastAdded
     ? list.find((c) => c.id === lastAdded.composite)?.items.find((it) => it.id === lastAdded.item)

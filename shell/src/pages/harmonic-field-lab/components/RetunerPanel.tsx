@@ -27,7 +27,7 @@ import { cardFromTab } from '../state/retunerCards';
 import type { TipKey } from '../texts';
 import { FillCards } from './FillCards';
 import { ArrowDownIcon, ArrowUpIcon, HomeIcon, PlusIcon, TrashIcon } from './icons';
-import { CommitNumber, DebouncedText, Num, Row, Strip, Tip, signed, useLab } from './ui';
+import { CommitNumber, DebouncedText, Num, Row, Strip, Tip, signed, useLabSlow } from './ui';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -83,7 +83,7 @@ const heldText = (held: readonly RetHeld[]) =>
   held.map((h) => `${h.deg + 1}${"'".repeat(h.oct)}`).join(' ');
 
 function Cards({ r }: { r: RetState }) {
-  const { tab, dispatch } = useLab();
+  const { tab, dispatch } = useLabSlow();
   const candidate = useMemo(() => cardFromTab(tab), [tab]);
   return (
     <div className={classes.stack}>
@@ -181,7 +181,7 @@ function Cards({ r }: { r: RetState }) {
 }
 
 function Controls({ r }: { r: RetState }) {
-  const { dispatch } = useLab();
+  const { dispatch } = useLabSlow();
   const s = r.settings;
   const set = (a: Extract<Action, { type: 'ret/settings' }>) => dispatch(a);
   return (
@@ -697,7 +697,7 @@ function Drift({ r }: { r: RetState }) {
 }
 
 export function RetunerPanel() {
-  const { state } = useLab();
+  const { state } = useLabSlow();
   const r = state.retuner;
   return (
     <>

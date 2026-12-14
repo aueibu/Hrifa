@@ -1,11 +1,13 @@
 /** The field table: a compact block for the side column, and the full dense table in a large window. */
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Modal } from '@mantine/core';
 import { Checkbox, Button } from '../../../ui';
+import type { LabSlow } from '../state/context';
 import { fieldRowsOf, type FieldRow } from '../state/derive';
+import { noteRender } from '../state/renderProbe';
 import { PlayIcon, TableIcon } from './icons';
 import { RootGlyph, rootLabel, useModeRoot } from './ModeRoot';
-import { Num, Tip, rowHandlers, useLab } from './ui';
+import { Num, Tip, rowHandlers, useIsNotePinned, useIsNoteSounding, useLabSlow } from './ui';
 import mock from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -68,7 +70,7 @@ const val = (r: Row, k: SortKey): number | string => {
 
 /** The field rows with the "in the subset" flag from the current selection. */
 function useRows(): Row[] {
-  const { base } = useLab();
+  const { base } = useLabSlow();
   const rows = useMemo(() => fieldRowsOf(base.field, base.repC), [base.field, base.repC]);
   return useMemo(
     () => rows.map((r) => ({ ...r, on: base.selected.has(r.i) })),
@@ -76,8 +78,94 @@ function useRows(): Row[] {
   );
 }
 
+const FieldTableRow = memo(function FieldTableRow({
+  r,
+  modeRoot,
+  lab,
+}: {
+  r: Row;
+  modeRoot: number | null;
+  lab: LabSlow;
+}) {
+  const pinned = useIsNotePinned(r.i);
+  const lit = useIsNoteSounding(r.i);
+  return (
+    <tr
+      data-off={!r.on}
+      data-pin={pinned}
+      data-lit={lit}
+      onMouseEnter={() => lab.setHover(r.i)}
+      onMouseLeave={() => lab.setHover(null)}
+      tabIndex={0}
+      aria-label={`${r.ratio}${r.on ? ', in subset' : ''}${pinned ? ', pinned' : ''}${rootLabel(modeRoot, r.i)}`}
+      {...rowHandlers(lab, r.i)}
+    >
+      <td className={classes.l}>
+        <Checkbox
+          size="xs"
+          checked={r.on}
+          aria-label={`Include ${r.ratio}`}
+          onChange={() => lab.clickNote(r.i)}
+          onClick={(e) => e.stopPropagation()}
+        />
+      </td>
+      <td>
+        <Tip k="auditionNote" as="control">
+          <button
+            type="button"
+            className={classes.playBtn}
+            aria-label={`Play ${r.ratio}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              lab.audio.playNote(r.i);
+            }}
+          >
+            <PlayIcon />
+          </button>
+        </Tip>
+      </td>
+      <td>
+        <Num muted>{r.i}</Num>
+      </td>
+      <td className={classes.l}>
+        <span className={classes.ratioCell}>
+          {modeRoot === r.i && <RootGlyph />}
+          <Num>{r.ratio}</Num>
+        </span>
+      </td>
+      <td aria-label={r.topBottomName ?? 'none, an irrational note'}>
+        <Num>{r.topBottom ?? '—'}</Num>
+      </td>
+      <td aria-label={r.monzoName ?? 'monzo: none, an irrational note'}>
+        <Num>{r.monzo === 'irrational' ? '—' : r.monzo}</Num>
+      </td>
+      <td>
+        <Num>{r.tenney ?? '—'}</Num>
+      </td>
+      <td>
+        <Num>{r.cents.toFixed(2)}</Num>
+      </td>
+      <td>
+        <Num>{r.step.toFixed(2)}</Num>
+      </td>
+      <td>
+        <Num>{r.prime}</Num>
+      </td>
+      <td>
+        <Num>{r.odd}</Num>
+      </td>
+      <td className={classes.l}>
+        <Num>{r.vs12}</Num>
+      </td>
+      <td className={classes.l}>
+        <Num>{r.vsJI}</Num>
+      </td>
+    </tr>
+  );
+});
+
 export function FieldTable() {
-  const lab = useLab();
+  const lab = useLabSlow();
   const modeRoot = useModeRoot();
   const all = useRows();
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'i', dir: 1 });
@@ -124,78 +212,7 @@ export function FieldTable() {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr
-              key={r.i}
-              data-off={!r.on}
-              data-pin={lab.pin === r.i}
-              data-lit={lab.sounding.has(r.i)}
-              onMouseEnter={() => lab.setHover(r.i)}
-              onMouseLeave={() => lab.setHover(null)}
-              tabIndex={0}
-              aria-label={`${r.ratio}${r.on ? ', in subset' : ''}${lab.pin === r.i ? ', pinned' : ''}${rootLabel(modeRoot, r.i)}`}
-              {...rowHandlers(lab, r.i)}
-            >
-              <td className={classes.l}>
-                <Checkbox
-                  size="xs"
-                  checked={r.on}
-                  aria-label={`Include ${r.ratio}`}
-                  onChange={() => lab.clickNote(r.i)}
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </td>
-              <td>
-                <Tip k="auditionNote" as="control">
-                  <button
-                    type="button"
-                    className={classes.playBtn}
-                    aria-label={`Play ${r.ratio}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      lab.audio.playNote(r.i);
-                    }}
-                  >
-                    <PlayIcon />
-                  </button>
-                </Tip>
-              </td>
-              <td>
-                <Num muted>{r.i}</Num>
-              </td>
-              <td className={classes.l}>
-                <span className={classes.ratioCell}>
-                  {modeRoot === r.i && <RootGlyph />}
-                  <Num>{r.ratio}</Num>
-                </span>
-              </td>
-              <td aria-label={r.topBottomName ?? 'none, an irrational note'}>
-                <Num>{r.topBottom ?? '—'}</Num>
-              </td>
-              <td aria-label={r.monzoName ?? 'monzo: none, an irrational note'}>
-                <Num>{r.monzo === 'irrational' ? '—' : r.monzo}</Num>
-              </td>
-              <td>
-                <Num>{r.tenney ?? '—'}</Num>
-              </td>
-              <td>
-                <Num>{r.cents.toFixed(2)}</Num>
-              </td>
-              <td>
-                <Num>{r.step.toFixed(2)}</Num>
-              </td>
-              <td>
-                <Num>{r.prime}</Num>
-              </td>
-              <td>
-                <Num>{r.odd}</Num>
-              </td>
-              <td className={classes.l}>
-                <Num>{r.vs12}</Num>
-              </td>
-              <td className={classes.l}>
-                <Num>{r.vsJI}</Num>
-              </td>
-            </tr>
+            <FieldTableRow key={r.i} r={r} modeRoot={modeRoot} lab={lab} />
           ))}
         </tbody>
       </table>
@@ -203,9 +220,66 @@ export function FieldTable() {
   );
 }
 
+const FieldCompactRow = memo(function FieldCompactRow({
+  r,
+  modeRoot,
+  lab,
+}: {
+  r: Row;
+  modeRoot: number | null;
+  lab: LabSlow;
+}) {
+  noteRender(`FieldCompactRow:${r.i}`);
+  const pinned = useIsNotePinned(r.i);
+  const lit = useIsNoteSounding(r.i);
+  return (
+    <tr
+      data-off={!r.on}
+      data-pin={pinned}
+      data-lit={lit}
+      onMouseEnter={() => lab.setHover(r.i)}
+      onMouseLeave={() => lab.setHover(null)}
+      tabIndex={0}
+      aria-label={`${r.ratio}${r.on ? ', in subset' : ''}${pinned ? ', pinned' : ''}${rootLabel(modeRoot, r.i)}`}
+      {...rowHandlers(lab, r.i)}
+    >
+      <td>
+        <span
+          className={mock.inMark}
+          data-on={r.on}
+          role="img"
+          aria-label={r.on ? 'in subset' : 'not in subset'}
+        />
+      </td>
+      <td>
+        <span className={classes.ratioCell}>
+          {modeRoot === r.i && <RootGlyph />}
+          <Num>{r.ratio}</Num>
+        </span>
+      </td>
+      <td aria-label={r.topBottomName ?? 'none, an irrational note'}>
+        <Num>{r.topBottom ?? '—'}</Num>
+      </td>
+      <td aria-label={r.monzoName ?? 'monzo: none, an irrational note'}>
+        <Num>{r.monzo === 'irrational' ? '—' : r.monzo}</Num>
+      </td>
+      <td>
+        <Num>{r.tenney ?? '—'}</Num>
+      </td>
+      <td>
+        <Num>{r.cents.toFixed(1)}</Num>
+      </td>
+      <td>
+        <Num>{r.vs12}</Num>
+      </td>
+    </tr>
+  );
+});
+
 /** A dense field table for the side column under Step sizes: one line per note, scrolling inside a fixed box. */
 export function FieldCompact() {
-  const lab = useLab();
+  noteRender('FieldCompact');
+  const lab = useLabSlow();
   const modeRoot = useModeRoot();
   const fieldRows = useRows();
   const [open, setOpen] = useState(false);
@@ -255,47 +329,7 @@ export function FieldCompact() {
           </thead>
           <tbody>
             {fieldRows.map((r) => (
-              <tr
-                key={r.i}
-                data-off={!r.on}
-                data-pin={lab.pin === r.i}
-                data-lit={lab.sounding.has(r.i)}
-                onMouseEnter={() => lab.setHover(r.i)}
-                onMouseLeave={() => lab.setHover(null)}
-                tabIndex={0}
-                aria-label={`${r.ratio}${r.on ? ', in subset' : ''}${lab.pin === r.i ? ', pinned' : ''}${rootLabel(modeRoot, r.i)}`}
-                {...rowHandlers(lab, r.i)}
-              >
-                <td>
-                  <span
-                    className={mock.inMark}
-                    data-on={r.on}
-                    role="img"
-                    aria-label={r.on ? 'in subset' : 'not in subset'}
-                  />
-                </td>
-                <td>
-                  <span className={classes.ratioCell}>
-                    {modeRoot === r.i && <RootGlyph />}
-                    <Num>{r.ratio}</Num>
-                  </span>
-                </td>
-                <td aria-label={r.topBottomName ?? 'none, an irrational note'}>
-                  <Num>{r.topBottom ?? '—'}</Num>
-                </td>
-                <td aria-label={r.monzoName ?? 'monzo: none, an irrational note'}>
-                  <Num>{r.monzo === 'irrational' ? '—' : r.monzo}</Num>
-                </td>
-                <td>
-                  <Num>{r.tenney ?? '—'}</Num>
-                </td>
-                <td>
-                  <Num>{r.cents.toFixed(1)}</Num>
-                </td>
-                <td>
-                  <Num>{r.vs12}</Num>
-                </td>
-              </tr>
+              <FieldCompactRow key={r.i} r={r} modeRoot={modeRoot} lab={lab} />
             ))}
           </tbody>
         </table>

@@ -34,7 +34,24 @@ import { ghostKey } from '../state/ghosts';
 import type { VizId } from '../state/layout';
 import { SVG_FS_SMALL } from '../state/typeScale';
 import { ROUGH_REGISTERS, type RoughRegister } from '../state/vizState';
-import { Hint, Num, Row, Tip, useLab, useViz } from './ui';
+import {
+  Hint,
+  Num,
+  Row,
+  Tip,
+  useLabSlow,
+  useLiveChord,
+  useLiveChordHoverPitches,
+  useLiveHover,
+  useLivePin,
+  useLiveSelect,
+  useLiveSelected,
+  useLiveSounding,
+  useLiveSoundingGhosts,
+  useLiveSoundingMarks,
+  useLiveSoundingPitches,
+  useViz,
+} from './ui';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -138,11 +155,20 @@ const TAG = {
 } as const;
 
 export function RoughnessBody({ id }: { id: VizId }) {
-  const lab = useLab();
+  const lab = useLabSlow();
   const viz = useViz();
   const register: RoughRegister = viz.settings(id).register ?? 'shape';
   const { field, ratios, repC, repText } = lab.base;
-  const { sounding, soundingMarks, soundingGhosts, soundingPitches, chord } = lab;
+  const sounding = useLiveSounding();
+  const soundingMarks = useLiveSoundingMarks();
+  const soundingGhosts = useLiveSoundingGhosts();
+  const soundingPitches = useLiveSoundingPitches();
+  const chord = useLiveChord();
+  const chordHover = useLiveSelect((s) => s.chordHover);
+  const chordHoverPitches = useLiveChordHoverPitches();
+  const hover = useLiveHover();
+  const pin = useLivePin();
+  const selected = useLiveSelected();
   const baseHz = lab.state.ui.baseHz;
   // every sounding pitch as played (the real Hz, stacked octaves kept), one entry per pitch; the field-index sets are only
   // the fallback for a lit state that carries no pitches (they reduce a note into one repeat)
@@ -183,8 +209,6 @@ export function RoughnessBody({ id }: { id: VizId }) {
   const live = liveRaw.length ? liveRaw : EMPTY;
   const soundingTones = useFrameValue(live);
   // the hovered chord (the one source of truth is the lab's chord hover: chips, cards, rows, shelf slots, Sketch notes)
-  const chordHover = lab.state.chordHover;
-  const chordHoverPitches = lab.chordHoverPitches;
   const hoverTones = useMemo<Tone[]>(() => {
     if (chordHoverPitches?.length) {
       // the card's own pitches (stacked octaves kept); a label is the field note at the same place in the repeat
@@ -207,9 +231,8 @@ export function RoughnessBody({ id }: { id: VizId }) {
       : [];
   }, [chordHover, chordHoverPitches, field, ratios, repC]);
   // a hovered or pinned note is a one-note chord (silent)
-  const hoverNote =
-    lab.hover !== null && lab.hover >= 0 && lab.hover < field.length ? lab.hover : null;
-  const pinNote = lab.pin !== null && lab.pin >= 0 && lab.pin < field.length ? lab.pin : null;
+  const hoverNote = hover !== null && hover >= 0 && hover < field.length ? hover : null;
+  const pinNote = pin !== null && pin >= 0 && pin < field.length ? pin : null;
   const noteTone = (i: number | null): Tone[] =>
     i === null ? EMPTY : [{ c: field[i].c, label: ratios[i], idx: i }];
   const hoverNoteTones = useMemo(() => noteTone(hoverNote), [hoverNote, field, ratios]);
@@ -310,7 +333,6 @@ export function RoughnessBody({ id }: { id: VizId }) {
     [r]
   );
   const n = tones.length;
-  const selected = lab.selected;
   const lowC = n ? tones[0].c : 0;
   const lo = n ? Math.min(...r.curve.values) : 0;
   const hi = n ? Math.max(...r.curve.values) : 1;

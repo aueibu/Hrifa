@@ -21,7 +21,7 @@ import {
 } from '../state/jiReach';
 import { signedErrorTextColor } from '../state/tileColors';
 import { ChevronDownIcon } from './icons';
-import { CommitNumber, Num, Tip, signedCents, useLab } from './ui';
+import { CommitNumber, Num, Tip, signedCents, useLabSlow } from './ui';
 import classes from './panels.module.css';
 
 const arrow = (p: { fromDeg: number; toDeg: number; wrap: boolean }) =>
@@ -42,7 +42,7 @@ function Err({ x }: { x: number | null | undefined }) {
 const lineName = (l: ReachLine) => (l.overall ? `${l.limit}-limit` : `${l.limit}`);
 
 export function ReachBody() {
-  const lab = useLab();
+  const lab = useLabSlow();
   const { base } = lab;
   const { limit, tol } = lab.state.ui.reach;
   const setReach = (p: Partial<{ limit: number; tol: number }>) =>

@@ -32,12 +32,7 @@ Collapse finished milestones to 1 line before committing. Tick `[x]` only with `
 
 ### M4a: `LabLiveStore` extraction — done (2026-12-13; `H-46`, `state/liveStore.ts` via `createStore`, `LabSlowContext` + `LabLiveContext` + granular `useIsNote*`/`useLive*` selectors, `pointerEpoch` reset, `useLabAudio` `getChord()` +48 B; reviewed by: antigravity Carbon PASS)
 
-### M4b: Migrate hot consumers & redraw-guard verification
-- Scope: migrate high-node views and hot marks (`FieldPanel`, `ModesPanel`, `PairsPanel`, `ChordsPanel`, `KeysPanel`, `TunerStrip`, `RingStats`, `ShelfPanel`, `NoteMark`, lattices, `RoughnessView`, `DissonanceView`, `IsoView`, `EdoFitView`, `KeyboardDock`) to read slow state from `useLab()` and live state from `LabLiveStore` selectors; add redraw-guard test.
-- Acceptance:
-  - [ ] Redraw-guard test proves hovering/sounding a note does NOT re-render slow panels/tables and only updates subscribed hot marks
-  - [ ] Human trial on dev server confirms smooth hover/play feel
-- Human checkpoint after: yes
+### M4b: Migrate hot consumers & redraw-guard verification — done (2026-12-13; all 41 production HFL components migrated off `useLab()` onto `useLabSlow()` + granular live selectors, `state/renderProbe.ts` + `HarmonicFieldLab.redrawGuard.test.tsx` exact 0-redraw assertions, `LabProvider.tsx` preview-clear & `Rail.tsx` `summaryOf` fixes; reviewed by: antigravity Carbon PASS-WITH-HUMAN-CHECK; human approved 2026-12-13: "wow. that is so much smoother")
 
 ### M5: Dead-code, lint & doc hygiene + arc close
 - Scope: remove verified dead code (`ReachView` unreachable `data-outside` CSS, any confirmed unused exports in `persist.ts`/HFL, `HarmonicFieldLab.m8g` lint warnings, stale `"snapshot"` wording, `WORKBENCH-STEERING.md` line counts); replace `fromCharCode(97 + i)` step-size letters in `src/lib/harmonic-field/shape.ts` with prefix-free case pairs (`a`..`z` for 1–26, `Aa`..`Zz` for 27–702) + verify `RingStats` step-letter slot width; update `src/pages/harmonic-field-lab/ARCHITECTURE.md` and `DIGEST.md`; delete shipped items from `backlog/harmonic-field-lab.md` and `BACKLOG.md`.

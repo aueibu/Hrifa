@@ -17,7 +17,7 @@ import { MAX_TABS, WAVES, tabName, type Wave } from '../state/labState';
 import { DeveloperMenu } from './DeveloperMenu';
 import { BookIcon, CopyIcon, HomeIcon, PlayIcon, PlusIcon, SoundIcon, StopIcon } from './icons';
 import { ReverbControls } from './ReverbControls';
-import { CommitNumber, Hint, Tip, useLab } from './ui';
+import { CommitNumber, Hint, Tip, useLabSlow } from './ui';
 import classes from './lab.module.css';
 
 /** The Wave select's labels: Harmonic names the partials the sound really uses (7, or the Roughness Partials when the Developer option links them). */
@@ -26,7 +26,7 @@ const waveLabel = (w: Wave, partials: number): string =>
 
 /** One tab: a button that switches, double-click to rename (empty goes back to the automatic name), a close mark. */
 function TabButton({ index }: { index: number }) {
-  const { state, dispatch } = useLab();
+  const { state, dispatch } = useLabSlow();
   const t = state.tabs[index];
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -104,7 +104,7 @@ function TabButton({ index }: { index: number }) {
 }
 
 export function TopBar({ onGlossary }: { onGlossary: () => void }) {
-  const { state, dispatch, audio } = useLab();
+  const { state, dispatch, audio } = useLabSlow();
   const { ui } = state;
   const [dev] = useLabDeveloperOptions();
   const { scorerOpts } = state.retuner.settings;

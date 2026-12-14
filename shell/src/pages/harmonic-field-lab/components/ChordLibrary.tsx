@@ -69,7 +69,7 @@ import {
   SearchIcon,
 } from './icons';
 import { LibraryRingPanel, type LibraryRootsProps } from './LibraryRing';
-import { Hint, Num, Tip, useLab } from './ui';
+import { Hint, Num, Tip, useLabSlow, useLiveSelect } from './ui';
 import classes from './chordLibrary.module.css';
 import labClasses from './lab.module.css';
 
@@ -488,7 +488,7 @@ const clampSplit = (rem: number) => Math.min(SPLIT_MAX_REM, Math.max(SPLIT_MIN_R
 
 /** The body of the "Chord library" modal. */
 export function ChordLibrary() {
-  const lab = useLab();
+  const lab = useLabSlow();
   const { state, dispatch, base, audio } = lab;
   // While this dialog is open its sounding lights stay in the dialog: the lab-wide report (which every view behind the dialog listens
   // to) is held back, and the ring reads the audio hook's own channel. A sweep with a key held starts a sound per note, and a
@@ -506,10 +506,12 @@ export function ChordLibrary() {
   const snapLight = useCallback(() => audio.soundingSnapshot?.() ?? NO_SNAP, [audio]);
   const liveLight = useSyncExternalStore(subscribeLight, snapLight);
   const ownLight = audio.soundingSnapshot !== undefined;
-  const litSet = ownLight ? liveLight.idx : lab.sounding;
+  const labSounding = useLiveSelect((s) => (ownLight ? NO_SNAP.idx : s.sounding));
+  const labGhosts = useLiveSelect((s) => (ownLight ? NO_SNAP.ghosts : s.soundingGhosts));
+  const litSet = ownLight ? liveLight.idx : labSounding;
   const litGhosts = useMemo(
-    () => ghostsOf(base.field, base.repC, ownLight ? liveLight.ghosts : lab.soundingGhosts),
-    [base.field, base.repC, ownLight, liveLight.ghosts, lab.soundingGhosts]
+    () => ghostsOf(base.field, base.repC, ownLight ? liveLight.ghosts : labGhosts),
+    [base.field, base.repC, ownLight, liveLight.ghosts, labGhosts]
   );
   // the ring panel's width (rem): dragged here, kept in the lab's settings a moment after the pointer stops
   const [split, setSplit] = useState(() => clampSplit(state.ui.libSplit));

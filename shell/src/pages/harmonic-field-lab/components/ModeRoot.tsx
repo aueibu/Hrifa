@@ -4,12 +4,12 @@
  * for table rows. The root is the subset's mode root (`base.idx[base.mode]`); with no notes selected there is none.
  */
 import { MODE_ROOT_TIP } from '../texts';
-import { useLab } from './ui';
+import { useLabSlow } from './ui';
 import classes from './lab.module.css';
 
 /** The field index of the mode root, or null when nothing is selected. */
 export function useModeRoot(): number | null {
-  const { base } = useLab();
+  const { base } = useLabSlow();
   return base.idx.length ? (base.idx[base.mode % base.idx.length] ?? null) : null;
 }
 

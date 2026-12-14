@@ -4,11 +4,11 @@
  */
 import { Slider, Text } from '@mantine/core';
 import { HE_BLUR_MAX, HE_BLUR_MIN } from '../../../lib/harmonic-field';
-import { Tip, useLab } from './ui';
+import { Tip, useLabSlow } from './ui';
 import classes from './panels.module.css';
 
 export function HeBlurSlider() {
-  const lab = useLab();
+  const lab = useLabSlow();
   const s = lab.state.ui.heBlur;
   return (
     <Tip k="heBlur" as="control" block>

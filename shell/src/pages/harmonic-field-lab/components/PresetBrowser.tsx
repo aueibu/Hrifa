@@ -41,7 +41,7 @@ import {
 } from '../state/presetTree';
 import { DescriptionLine } from './DescriptionLine';
 import { CloseIcon } from './icons';
-import { Hint, Num, Tip, useLab } from './ui';
+import { Hint, Num, Tip, useLabSlow } from './ui';
 import descClasses from './description.module.css';
 import classes from './lab.module.css';
 
@@ -156,7 +156,7 @@ function EditRow({
   onDone: () => void;
   onMoved: (folder: string) => void;
 }) {
-  const { state } = useLab();
+  const { state } = useLabSlow();
   const [name, setName] = useState(node.label);
   const [folder, setFolder] = useState(node.folder);
   const [description, setDescription] = useState(node.description ?? '');
@@ -301,7 +301,7 @@ function FolderEditRow({
 
 /** A user preset's description line under the breadcrumb: click to edit in place; a faint prompt when it has none. */
 function UserPresetDescription({ preset }: { preset: UserPreset }) {
-  const { dispatch } = useLab();
+  const { dispatch } = useLabSlow();
   const [editing, setEditing] = useState(false);
   const description = preset.description ?? '';
   return (
@@ -323,7 +323,7 @@ function UserPresetDescription({ preset }: { preset: UserPreset }) {
 
 /** The line under the breadcrumb: a user preset's own description (editable), a built-in preset's fixed note (read-only). */
 function PresetDescription() {
-  const { state, owner } = useLab();
+  const { state, owner } = useLabSlow();
   const o = owner ? parseOwner(owner) : null;
   if (o?.kind === 'builtin') {
     const info = PRESETS.find((p) => p.name === o.ref)?.info;
@@ -347,7 +347,7 @@ function PresetDescription() {
  * Preset button and its popover (the crumb is a sibling of the control), so a click here cannot open the browser.
  */
 function CrumbName({ preset }: { preset: UserPreset }) {
-  const { state, dispatch } = useLab();
+  const { state, dispatch } = useLabSlow();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(preset.name);
   const [pending, setPending] = useState(false);
@@ -435,7 +435,7 @@ function CrumbName({ preset }: { preset: UserPreset }) {
 
 /** The full path of the tab's generator, as one muted line that wraps instead of cutting off, and under it its description. */
 export function PresetCrumb() {
-  const { state, owner } = useLab();
+  const { state, owner } = useLabSlow();
   const parts = owner ? ownerPath(state.library, owner) : [];
   const auto = owner ? parseOwner(owner)?.kind === 'untitled' : false;
   if (parts.length === 0) {
@@ -478,7 +478,7 @@ function RowRefusal({ children }: { children: ReactNode }) {
 }
 
 export function PresetBrowser() {
-  const { state, owner, modified, dispatch } = useLab();
+  const { state, owner, modified, dispatch } = useLabSlow();
   const lib = state.library;
   const uid = useId();
   const [opened, setOpened] = useState(false);

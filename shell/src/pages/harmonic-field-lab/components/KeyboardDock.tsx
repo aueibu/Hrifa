@@ -5,11 +5,13 @@ import { useLabDeveloperOptions } from '../state/developerOptions';
 import { linkedScaleOf } from '../state/linkedMelody';
 import { retunerLive } from '../state/retuner';
 import { ChevronDownIcon } from './icons';
-import { Num, Tip, useLab } from './ui';
+import { Num, Tip, useLabSlow, useLiveChord, useLiveSounding } from './ui';
 import classes from './lab.module.css';
 
 export function KeyboardDock({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  const { base, sounding, chord, setHover, audio, state } = useLab();
+  const { base, setHover, audio, state } = useLabSlow();
+  const sounding = useLiveSounding();
+  const chord = useLiveChord();
   const { keyboardMode, linkedMelody } = state.ui;
   const { shift, page, link } = state.keys;
   const melody = playsMelody(keyboardMode);

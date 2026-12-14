@@ -15,7 +15,7 @@ import { PinMenu } from './components/PinMenu';
 import { PANELS, Rail, panelLabel } from './components/Rail';
 import { SendLayer } from './components/Send';
 import { TopBar } from './components/TopBar';
-import { PinActionsContext, Tip, useLab } from './components/ui';
+import { PinActionsContext, Tip, useLabSlow } from './components/ui';
 import { Workspace } from './components/Workspace';
 import { LabProvider } from './state/LabProvider';
 import type { LabState } from './state/labState';
@@ -53,7 +53,7 @@ function useWidthRem(): number {
 }
 
 function Workbench() {
-  const { state, dispatch, viz } = useLab();
+  const { state, dispatch, viz } = useLabSlow();
   const { layout, ui } = state;
   const panel = ui.panel;
   const [glossary, setGlossary] = useState(false);

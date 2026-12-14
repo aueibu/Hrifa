@@ -23,7 +23,7 @@ import { CloseIcon, DownloadIcon, PlusIcon } from './icons';
 import { NoteMark } from './NoteMark';
 import { subsetItem } from './Send';
 import { RefLines, stripLeft } from './TunerStrip';
-import { Num, Strip, Tip, useLab } from './ui';
+import { Num, Strip, Tip, useLabSlow } from './ui';
 import classes from './lab.module.css';
 
 /** A saved subset's notes as a scale: in degree order from its own mode root (the same repair the loader applies to a stored mode). */
@@ -59,7 +59,7 @@ function NameCell({
   /** Pitches that resolve in the current field; shown as x/y when fewer than all. */
   found: number;
 }) {
-  const { dispatch } = useLab();
+  const { dispatch } = useLabSlow();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(saved.name);
   const done = (keep: boolean) => {
@@ -125,7 +125,7 @@ function NameCell({
 }
 
 export function SavedSubsets() {
-  const lab = useLab();
+  const lab = useLabSlow();
   const { state, tab, base, strip, dispatch, setPreview, storeFailed, audio } = lab;
   const { field, rep } = base;
   const { owner } = lab;

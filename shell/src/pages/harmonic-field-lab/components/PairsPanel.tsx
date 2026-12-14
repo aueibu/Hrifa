@@ -51,6 +51,7 @@ import { checkAddedPitch, type PairsColor } from '../state/labState';
 import { PAIRS_LABEL } from '../state/layout';
 import { parseFind } from '../state/pairsFind';
 import { colWidthCh } from '../state/pairsWidth';
+import { noteRender } from '../state/renderProbe';
 import {
   SIGNED_BANDS,
   signedBand,
@@ -63,7 +64,18 @@ import {
 } from '../state/tileColors';
 import { CloseIcon, ExpandIcon } from './icons';
 import { SignedErrorLegend } from './SignedErrorLegend';
-import { Num, Row, Strip, Tip, signed, useLab } from './ui';
+import {
+  Num,
+  Row,
+  Strip,
+  Tip,
+  signed,
+  useIsNoteHovered,
+  useIsNotePinned,
+  useIsNoteSounding,
+  useLabSlow,
+  useLiveSelect,
+} from './ui';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -108,17 +120,20 @@ interface CellProps {
   theory?: boolean;
   /** 0 = no search or pick active, 1 = this cell matches, 2 = it does not. */
   match: 0 | 1 | 2;
-  lit: boolean;
-  chord: boolean;
-  hot: boolean;
-  pinned: boolean;
+  srcA: number;
+  srcB: number;
   onEnter: (i: number, j: number) => void;
   onLeave: (i: number, j: number) => void;
   onPlay: (i: number, j: number) => void;
 }
 
 const Cell = memo(function Cell(p: CellProps) {
-  const { i, j, onEnter, onLeave, onPlay } = p;
+  const { i, j, srcA, srcB, onEnter, onLeave, onPlay } = p;
+  noteRender(`PairsCell:${i}:${j}`);
+  const lit = useLiveSelect((s) => s.sounding.has(srcA) && s.sounding.has(srcB));
+  const chord = useLiveSelect((s) => s.chord.has(srcA) && s.chord.has(srcB));
+  const hot = useLiveSelect((s) => s.hover === srcA || s.hover === srcB);
+  const pinned = useLiveSelect((s) => s.pin === srcA || s.pin === srcB);
   return (
     <button
       type="button"
@@ -129,10 +144,10 @@ const Cell = memo(function Cell(p: CellProps) {
       data-tile={p.tile || p.sev !== null ? p.look : undefined}
       style={p.tile ?? (p.sev !== null ? p.sevStyle : undefined)}
       data-match={p.match === 1 ? 'yes' : p.match === 2 ? 'no' : undefined}
-      data-lit={p.lit}
-      data-chord={p.chord}
-      data-hot={p.hot}
-      data-pin={p.pinned}
+      data-lit={lit}
+      data-chord={chord}
+      data-hot={hot}
+      data-pin={pinned}
       data-wrap={p.wrap}
       data-theory={p.theory || undefined}
       data-testid="matrix-cell"
@@ -158,30 +173,32 @@ const Cell = memo(function Cell(p: CellProps) {
 interface HeadProps {
   /** Position in the subset (0-based). */
   i: number;
+  src: number;
   /** The label when it is not the degree number (Beats view: the interval from 1/1). */
   text?: string;
   axis: 'row' | 'col';
-  hot: boolean;
-  pinned: boolean;
-  lit: boolean;
   onEnter: (i: number) => void;
   onLeave: (i: number) => void;
   onClick: (i: number, alt: boolean) => void;
 }
 
 const Head = memo(function Head(p: HeadProps) {
-  const { i, onEnter, onLeave, onClick } = p;
+  const { i, src, onEnter, onLeave, onClick } = p;
+  noteRender(`PairsHead:${i}`);
+  const hot = useIsNoteHovered(src);
+  const pinned = useIsNotePinned(src);
+  const lit = useIsNoteSounding(src);
   return (
     <button
       type="button"
       className={classes.mxHead}
       data-axis={p.axis}
-      data-hot={p.hot}
-      data-pin={p.pinned}
-      data-lit={p.lit}
+      data-hot={hot}
+      data-pin={pinned}
+      data-lit={lit}
       data-testid={`matrix-${p.axis}-head`}
       data-degree={i + 1}
-      aria-label={`Degree ${i + 1}${p.pinned ? ', pinned' : ''}`}
+      aria-label={`Degree ${i + 1}${pinned ? ', pinned' : ''}`}
       onMouseEnter={() => onEnter(i)}
       onMouseLeave={() => onLeave(i)}
       onFocus={() => onEnter(i)}
@@ -190,6 +207,78 @@ const Head = memo(function Head(p: HeadProps) {
     >
       <Num>{p.text ?? i + 1}</Num>
     </button>
+  );
+});
+
+const ContentRow = memo(function ContentRow({
+  g,
+  pairs,
+  color,
+  look,
+  tile,
+  picked,
+  sev,
+  onEnter,
+  onLeave,
+  onPick,
+}: {
+  g: { id: number; ratio: string | null; c: number; count: number; err: number };
+  pairs: readonly (readonly [number, number])[];
+  color: PairsColor;
+  look: string;
+  tile: CSSProperties | undefined;
+  picked: boolean;
+  sev: number;
+  onEnter: (id: number) => void;
+  onLeave: () => void;
+  onPick: (c: number) => void;
+}) {
+  noteRender(`PairsRow:${g.id}`);
+  const lit = useLiveSelect((s) => pairs.some(([a, b]) => s.sounding.has(a) && s.sounding.has(b)));
+  return (
+    <tr
+      data-testid="matrix-row"
+      data-lit={lit}
+      data-pick={picked}
+      onMouseEnter={() => onEnter(g.id)}
+      onMouseLeave={onLeave}
+    >
+      <td>
+        {color === 'interval' && (
+          <span
+            className={classes.mxSwatch}
+            style={tile}
+            data-tile={look}
+            data-testid="matrix-swatch"
+            aria-hidden="true"
+          />
+        )}
+        <button
+          type="button"
+          className={classes.mxRowBtn}
+          aria-pressed={picked}
+          onClick={() => onPick(g.c)}
+        >
+          <Num>{g.ratio ?? `${g.c.toFixed(1)} c`}</Num>
+        </button>
+      </td>
+      <td>
+        <Num muted>{g.c.toFixed(1)}</Num>
+      </td>
+      <td>
+        <Num>{g.count}</Num>
+      </td>
+      {color === 'error' && (
+        <td
+          className={classes.err}
+          data-sev={Math.abs(sev)}
+          data-dir={sev ? (g.err > 0 ? 'sharp' : 'flat') : undefined}
+          style={{ color: signedErrorTextColor(g.err) }}
+        >
+          <Num>{Math.abs(g.err) < 0.05 ? 'exact' : signed(g.err)}</Num>
+        </td>
+      )}
+    </tr>
   );
 });
 
@@ -224,7 +313,8 @@ function usePairsUi() {
 type PairsUi = ReturnType<typeof usePairsUi>;
 
 function PairsBody({ ui }: { ui: PairsUi; big?: boolean }) {
-  const lab = useLab();
+  noteRender('PairsBody');
+  const lab = useLabSlow();
   const { base, an } = lab;
   const m = an.pairs;
   const ctx = useRef({ lab, m });
@@ -356,6 +446,20 @@ function PairsBody({ ui }: { ui: PairsUi; big?: boolean }) {
     [look, dev.tileOutline, scheme]
   );
   const steps = useMemo(() => (m ? stepsTable(m) : []), [m]);
+  const groupPairs = useMemo(
+    () =>
+      m
+        ? m.groups.map((g) =>
+            g.cells.map((c) => [base.rel[c.from].src, base.rel[c.to].src] as const)
+          )
+        : [],
+    [m, base.rel]
+  );
+  const onRowLeave = useCallback(() => setRowHover(null), []);
+  const onRowPick = useCallback(
+    (c: number) => setPick((cur) => (cur !== null && Math.abs(cur - c) < 1e-6 ? null : c)),
+    [setPick]
+  );
 
   if (!m) {
     return (
@@ -413,21 +517,6 @@ function PairsBody({ ui }: { ui: PairsUi; big?: boolean }) {
           cov: pairCoverage(pickedGroup.cells, m.N),
         }
       : null;
-
-  // sounding: a cell lights when both of its notes sound; a table row when any of its cells does
-  const litCell = (i: number, j: number) =>
-    lab.sounding.has(rel[i].src) && lab.sounding.has(rel[j].src);
-  const litGroups = new Set<number>();
-  for (let i = 0; i < m.N; i++) {
-    for (let j = 0; j < m.N; j++) {
-      const c = m.cells[i][j];
-      if (c && litCell(i, j)) {
-        litGroups.add(c.group);
-      }
-    }
-  }
-  const chordHas = (i: number) => lab.chord.has(rel[i].src);
-  const pinOf = (i: number) => lab.pin === rel[i].src;
 
   const sevOfGroup = (g: number) => signedBand(m.groups[g].err);
   const cellLabel = (c: PairCell) =>
@@ -717,10 +806,8 @@ function PairsBody({ ui }: { ui: PairsUi; big?: boolean }) {
             <Head
               key={`c${j}`}
               i={j}
+              src={rel[j].src}
               axis="col"
-              hot={lab.hover === rel[j].src}
-              pinned={pinOf(j)}
-              lit={lab.sounding.has(rel[j].src)}
               onEnter={onHeadEnter}
               onLeave={onHeadLeave}
               onClick={onHeadClick}
@@ -733,10 +820,8 @@ function PairsBody({ ui }: { ui: PairsUi; big?: boolean }) {
             <Head
               key={`r${i}`}
               i={i}
+              src={rel[i].src}
               axis="row"
-              hot={lab.hover === rel[i].src}
-              pinned={pinOf(i)}
-              lit={lab.sounding.has(rel[i].src)}
               onEnter={onHeadEnter}
               onLeave={onHeadLeave}
               onClick={onHeadClick}
@@ -764,10 +849,8 @@ function PairsBody({ ui }: { ui: PairsUi; big?: boolean }) {
                   sevStyle={sevStyles[sevOfGroup(c.group) + 4]}
                   look={look}
                   match={active ? (matchKeys.has(i * m.N + j) ? 1 : 2) : 0}
-                  lit={litCell(i, j)}
-                  chord={chordHas(i) && chordHas(j)}
-                  hot={lab.hover === rel[i].src || lab.hover === rel[j].src}
-                  pinned={pinOf(i) || pinOf(j)}
+                  srcA={rel[i].src}
+                  srcB={rel[j].src}
                   onEnter={onEnter}
                   onLeave={onLeave}
                   onPlay={onPlay}
@@ -955,50 +1038,19 @@ function PairsBody({ ui }: { ui: PairsUi; big?: boolean }) {
         </thead>
         <tbody>
           {m.groups.map((g) => (
-            <tr
+            <ContentRow
               key={g.id}
-              data-testid="matrix-row"
-              data-lit={litGroups.has(g.id)}
-              data-pick={pickId === g.id}
-              onMouseEnter={() => setRowHover(g.id)}
-              onMouseLeave={() => setRowHover(null)}
-            >
-              <td>
-                {color === 'interval' && (
-                  <span
-                    className={classes.mxSwatch}
-                    style={tiles[g.id]}
-                    data-tile={look}
-                    data-testid="matrix-swatch"
-                    aria-hidden="true"
-                  />
-                )}
-                <button
-                  type="button"
-                  className={classes.mxRowBtn}
-                  aria-pressed={pickId === g.id}
-                  onClick={() => setPick(pickId === g.id ? null : g.c)}
-                >
-                  <Num>{g.ratio ?? `${g.c.toFixed(1)} c`}</Num>
-                </button>
-              </td>
-              <td>
-                <Num muted>{g.c.toFixed(1)}</Num>
-              </td>
-              <td>
-                <Num>{g.count}</Num>
-              </td>
-              {color === 'error' && (
-                <td
-                  className={classes.err}
-                  data-sev={Math.abs(sevOfGroup(g.id))}
-                  data-dir={sevOfGroup(g.id) ? (g.err > 0 ? 'sharp' : 'flat') : undefined}
-                  style={{ color: signedErrorTextColor(g.err) }}
-                >
-                  <Num>{Math.abs(g.err) < 0.05 ? 'exact' : signed(g.err)}</Num>
-                </td>
-              )}
-            </tr>
+              g={g}
+              pairs={groupPairs[g.id] ?? []}
+              color={color}
+              look={look}
+              tile={tiles[g.id]}
+              picked={pickId === g.id}
+              sev={sevOfGroup(g.id)}
+              onEnter={setRowHover}
+              onLeave={onRowLeave}
+              onPick={onRowPick}
+            />
           ))}
         </tbody>
       </table>

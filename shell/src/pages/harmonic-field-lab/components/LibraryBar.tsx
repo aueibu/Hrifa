@@ -14,11 +14,11 @@ import { ownerPath } from '../state/presetTree';
 import { CloseIcon } from './icons';
 import { FolderInput } from './PresetBrowser';
 import { RefLines, stripLeft } from './TunerStrip';
-import { Num, Tip, useLab } from './ui';
+import { Num, Tip, useLabSlow } from './ui';
 import classes from './lab.module.css';
 
 export function LibraryActions() {
-  const { state, tab, owner, modified, canUpdate, updateBlocker, dispatch } = useLab();
+  const { state, tab, owner, modified, canUpdate, updateBlocker, dispatch } = useLabSlow();
   const lib = state.library;
   const [formOpen, setFormOpen] = useState(false);
   const [copy, setCopy] = useState(false);
@@ -147,7 +147,7 @@ export function LibraryActions() {
 
 /** The review list behind Show removed: each affected subset as a strip, surviving pitches solid, removed ones dashed. */
 function RemovedReview() {
-  const { state, base } = useLab();
+  const { state, base } = useLabSlow();
   const n = state.notice;
   const [open, setOpen] = useState(false);
   if (!n || n.report.detail.length === 0) {
@@ -210,7 +210,7 @@ function RemovedReview() {
 }
 
 export function LibraryNotice() {
-  const { state, dispatch } = useLab();
+  const { state, dispatch } = useLabSlow();
   const n = state.notice;
   const [gone, setGone] = useState<object | null>(null);
   const [goneFork, setGoneFork] = useState<object | null>(null);

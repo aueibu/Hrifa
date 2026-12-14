@@ -25,7 +25,19 @@ import { TIPS } from '../texts';
 import type { SceneState } from './Lattice3D';
 import { ModeChevron, rootLabel, useModeRoot } from './ModeRoot';
 import { RingDot } from './ringMarks';
-import { Num, Row, Tip, noteHandlers, useLab, useViz } from './ui';
+import {
+  Num,
+  Row,
+  Tip,
+  noteHandlers,
+  useLabSlow,
+  useLiveChord,
+  useLiveHover,
+  useLivePin,
+  useLiveSelected,
+  useLiveSounding,
+  useViz,
+} from './ui';
 import { hasWebGL } from './webgl';
 import classes from './panels.module.css';
 
@@ -59,7 +71,12 @@ function Lattice2D({
   labels: boolean;
   mode: LatMode;
 }) {
-  const lab = useLab();
+  const lab = useLabSlow();
+  const hover = useLiveHover();
+  const pin = useLivePin();
+  const chordSet = useLiveChord();
+  const sounding = useLiveSounding();
+  const selected = useLiveSelected();
   const modeRoot = useModeRoot();
   const at = new Map(L.pts.map((p) => [p.i, p]));
   // crop the view to the points (and the axis key) so the lattice fills the panel
@@ -93,8 +110,8 @@ function Lattice2D({
         if (!pa || !pb) {
           return null;
         }
-        const chord = lab.chord.has(a) && lab.chord.has(b);
-        const both = lab.selected.has(a) && lab.selected.has(b);
+        const chord = chordSet.has(a) && chordSet.has(b);
+        const both = selected.has(a) && selected.has(b);
         return (
           <line
             key={j}
@@ -125,16 +142,16 @@ function Lattice2D({
           <circle key={`g${p.i}`} className={classes.ghost} cx={p.bx} cy={p.by} r={4.5} />
         ))}
       {L.pts.map((p) => {
-        const lit = lab.sounding.has(p.i);
-        const on = lab.selected.has(p.i);
+        const lit = sounding.has(p.i);
+        const on = selected.has(p.i);
         return (
           <g key={p.i} data-root={modeRoot === p.i ? 'true' : undefined}>
-            {lab.pin === p.i && <circle className={classes.pinRing} cx={p.x} cy={p.y} r={13} />}
-            {lab.hover === p.i && <circle className={classes.selRing} cx={p.x} cy={p.y} r={13} />}
+            {pin === p.i && <circle className={classes.pinRing} cx={p.x} cy={p.y} r={13} />}
+            {hover === p.i && <circle className={classes.selRing} cx={p.x} cy={p.y} r={13} />}
             {modeRoot === p.i && <ModeChevron x={p.x} y={p.y - 10} deg={90} scale={0.9} />}
             <RingDot
               kind={lit ? 'lit' : on ? 'on' : 'off'}
-              data-chord={lab.chord.has(p.i) ? 'true' : undefined}
+              data-chord={chordSet.has(p.i) ? 'true' : undefined}
               cx={p.x}
               cy={p.y}
               r={lit ? 9 : 6}
@@ -194,23 +211,26 @@ function Lattice3DView({
   big?: boolean;
   onError: () => void;
 }) {
-  const lab = useLab();
+  const lab = useLabSlow();
   const { field, rep, ratios } = lab.base;
   const root = useModeRoot();
   const data = useMemo(() => lattice3dOf(field, rep, axes), [field, rep, axes]);
-  const hover = lab.hover;
-  const pin = lab.pin;
+  const hover = useLiveHover();
+  const pin = useLivePin();
+  const chord = useLiveChord();
+  const sounding = useLiveSounding();
+  const selected = useLiveSelected();
   const scene = useMemo<SceneState>(
     () => ({
       hover,
       pin,
-      chord: lab.chord,
-      lit: lab.sounding,
-      on: lab.selected,
+      chord,
+      lit: sounding,
+      on: selected,
       labels,
       root,
     }),
-    [hover, pin, lab.chord, lab.sounding, lab.selected, labels, root]
+    [hover, pin, chord, sounding, selected, labels, root]
   );
   return (
     <Lattice3D
@@ -228,7 +248,7 @@ function Lattice3DView({
 
 export function LatticeBody({ id, big }: { id: VizId; big?: boolean }) {
   const viz = useViz();
-  const lab = useLab();
+  const lab = useLabSlow();
   const { field, rep, repText } = lab.base;
   const s = viz.settings(id);
   const [resetKey, setResetKey] = useState(0);
