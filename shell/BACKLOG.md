@@ -16,6 +16,7 @@ Unified actionable backlog for Hrifa (`shell/`). Reorganized **2026-12-10** into
 
 | Arc | State | Next Action | Pointer |
 | --- | --- | --- | --- |
+| `harmonic-link` | Active (Setup + C0) | M1 shared field/shelf core & `PitchContext`/`Preview`/`Emit` connectors | `arcs/harmonic-link/PROGRESS.md` |
 | `interval-placement` | Active (paused at M3) | Agree default workspace layout with human before M3 mock | `arcs/interval-placement/PROGRESS.md` |
 | `ratio-rhythm` | Active (M1–M2 done, D1 VM search done) | M3 JI catalog & `/ratio-rhythm` UI page | `arcs/ratio-rhythm/PROGRESS.md` |
 | `expressive-midi` | Next arc **approved 2026-12-09** | Strings (MusicNet/URMP/Bach10) CC1 swells + Piano (ASAP/MAESTRO) phrase curves → browser ONNX | `arcs/expressive-midi/PROPOSAL.next-arc.md` |
