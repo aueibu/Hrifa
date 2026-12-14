@@ -20,9 +20,9 @@ Ship the queued Harmonic Field Lab bug and visual polish fixes, eliminate hover 
 - Changing `src/theme/` tokens or `src/pages/composition-workbench/` files (except checking Workbench consumers of `parseCustom` and `PitchRing`).
 
 ## Milestones
-Collapse finished milestones to 1 line before committing. Tick `[x]` only with `PROGRESS.md` counts and a passing `RECEIPTS.md` (`GOVERNANCE-13`) or quoted human approval for manual boxes.
+Collapse finished milestones to 1 line before committing. Tick `[x]` only with `old/PROGRESS.polish-and-live-split.md` counts and a passing `old/RECEIPTS.polish-and-live-split.md` (`GOVERNANCE-13`) or quoted human approval for manual boxes.
 
-### C0: Context scan — done (2026-12-13, `DIGEST.md` written; active locks: none; cross-page consumers logged in `PROGRESS.md`)
+### C0: Context scan — done (2026-12-13, `old/DIGEST.polish-and-live-split.md` written; active locks: none; cross-page consumers logged in `old/PROGRESS.polish-and-live-split.md`)
 
 ### M1: Parsing, stash & test-hygiene fixes — done (2026-12-13; `customTokens` `"700 c"`, hotkey `tail` + Shelf subtitle, Sketch `fromSketch` root vs Chords card `t.mode`, `positional2` 30 s; reviewed by: antigravity Carbon PASS)
 
@@ -35,10 +35,10 @@ Collapse finished milestones to 1 line before committing. Tick `[x]` only with `
 ### M4b: Migrate hot consumers & redraw-guard verification — done (2026-12-13; all 41 production HFL components migrated off `useLab()` onto `useLabSlow()` + granular live selectors, `state/renderProbe.ts` + `HarmonicFieldLab.redrawGuard.test.tsx` exact 0-redraw assertions, `LabProvider.tsx` preview-clear & `Rail.tsx` `summaryOf` fixes; reviewed by: antigravity Carbon PASS-WITH-HUMAN-CHECK; human approved 2026-12-13: "wow. that is so much smoother")
 
 ### M5: Dead-code, lint & doc hygiene + arc close
-- Scope: remove verified dead code (`ReachView` unreachable `data-outside` CSS, any confirmed unused exports in `persist.ts`/HFL, `HarmonicFieldLab.m8g` lint warnings, stale `"snapshot"` wording, `WORKBENCH-STEERING.md` line counts); replace `fromCharCode(97 + i)` step-size letters in `src/lib/harmonic-field/shape.ts` with prefix-free case pairs (`a`..`z` for 1–26, `Aa`..`Zz` for 27–702) + verify `RingStats` step-letter slot width; update `src/pages/harmonic-field-lab/ARCHITECTURE.md` and `DIGEST.md`; delete shipped items from `backlog/harmonic-field-lab.md` and `BACKLOG.md`.
+- Scope: remove verified dead code (`ReachView` unreachable `data-outside` CSS, any confirmed unused exports in `persist.ts`/HFL, `HarmonicFieldLab.m8g` lint warnings, stale `"snapshot"` wording, `WORKBENCH-STEERING.md` line counts); replace `fromCharCode(97 + i)` step-size letters in `src/lib/harmonic-field/shape.ts` with prefix-free case pairs (`a`..`z` for 1–26, `Aa`..`Zz` for 27–702) + verify `RingStats` step-letter slot width; update `src/pages/harmonic-field-lab/ARCHITECTURE.md` and `old/DIGEST.polish-and-live-split.md`; delete shipped items from `backlog/harmonic-field-lab.md` and `BACKLOG.md`.
 - Checkpoint decisions (2026-12-13): Human chose prefix-free case pairs (`a`..`z`, `Aa`..`Az`, `Ba`..`Bz`, ..., `Zz`) for step-size labels (4+ sizes) to replace tofu overflow past 26 step sizes.
 - Acceptance:
-  - [x] Explicit human permission obtained (2026-12-13: "looks good!"); `corepack yarn check:hfl` passed (`163` files, `2435` tests) and `node scripts/gate-receipt.mjs check:hfl --arc harmonic-field-lab` wrote passing `RECEIPTS.md` (`7e7cc4920d37d8fb`)
+  - [x] Explicit human permission obtained (2026-12-13: "looks good!"); `corepack yarn check:hfl` passed (`163` files, `2435` tests) and `node scripts/gate-receipt.mjs check:hfl --arc harmonic-field-lab` wrote passing `old/RECEIPTS.polish-and-live-split.md` (`7e7cc4920d37d8fb`)
 - Human checkpoint after: yes (approved 2026-12-13)
 
 ## Stop-and-ask conditions

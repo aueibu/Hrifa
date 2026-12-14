@@ -19,7 +19,6 @@ Unified actionable backlog for Hrifa (`shell/`). Reorganized **2026-12-10** into
 | `interval-placement` | Active (paused at M3) | Agree default workspace layout with human before M3 mock | `arcs/interval-placement/PROGRESS.md` |
 | `ratio-rhythm` | Active (M1–M2 done, D1 VM search done) | M3 JI catalog & `/ratio-rhythm` UI page | `arcs/ratio-rhythm/PROGRESS.md` |
 | `expressive-midi` | Next arc **approved 2026-12-09** | Strings (MusicNet/URMP/Bach10) CC1 swells + Piano (ASAP/MAESTRO) phrase curves → browser ONNX | `arcs/expressive-midi/PROPOSAL.next-arc.md` |
-| `workbench` (`score-house-style`) | Closed 2026-12-12 | Archive via `node scripts/arc.mjs archive workbench score-house-style` before next workbench arc | `arcs/workbench/PROGRESS.md` |
 
 ---
 
