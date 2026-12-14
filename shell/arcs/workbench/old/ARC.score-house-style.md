@@ -16,7 +16,7 @@ Ship the human's locked **Score House Style** stable directly into Hrifa's live 
 - **Standard Bravura (`bravura`):** Unmodified `Bravura.woff2` noteheads, curved flags, and calligraphic dynamics.
 
 ## Preconditions
-- Human approved this `ARC.md` and defaults on 2026-12-12:
+- Human approved this `old/ARC.score-house-style.md` and defaults on 2026-12-12:
   - Default engraving style: **Serif House (`'serif'`)**, with **Sans (`'sans'`)** and **Bravura (`'bravura'`)** one click away in Score Display.
   - Score left-gutter track names match the active score style (`IBM Plex Serif` 450 in Serif House, `Jost` 400 in Sans House, UI sans in Standard Bravura); toolbars and footer readout stay in app UI font.
   - Standard Bravura dynamics match Engraving scale (`0.95 sp`) so switching styles compares glyphs without size jumps.
@@ -29,7 +29,7 @@ Ship the human's locked **Score House Style** stable directly into Hrifa's live 
 
 ## Milestones
 
-### C0: Context scan & Digest refresh — DONE (confirmed VexFlow 5 native `setFonts`/`setTextFonts` + `StaveNote.getFlagPosition()` exact alignment, 0 active locks in `LOCKS.md`, `DIGEST.md` written)
+### C0: Context scan & Digest refresh — DONE (confirmed VexFlow 5 native `setFonts`/`setTextFonts` + `StaveNote.getFlagPosition()` exact alignment, 0 active locks in `LOCKS.md`, `old/DIGEST.score-house-style.md` written)
 
 ### M1: Reproducible House Style font builder & bundled SIL-OFL assets — DONE (baked `BravuraHouseGlyphs.woff`, `BravuraHouseDynSerif.woff`, `BravuraHouseDynSans.woff` + 6 SIL-OFL text WOFF2s & OFLs; `houseStyleFonts.test.ts` 3/3 + CFF winding/Y-origin verified; Carbon `PASS`)
 
@@ -41,7 +41,7 @@ Ship the human's locked **Score House Style** stable directly into Hrifa's live 
   - [x] `corepack yarn vitest src/pages/composition-workbench/components/ScorePanel/ScorePanel.test.tsx` and `redrawGuard.page.test.tsx` pass
   - [x] Human visual check in live Hrifa Score View confirms noteheads, Boulez flags, Serif/Sans dynamics (after fixing Jost CFF overlap cutouts & `pp`/`ppp` kerning), and instant switching
   - [x] Independent Carbon reviewer `PASS`
-  - [x] End-of-arc `corepack yarn check:workbench` passes with human permission (`294/294` files, `3426/3426` tests) and `RECEIPTS.md` staged (`GOVERNANCE-13`, `GOVERNANCE-14`)
+  - [x] End-of-arc `corepack yarn check:workbench` passes with human permission (`294/294` files, `3426/3426` tests) and `old/RECEIPTS.score-house-style.md` staged (`GOVERNANCE-13`, `GOVERNANCE-14`)
 
 ## Stop-and-ask conditions
 - Any VexFlow 5 SVG font-override or stem-attachment mismatch that alters chord/beam geometry.
