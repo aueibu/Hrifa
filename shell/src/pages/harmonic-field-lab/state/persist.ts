@@ -473,17 +473,6 @@ export function toSnapshot(
       : {}),
   };
 }
-export const savedToSnapshot = (s: Saved): Snapshot => ({
-  ...toSnapshot({
-    gen: s.gen,
-    sel: [],
-    field: [],
-    mode: s.mode,
-    cmp: defaultCmp(),
-    pick: emptyPick(),
-  }),
-  selCents: s.selCents.slice(),
-});
 
 function sanitizeAxes(raw: unknown): AxisSpec[] {
   const list = Array.isArray(raw) ? raw : [];
@@ -706,12 +695,6 @@ export function sanitizeSubsets(raw: unknown): Saved[] {
     out.push({ id, name, gen: parts.gen, selCents: parts.selCents, mode: parts.mode });
   }
   return out;
-}
-export function saveSubsets(saved: Saved[]): boolean {
-  return writeJson(
-    KEY_SUBSETS,
-    saved.map((s) => ({ id: s.id, name: s.name, ...savedToSnapshot(s) }))
-  );
 }
 
 /* ---------------------------------------------------------------------------------------------- retuner */

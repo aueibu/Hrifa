@@ -36,10 +36,6 @@ Read only the ledger for your workstream (each stays compact and subsystem-group
 
 ## Sequenced Action Plan (As of 2026-12-13)
 
-### Next Immediate Polish Wave — Harmonic Field Lab Polish & `LabContext` Seams
-- **Bug & UI Sweep:** `FieldPanel` root chevron placement/direction; `parseCustom` accepting `700 c`; Mode grid right-edge `ok/N` cutoff; `SketchRow` tile height cap on large chords; mini `KeyRing` root markers; `=`/`+` hotkey + Shelf subtitle carrying `tail`; Split-mode stash `source.subset.root`; `KeysPanel` 14×14 legend icons; `positional2` 15 s timeout bump; `PitchRing` label swap/overlap polish.
-- **Structural Unblocker:** Split `LabContext` (slow field/subset/templates vs. live hover/pin/sounding) — removes hover lag, finishes the last `test-speed` win, and creates the `PitchContext / Preview / Emit` seams for Workbench integration.
-
 ### Major Feature Tracks *(Independent — pick next big bet)*
 - **A. Score Articulation, Expression & Export:** Dorico-style playback vs. notation gate lengths, per-note Piano Roll articulation markers, CC11 expression swells, per-object colors, MusicXML/MIDI/PDF export, full 2D skylines, and optional desktop SMuFL `.otf` + `.json` export of Hrifa Serif / Sans House Styles for Dorico & MuseScore 4. *(Pairs with Track B.)*
 - **B. Expressive MIDI Next Arc** *(approved 2026-12-09)*: Performance data (Strings CC1 swells + Piano phrase curves) → browser ONNX model.

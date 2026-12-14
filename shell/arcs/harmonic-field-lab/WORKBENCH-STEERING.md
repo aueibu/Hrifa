@@ -6,16 +6,16 @@ Status: **to review at the end of the harmonic-field-lab arc** (with the Final s
 
 Scouted state of the workbench arc: `arcs/workbench/ARC.md` and `PROGRESS.md` show the "One Stage" arc with M4a committed and M4b next. Line numbers below come from reading, not from running code.
 
-## Size of the lab (for reference, 2026-11-15, raw lines including blanks and comments)
+## Size of the lab (for reference, 2026-12-13, raw lines including blanks and comments)
 
 | Part | Code | Tests |
 |---|---|---|
-| `src/lib/harmonic-field/` | 5,445 | 2,849 |
-| `src/pages/harmonic-field-lab/` | 23,624 (components 11,589, state 8,676, audio 2,035, `texts.ts` 1,108) | 15,931 |
-| CSS in the page | 4,233 | |
-| For scale: `src/pages/composition-workbench/` | 39,083 | 25,580 |
+| `src/lib/harmonic-field/` | 9,461 | 5,825 |
+| `src/pages/harmonic-field-lab/` | 45,426 (components 24,724, state 13,837, audio 2,871, `texts.ts` 3,643) | 32,636 |
+| CSS in the page | 7,226 | |
+| For scale: `src/pages/composition-workbench/` | 105,757 | 72,563 |
 
-Hubs worth splitting first when the seams are drawn: `state/labState.ts` (1,359), `audio/useLabAudio.ts` (998), `components/ChordsPanel.tsx` (767), `components/Send.tsx` (751).
+Hubs worth splitting first when the seams are drawn: `state/labState.ts` (891), `audio/useLabAudio.ts` (1,196), `components/ChordsPanel.tsx` (1,009), `components/Send.tsx` (761).
 
 ## 1. Where the active workbench arc ends
 

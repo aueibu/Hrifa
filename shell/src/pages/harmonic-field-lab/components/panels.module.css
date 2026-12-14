@@ -3034,12 +3034,8 @@ p.inputError {
   gap: 0.25rem;
 }
 
-/* the unfolded pair rows (a pair outside the tolerance is the best pair shown alone, dimmed) */
+/* the unfolded pair rows */
 .spec tbody tr.reachPair {
   background: var(--panel-slot);
   cursor: pointer;
-}
-
-.spec tbody tr.reachPair[data-outside='true'] {
-  color: var(--text-muted);
 }

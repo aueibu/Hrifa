@@ -925,3 +925,44 @@ describe('parseCustom cents spacing', () => {
     expect(() => H.parseCustom('700 card', rep)).toThrow('Cannot read "card"');
   });
 });
+
+describe('stepLetter and analyzeSubset step letters', () => {
+  it('produces prefix-free ASCII case pairs and multi-prefix guards past 701', () => {
+    expect(H.stepLetter(0)).toBe('a');
+    expect(H.stepLetter(25)).toBe('z');
+    expect(H.stepLetter(26)).toBe('Aa');
+    expect(H.stepLetter(51)).toBe('Az');
+    expect(H.stepLetter(52)).toBe('Ba');
+    expect(H.stepLetter(99)).toBe('Cv');
+    expect(H.stepLetter(701)).toBe('Zz');
+    expect(H.stepLetter(702)).toMatch(/^[A-Z]*[a-z]$/);
+    expect(H.stepLetter(702)).toBe('AAa');
+
+    const seen = new Set<string>();
+    for (let i = 0; i <= 1000; i++) {
+      const tok = H.stepLetter(i);
+      expect(tok).toMatch(/^[A-Z]*[a-z]$/);
+      expect(seen.has(tok)).toBe(false);
+      seen.add(tok);
+    }
+  });
+
+  it('keeps L/M/s for <= 3 groups and decodes pattern uniquely for 40+ step sizes', () => {
+    const rep = P('2/1');
+    const c = [0];
+    for (let i = 0; i < 44; i++) {
+      c.push(c[c.length - 1] + 10 + i * 0.5);
+    }
+    const rel = c.map((cents) => H.centsNote(cents));
+    const a = H.analyzeSubset(rel, rep);
+    expect(a).not.toBeNull();
+    expect(a?.groups.length).toBe(45);
+    for (const g of a?.groups ?? []) {
+      expect(g.letter).toMatch(/^[A-Z]*[a-z]$/);
+    }
+    for (const l of a?.stepLetters ?? []) {
+      expect(l).toMatch(/^[A-Z]*[a-z]$/);
+    }
+    expect(a?.pattern.match(/[A-Z]*[a-z]/g)).toEqual(a?.stepLetters);
+  });
+});

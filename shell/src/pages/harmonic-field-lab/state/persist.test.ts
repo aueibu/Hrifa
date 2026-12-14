@@ -4,11 +4,14 @@ import { defaultGen } from './generate';
 import { restoreState } from './LabProvider';
 import {
   activeTab,
+  defaultCmp,
+  emptyPick,
   initialState,
   labReducer,
   makeTab,
   type Action,
   type LabState,
+  type Saved,
 } from './labState';
 import { DEFAULT_LAYOUT, type Layout } from './layout';
 import { loadLibrary, saveLibrary } from './libraryStore';
@@ -28,13 +31,31 @@ import {
   sanitizeTabs,
   saveLayout,
   saveSettings,
-  saveSubsets,
   saveTabs,
   toSnapshot,
 } from './persist';
 
 const run = (s: LabState, ...a: Action[]) => a.reduce(labReducer, s);
 const stored = (key: string) => JSON.parse(window.localStorage.getItem(key) ?? 'null') as unknown;
+const seedSubsets = (saved: Saved[]) =>
+  window.localStorage.setItem(
+    KEY_SUBSETS,
+    JSON.stringify(
+      saved.map((s) => ({
+        id: s.id,
+        name: s.name,
+        ...toSnapshot({
+          gen: s.gen,
+          sel: [],
+          field: [],
+          mode: s.mode,
+          cmp: defaultCmp(),
+          pick: emptyPick(),
+        }),
+        selCents: s.selCents.slice(),
+      }))
+    )
+  );
 
 beforeEach(() => window.localStorage.clear());
 afterEach(() => {
@@ -386,7 +407,6 @@ it('a failed write is reported by the save functions (storage full or blocked)',
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new Error('quota');
   });
-  expect(saveSubsets([])).toBe(false);
   expect(saveSettings(initialState().ui)).toBe(false);
   expect(saveLayout(DEFAULT_LAYOUT)).toBe(false);
 });
@@ -497,7 +517,7 @@ describe('generator library (generators.v1)', () => {
   });
 
   it('migrates the legacy list at load: every subset present, idempotent, no write, subsets.v1 untouched', () => {
-    saveSubsets(legacy());
+    seedSubsets(legacy());
     const raw = window.localStorage.getItem(KEY_SUBSETS);
     const a = loadLibrary();
     expect(a.origin).toBe('migrated');
@@ -512,14 +532,14 @@ describe('generator library (generators.v1)', () => {
   });
 
   it('after the first change generators.v1 is authoritative and subsets.v1 is left as a backup', () => {
-    saveSubsets(legacy());
+    seedSubsets(legacy());
     const s = run(restoreState(), { type: 'subset/delete', id: 's2' });
     expect(saveLibrary(s.library)).toBe(true);
     const raw = window.localStorage.getItem(KEY_SUBSETS);
     expect(loadLibrary().origin).toBe('stored');
     expect(loadLibrary().library.subsets.map((x) => x.id)).toEqual(['s1']);
     // the legacy list is not read again, and was not rewritten
-    saveSubsets([]);
+    seedSubsets([]);
     expect(loadLibrary().library.subsets.map((x) => x.id)).toEqual(['s1']);
     expect(raw).toContain('Pair');
   });
@@ -545,7 +565,7 @@ describe('generator library (generators.v1)', () => {
   });
 
   it('unreadable generators.v1 falls back to the legacy list', () => {
-    saveSubsets(legacy());
+    seedSubsets(legacy());
     window.localStorage.setItem(KEY_GENERATORS, '{not json');
     expect(loadLibrary().origin).toBe('migrated');
     window.localStorage.setItem(KEY_GENERATORS, JSON.stringify([1, 2]));

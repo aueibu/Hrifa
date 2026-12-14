@@ -63,16 +63,17 @@ describe('M8g Chords panel', () => {
     // the Sketch tiles: a field note is data-sev 0 (solid blue, neutral wash); an offset has its own severity
     const tiles = within(sketch()).getAllByRole('listitem');
     expect(tiles.length).toBeGreaterThan(1);
-    tiles.forEach((t) => {
-      if (t.getAttribute('data-found') === 'true') {
-        expect(t.getAttribute('data-sev')).toBe('0');
-      } else if (/nearest field note/.test(t.getAttribute('aria-label') ?? '')) {
-        expect(Number(t.getAttribute('data-sev'))).toBeGreaterThan(0);
-        // the sign is written against its value, with no space: `+73.6 c to` / `−73.6 c to`
-        expect(t.textContent).toMatch(/[+−]\d+\.\d c to/);
-        expect(t.textContent).not.toMatch(/[+−] \d/);
-      }
-    });
+    const found = tiles.filter((t) => t.getAttribute('data-found') === 'true');
+    const outside = tiles.filter(
+      (t) =>
+        t.getAttribute('data-found') !== 'true' &&
+        /nearest field note/.test(t.getAttribute('aria-label') ?? '')
+    );
+    expect(found.map((t) => t.getAttribute('data-sev'))).toEqual(found.map(() => '0'));
+    expect(outside.every((t) => Number(t.getAttribute('data-sev')) > 0)).toBe(true);
+    // the sign is written against its value, with no space: `+73.6 c to` / `−73.6 c to`
+    expect(outside.every((t) => /[+−]\d+\.\d c to/.test(t.textContent ?? ''))).toBe(true);
+    expect(outside.some((t) => /[+−] \d/.test(t.textContent ?? ''))).toBe(false);
     // hold 4 on a CPS chip arms its template and leaves the root
     await pickPreset('Hexany (1 3 5 7, choose 2)');
     fireEvent.change(template(), { target: { value: '10:12:15' } });

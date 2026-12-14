@@ -38,8 +38,8 @@ Collapse finished milestones to 1 line before committing. Tick `[x]` only with `
 - Scope: remove verified dead code (`ReachView` unreachable `data-outside` CSS, any confirmed unused exports in `persist.ts`/HFL, `HarmonicFieldLab.m8g` lint warnings, stale `"snapshot"` wording, `WORKBENCH-STEERING.md` line counts); replace `fromCharCode(97 + i)` step-size letters in `src/lib/harmonic-field/shape.ts` with prefix-free case pairs (`a`..`z` for 1–26, `Aa`..`Zz` for 27–702) + verify `RingStats` step-letter slot width; update `src/pages/harmonic-field-lab/ARCHITECTURE.md` and `DIGEST.md`; delete shipped items from `backlog/harmonic-field-lab.md` and `BACKLOG.md`.
 - Checkpoint decisions (2026-12-13): Human chose prefix-free case pairs (`a`..`z`, `Aa`..`Az`, `Ba`..`Bz`, ..., `Zz`) for step-size labels (4+ sizes) to replace tofu overflow past 26 step sizes.
 - Acceptance:
-  - [ ] Explicit human permission obtained; `corepack yarn check:hfl` passes and `node scripts/gate-receipt.mjs check:hfl --arc harmonic-field-lab` writes passing `RECEIPTS.md`
-- Human checkpoint after: yes
+  - [x] Explicit human permission obtained (2026-12-13: "looks good!"); `corepack yarn check:hfl` passed (`163` files, `2435` tests) and `node scripts/gate-receipt.mjs check:hfl --arc harmonic-field-lab` wrote passing `RECEIPTS.md` (`7e7cc4920d37d8fb`)
+- Human checkpoint after: yes (approved 2026-12-13)
 
 ## Stop-and-ask conditions
 - A criterion fails after 2 builder attempts.

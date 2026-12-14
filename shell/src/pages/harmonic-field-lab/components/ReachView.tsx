@@ -310,7 +310,6 @@ export function ReachBody() {
                         data-from={p.fromDeg + 1}
                         data-to={p.toDeg + 1}
                         data-wrap={p.wrap}
-                        data-outside={t.pairs.length === 0 ? true : undefined}
                         onMouseEnter={() => light(p, t.ratio, t.cents)}
                         onMouseLeave={() => unlight()}
                         onClick={() => play(p)}

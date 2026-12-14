@@ -60,6 +60,23 @@ export interface SubsetAnalysis {
   meanTenney: number | null;
 }
 
+/**
+ * Prefix-free, letter-only step-size label for index `i >= 0` (used when a subset has >= 4 step sizes):
+ * 0..25 -> `'a'..'z'`, 26..701 -> `'Aa'..'Zz'`, >= 702 -> bijective base-26 uppercase prefix + final lowercase letter.
+ */
+export function stepLetter(i: number): string {
+  const n = Number.isFinite(i) ? Math.max(0, Math.floor(i)) : 0;
+  const low = String.fromCharCode(97 + (n % 26));
+  let q = Math.floor(n / 26);
+  let prefix = '';
+  while (q > 0) {
+    q--;
+    prefix = String.fromCharCode(65 + (q % 26)) + prefix;
+    q = Math.floor(q / 26);
+  }
+  return prefix + low;
+}
+
 /** rel = rotateSubset(...). Steps, step-size groups with letters, pattern, structure, prime limit, mean Tenney height. */
 export function analyzeSubset(rel: Note[], rep: Note): SubsetAnalysis | null {
   const N = rel.length;
@@ -72,7 +89,7 @@ export function analyzeSubset(rel: Note[], rep: Note): SubsetAnalysis | null {
   const letters =
     groups.length <= 3
       ? ['L', 'M', 's'].filter((_, i) => groups.length === 3 || i !== 1)
-      : groups.map((_, i) => String.fromCharCode(97 + i));
+      : groups.map((_, i) => stepLetter(i));
   groups.forEach((g, i) => {
     g.letter = letters[i];
   });

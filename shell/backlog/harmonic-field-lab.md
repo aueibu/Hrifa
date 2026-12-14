@@ -5,26 +5,14 @@ Actionable items for `src/pages/harmonic-field-lab/` and `src/lib/harmonic-field
 ---
 
 ## 1. Quick-Win Bugs & UI Polish
-- [bug] **`FieldPanel` root chevron placement & direction** — `FieldPanel.tsx:165,275` renders `<RootGlyph />` (`display: block`, right-pointing arrow) after `<Num>{r.ratio}</Num>` inside `<td>`, dropping it below the ratio and pointing away. *(2026-11-15)*
-- [bug] **`parseCustom` rejects `700 c` spacing** — `parseInterval` & Pairs/Relative accept `nnn.n c`, but `generators.ts:96` (`parseCustom`) and `generate.ts:181` split on `/[\s,]+/`, splitting `"700 c"` into ratio `700/1` + error `"c"`. *(2026-11-15)*
-- [bug] **Right side of Mode grid (`ok/N`) cut off** — `panels.module.css:419` gives `.modeTotalCol` only `2rem` (`1.75rem` after padding), clipping `10/10` and `12/12` in `ModesPanel.tsx`. *(2026-11-15)*
-- [bug] **`SketchRow` tiles grow box vertically on large chords** — `panels.module.css:1590` wraps `.sketchNote` tiles with no height cap or scroll, expanding `.sketch` vertically. *(2026-11-15)*
-- [bug] **Carry positional `tail` to `=`/`+` hotkey stash & Shelf subtitle** — Click stash and Composites carry `tail`, but `useLabAudio.ts:1064` omits `tail` and `ShelfPanel.tsx:288` does not display `chord.tail`. *(2026-11-15)*
-- [bug] **Split mode stash saves tab mode root instead of sketch root** — `labState.ts:809` saves `source.subset.root` from `t.mode` instead of `sk.rootDeg`, so `reloadChord`, `transpose`, and unlinked Split mode ignore the sketch root. *(2026-11-15)*
-- [bug] **Ratio numbers on Pitch Ring swap/overlap in dense fields** — `PitchRing/labelLayout.ts` `SHIFTS` can slide labels past neighbors (swapping visual order) and dense fields hit the `crowded: true` overlap fallback. *(2026-11-15)*
-- [polish] **Show root markers on mini `KeyRing` rings** — `BigKeyRing` renders `<RingChevron />`, but the small `KeyRing` SVGs in `KeysPanel.tsx:254-272` omit the root marker. *(2026-11-15)*
-- [polish] **`KeysPanel` legend glyphs off 1:1 icon grid** — `KeysPanel.tsx:377,383,395,407` use `viewBox="0 0 14 14"`; align to 12×12 or 16×16 per `UI-RULES.md`. *(2026-11-30)*
-- [bug] **Raise `HarmonicFieldLab.positional2` timeout** — Still capped at `15_000` ms (below the 20 s default) and risks CI flake on slow GitHub runners. *(2026-12-02)*
-- [polish] **Verify Chords font size across DPI / browser zoom** — Migrated to `rem` Mantine tokens (`b117aebd`, `0f9e6850`); verify visually across work vs. home displays. *(2026-11-13)*
 - [polish] **`Stack with` from unpinned panel switcher & stack order** — Currently available only between already-pinned panels, and stacking `viz1` places it at the bottom rather than top. *(2026-11-15)*
 
 ---
 
 ## 2. Performance, Seams & Architecture
-- [perf] **Split `LabContext` (slow vs. live hover/sounding) & per-note subscriptions** — `LabProvider` rebuilds one `Lab` object on every hover/sound tick, re-rendering 37 `useLab()` consumers (including 313-row tables). Split slow state (field/subset/templates) from live state (`hover`/`pin`/`sounding`/chord highlight), add tiny `useSyncExternalStore` subscriptions for hot marks, and measure whether high-node views (Modes, Pairs, Field table, Lattices) ever need canvas. *(2026-11-16 / 2026-11-17)*
-- [feature] **Workbench integration seams arc (`WORKBENCH-STEERING.md`)** — Extract external `LabStore` with selectors, move `generateField`/`deriveBase`/shelf types into `src/lib/harmonic-field/`, define `PitchContext / Preview / Emit` contracts, and port one low-coupling panel (Shelf or Voicing) as a proof. *(2026-11-15 / 2026-11-18)*
+- [feature] **Workbench integration seams arc (`WORKBENCH-STEERING.md`)** — Extract external `LabStore` with selectors, move `generateField`/`deriveBase`/shelf types into `src/lib/harmonic-field/`, define `PitchContext / Preview / Emit` contracts, and port one low-coupling panel (Shelf or Voicing) as a proof (slow vs. live `LabLiveStore` split shipped in `H-46`). *(2026-11-15 / 2026-11-18)*
 - [debt] **Adopt shared UI kit & shared `ringMarks`** — Move remaining hand-drawn circles (`KeysPanel`, `CompositeRing`, `DissonanceView`, `EdoFitView`, `IsoView`, `NoteMark`, `RoughnessView`, `ShelfPanel`, `.stripGhost`, duplicate `.svgLabel`) onto shared `ringMarks`, and adopt promoted `src/ui/` kit tokens. *(2026-11-14 / 2026-11-17)*
-- [debt] **Dead code, `knip.json`, and glossary cleanup** — Remove unused exports (`chosenPattern`, `loadSubsets`/`saveSubsets`, `savedToSnapshot`, `ownerCrumbs`, `canStackWith`, `KeyboardIcon`, `SaveIcon`, `FIFTHS_DEFAULT_GEN`, `templateLabel`, `melakartaDesc`, `modeMatrix`, `MAX_STEP`), retired glossary entries (`scaleTable`, `methodParams`, `chordExact`), `"snapshot"` wording, `ReachView` unreachable `data-outside` CSS, `HarmonicFieldLab.m8g` lint warnings, and refresh stale `WORKBENCH-STEERING.md` line counts. *(2026-11-15 / 2026-11-18)*
+- [debt] **`knip.json` audit** — Run a `knip` dead-code pass once remaining shared seams settle (verified HFL dead-code, `ReachView` `data-outside`, `persist.ts` legacy writers, `m8g` lint warnings, and `WORKBENCH-STEERING.md` counts cleaned up 2026-12-13). *(2026-11-15 / 2026-12-13)*
 
 ---
 
