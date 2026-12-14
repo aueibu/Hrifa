@@ -5,6 +5,15 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { mulNotes } from '../../../lib/harmonic-field';
+import { pitchToCents } from '../../../lib/pitch-output/pitch';
+import {
+  pitchToNote,
+  type HarmonicSeams,
+  type PitchContext,
+  type PreviewTargetSpec,
+} from '../../../lib/pitch-output/seams';
+import type { PreviewTarget } from '../audio/plan';
+import { SHORTCUTS } from '../audio/shortcuts';
 import { useLabAudio } from '../audio/useLabAudio';
 import { loadComposites, saveComposites } from './compositeStore';
 import {
@@ -391,6 +400,93 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
     [state.layout, state.ui.viz, dispatch]
   );
 
+  const tabLabel = tab.gen.preset || autoName(tab.gen);
+  const pitchContext = useMemo<PitchContext>(
+    () => ({
+      field: base.field,
+      rep: base.rep,
+      subsetIndices: base.idx,
+      mode: base.mode,
+      rootCents: base.rootC,
+      refHz: state.ui.baseHz,
+      label: tabLabel,
+    }),
+    [base.field, base.rep, base.idx, base.mode, base.rootC, state.ui.baseHz, tabLabel]
+  );
+
+  type PitchPreviewTarget = Extract<PreviewTarget, { kind: 'pitches' }>;
+  const lastPreviewHoverRef = useRef<PitchPreviewTarget | null>(null);
+  const seams = useMemo<HarmonicSeams>(() => {
+    const toAudioPreviewTarget = (target: PreviewTargetSpec): PitchPreviewTarget => ({
+      kind: 'pitches',
+      key: target.id ?? target.pitches.map((p) => pitchToCents(p).toFixed(4)).join(','),
+      cents: target.pitches.map(pitchToCents),
+      ...(target.lightPitches ? { light: target.lightPitches.map(pitchToCents) } : {}),
+      ...(target.chordIds ? { chords: target.chordIds } : {}),
+    });
+    return {
+      pitchContext,
+      preview: {
+        // HFL host previews use the lab's active baseHz and voice gain settings (`audio.playCents` / `holdPreview`).
+        play: (target) => {
+          const cents = target.pitches.map(pitchToCents);
+          const light = target.lightPitches?.map(pitchToCents);
+          audio.playCents(cents, light, target.chordIds);
+        },
+        stop: (id) => {
+          if (id === undefined) {
+            audio.stopAll();
+          } else {
+            audio.releasePreview(id);
+          }
+        },
+        setHover: (target) => {
+          if (target === null) {
+            if (lastPreviewHoverRef.current) {
+              audio.clearPreviewTarget(lastPreviewHoverRef.current);
+              lastPreviewHoverRef.current = null;
+            }
+            return;
+          }
+          const pt = toAudioPreviewTarget(target);
+          lastPreviewHoverRef.current = pt;
+          audio.setPreviewTarget(pt);
+        },
+        clearHover: (target) => {
+          const pt = toAudioPreviewTarget(target);
+          audio.clearPreviewTarget(pt);
+          if (lastPreviewHoverRef.current && lastPreviewHoverRef.current.key === pt.key) {
+            lastPreviewHoverRef.current = null;
+          }
+        },
+        hold: (target) => {
+          const id = target.id ?? 'seams-hold';
+          const pt = toAudioPreviewTarget(target);
+          audio.setPreviewTarget(pt);
+          audio.holdPreview(id, SHORTCUTS.holdOwn);
+          return () => {
+            audio.releasePreview(id);
+            audio.clearPreviewTarget(pt);
+          };
+        },
+      },
+      emit: {
+        // HFL host emits stash under the lab's active `baseHz` and `modePlayback` frame (`shelf/stash` in `labState.ts`).
+        emitChord: (payload) => {
+          dispatch({
+            type: 'shelf/stash',
+            stash: {
+              name: payload.name,
+              pitches: payload.pitches.map(pitchToNote),
+              template: payload.template ?? null,
+              date: new Date().toISOString(),
+            },
+          });
+        },
+      },
+    };
+  }, [pitchContext, audio, dispatch]);
+
   const slow = useMemo<LabSlow>(
     () => ({
       state,
@@ -417,6 +513,7 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
       updateBlocker,
       canUpdate: updateBlocker === null,
       liveStore,
+      seams,
     }),
     [
       state,
@@ -441,6 +538,7 @@ export function LabProvider({ children, initial, frozen = false }: Props) {
       modified,
       updateBlocker,
       liveStore,
+      seams,
     ]
   );
 

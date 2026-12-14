@@ -568,6 +568,7 @@ export {
   useIsNotePinned,
   useIsNoteSounding,
   useLab,
+  useLabSeams,
   useLabSlow,
   useLiveChord,
   useLiveChordHoverPitches,

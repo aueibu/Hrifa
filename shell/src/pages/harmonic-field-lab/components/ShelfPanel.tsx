@@ -5,9 +5,10 @@
  */
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { mulNotes } from '../../../lib/harmonic-field';
+import type { Pitch } from '../../../lib/pitch-output/pitch';
+import { noteToPitch, type PreviewTargetSpec } from '../../../lib/pitch-output/seams';
 import { Button, Checkbox, TextInput, ActionIcon } from '../../../ui';
 import { CHORD_KEYS, CHORD_PAGE, playsChords } from '../audio/keymap';
-import type { PreviewTarget } from '../audio/plan';
 import { SHORTCUTS } from '../audio/shortcuts';
 import { chordPitchesFor, type ShelfChord } from '../state/chordShelf';
 import { noteLabel } from '../state/derive';
@@ -18,7 +19,7 @@ import { DescriptionLine } from './DescriptionLine';
 import { ArrowDownIcon, ArrowUpIcon, CopyIcon, NotepadIcon, PlayIcon, TrashIcon } from './icons';
 import { ModeChevron } from './ModeRoot';
 import { SendMany, shelfChordItem, useSendHover } from './Send';
-import { Hint, Strip, Tip, useLabSlow, useLiveSelect } from './ui';
+import { Hint, Strip, Tip, useLabSeams, useLabSlow, useLiveSelect } from './ui';
 import labClasses from './lab.module.css';
 import classes from './panels.module.css';
 
@@ -193,6 +194,8 @@ function Slot({
   centsOf,
   lightOf,
   litOf,
+  pitchesOf,
+  lightPitchesOf,
   targetFor,
 }: {
   chord: ShelfChord;
@@ -201,11 +204,14 @@ function Slot({
   centsOf: (c: ShelfChord) => number[];
   lightOf: (c: ShelfChord) => number[];
   litOf: (cents: readonly number[]) => Set<number>;
-  targetFor: (c: ShelfChord) => PreviewTarget;
+  pitchesOf: (c: ShelfChord) => Pitch[];
+  lightPitchesOf: (c: ShelfChord) => Pitch[];
+  targetFor: (c: ShelfChord) => PreviewTargetSpec;
 }) {
   noteRender(`ShelfSlot:${chord.id}`);
   const lab = useLabSlow();
-  const { state, dispatch, audio, base } = lab;
+  const { state, dispatch } = lab;
+  const { pitchContext, preview } = useLabSeams();
   const { shelf } = state;
   const [confirming, setConfirming] = useState(false);
   // M5b: the description line (the card's second line) is edited in place; the notepad icon opens the same box
@@ -238,19 +244,26 @@ function Slot({
     hovered.current = true;
     send.enter(e);
     lab.setChord(lit, lights);
-    audio.setPreviewTarget(target);
+    preview.setHover?.(target);
   };
   const leave = () => {
+    if (!hovered.current) {
+      return;
+    }
     hovered.current = false;
     send.leave();
     lab.setChord(null);
-    audio.clearPreviewTarget(target);
+    if (preview.clearHover) {
+      preview.clearHover(target);
+    } else {
+      preview.setHover?.(null);
+    }
   };
   // the playback mode (key 0) or the selection changed under a resting pointer: hold 1 must play the new thing
-  const targetKey = target.kind === 'pitches' ? target.key : '';
+  const targetKey = target.id ?? '';
   useEffect(() => {
     if (hovered.current) {
-      audio.setPreviewTarget(targetFor(chord));
+      preview.setHover?.(targetFor(chord));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetKey]);
@@ -259,15 +272,21 @@ function Slot({
       lab.pickChord(null);
     } else {
       lab.pickChord(lit);
-      audio.playCents(cents, lights, [chord.id]);
+      preview.play({
+        id: chord.id,
+        pitches: pitchesOf(chord),
+        refHz: pitchContext.refHz,
+        lightPitches: lightPitchesOf(chord),
+        chordIds: [chord.id],
+      });
       if ((chord.template || chord.pattern) && chord.pitches.length) {
         // playing a slot arms its template (or its positional pattern) and its stored realization in the Sketch row
         const p0 = chord.pitches[0];
         // root position, like a chip's shape: a note below the first is lifted by the repeat
         const shape = chord.pitches.map((p) => {
           let n = mulNotes(p, p0, -1);
-          while (base.rep.c > 1e-9 && n.c < -1e-9) {
-            n = mulNotes(n, base.rep, 1);
+          while (pitchContext.rep.c > 1e-9 && n.c < -1e-9) {
+            n = mulNotes(n, pitchContext.rep, 1);
           }
           return n;
         });
@@ -349,7 +368,7 @@ function Slot({
         pitches={texts.pitches}
         steps={texts.steps}
         stat={null}
-        ring={{ cents, repC: base.repC }}
+        ring={{ cents, repC: pitchContext.rep.c }}
         found
         picked={picked}
         ringButton={{
@@ -535,19 +554,32 @@ function DeleteAll({ count }: { count: number }) {
 export function ShelfPanel() {
   noteRender('ShelfPanel');
   const lab = useLabSlow();
-  const { state, dispatch, audio, base } = lab;
+  const { state, dispatch } = lab;
+  const { pitchContext, preview } = useLabSeams();
   const { shelf } = state;
   const frame = state.ui.modePlayback;
-  const noteCents = useMemo(() => base.field.map((n) => n.c), [base.field]);
+  const noteCents = useMemo(() => pitchContext.field.map((n) => n.c), [pitchContext.field]);
   const centsOf = useMemo(
     () => (c: ShelfChord) => chordPitchesFor(c, frame).map((p) => p.c),
     [frame]
   );
+  const pitchesOf = useMemo(
+    () =>
+      (c: ShelfChord): Pitch[] =>
+        chordPitchesFor(c, frame).map(noteToPitch),
+    [frame]
+  );
   const lightOf = useMemo(() => (c: ShelfChord) => c.pitches.map((p) => p.c), []);
+  const lightPitchesOf = useMemo(
+    () =>
+      (c: ShelfChord): Pitch[] =>
+        c.pitches.map(noteToPitch),
+    []
+  );
   const litOf = useMemo(
     () => (cents: readonly number[]) =>
-      new Set(cents.map((c) => litIndex(noteCents, base.repC, c)).filter((i) => i >= 0)),
-    [noteCents, base.repC]
+      new Set(cents.map((c) => litIndex(noteCents, pitchContext.rep.c, c)).filter((i) => i >= 0)),
+    [noteCents, pitchContext.rep.c]
   );
   const selectedChords = shelf.selected
     .map((id) => shelf.chords.find((c) => c.id === id))
@@ -555,30 +587,36 @@ export function ShelfPanel() {
   /** What hold 1 plays on a slot: that chord, or every selected chord layered when the slot is one of several selected. */
   const targetFor = useMemo(
     () =>
-      (chord: ShelfChord): PreviewTarget =>
+      (chord: ShelfChord): PreviewTargetSpec =>
         shelf.selected.length > 1 && shelf.selected.includes(chord.id)
           ? {
-              kind: 'pitches',
-              key: `sel:${shelf.selected.join('+')}:${frame}`,
-              cents: selectedChords.flatMap(centsOf),
-              light: selectedChords.flatMap(lightOf),
-              chords: selectedChords.map((c) => c.id),
+              id: `sel:${shelf.selected.join('+')}:${frame}`,
+              pitches: selectedChords.flatMap(pitchesOf),
+              refHz: pitchContext.refHz,
+              lightPitches: selectedChords.flatMap(lightPitchesOf),
+              chordIds: selectedChords.map((c) => c.id),
             }
           : {
-              kind: 'pitches',
-              key: `slot:${chord.id}:${frame}`,
-              cents: centsOf(chord),
-              light: lightOf(chord),
-              chords: [chord.id],
+              id: `slot:${chord.id}:${frame}`,
+              pitches: pitchesOf(chord),
+              refHz: pitchContext.refHz,
+              lightPitches: lightPitchesOf(chord),
+              chordIds: [chord.id],
             },
-    [shelf.selected, selectedChords, centsOf, lightOf, frame]
+    [shelf.selected, selectedChords, pitchesOf, lightPitchesOf, frame, pitchContext.refHz]
   );
   const playSelected = () => {
-    const cents = selectedChords.flatMap(centsOf);
-    if (cents.length) {
+    const pitches = selectedChords.flatMap(pitchesOf);
+    if (pitches.length) {
       const lights = selectedChords.flatMap(lightOf);
       lab.pickChord(litOf(lights));
-      audio.playCents(cents, lights, shelf.selected);
+      preview.play({
+        id: `sel:${shelf.selected.join('+')}:${frame}`,
+        pitches,
+        refHz: pitchContext.refHz,
+        lightPitches: selectedChords.flatMap(lightPitchesOf),
+        chordIds: shelf.selected,
+      });
     }
   };
   return (
@@ -631,6 +669,8 @@ export function ShelfPanel() {
                 centsOf={centsOf}
                 lightOf={lightOf}
                 litOf={litOf}
+                pitchesOf={pitchesOf}
+                lightPitchesOf={lightPitchesOf}
                 targetFor={targetFor}
               />
             ))}

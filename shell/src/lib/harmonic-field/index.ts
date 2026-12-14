@@ -33,3 +33,13 @@ export * from './sternBrocot';
 export * from './relativePitches';
 export * from './subsetProduct';
 export * from './harmonicEntropy';
+export * from './generateField';
+export {
+  deriveBase,
+  noteLabel,
+  periodText,
+  type Base as DerivedBase,
+  type BaseInput,
+  type SubsetAnalysisT,
+} from './deriveBase';
+export * from './chordShelf';

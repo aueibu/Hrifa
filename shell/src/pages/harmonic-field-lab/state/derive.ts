@@ -9,7 +9,6 @@ import {
   DEFAULT_TEMPLATES,
   FIFTH_CENTS,
   PAIRS_CAP,
-  analyzeSubset,
   closestChord,
   constantStructure,
   curveMinima,
@@ -46,15 +45,21 @@ import {
   transpositions,
   vs12,
   vsJI,
+  deriveBase,
+  noteLabel,
+  periodText,
+  type BaseInput,
   type ChordTemplate,
+  type DerivedBase as Base,
   type FifthsLayout,
   type IntervalPairs,
   type IsoCell,
   type Lattice3d,
   type Note,
-  type RelNote,
+  type SubsetAnalysisT,
   type Voicing,
 } from '../../../lib/harmonic-field';
+export { deriveBase, noteLabel, periodText, type Base, type BaseInput, type SubsetAnalysisT };
 import type { GenSpec } from './generate';
 import type { Tab } from './labState';
 import type { LatMode } from './vizState';
@@ -66,52 +71,6 @@ export const MAX_MODES = 32;
 export const MAX_PAIRS = PAIRS_CAP;
 export const MAX_KEYS_WORK = 400000;
 export const MAX_KEYS_NOTES = 256;
-
-/** The repeat interval for the stats: the ratio when it is exact, then its size, e.g. `2/1 (1200.00 c)`; cents alone otherwise. */
-export const periodText = (rep: Note): string =>
-  rep.m ? `${fmtRatio(rep)} (${rep.c.toFixed(2)} c)` : `${rep.c.toFixed(2)} c`;
-
-export type SubsetAnalysisT = NonNullable<ReturnType<typeof analyzeSubset>>;
-
-export interface Base {
-  field: Note[];
-  rep: Note;
-  repC: number;
-  repText: string;
-  /** Field ratio text, by index. */
-  ratios: string[];
-  /** Selected field indices, ascending. */
-  idx: number[];
-  selected: ReadonlySet<number>;
-  /** The subset read from the mode root. */
-  rel: RelNote[];
-  /** Cents of the mode root above 1/1. */
-  rootC: number;
-  analysis: SubsetAnalysisT | null;
-  mode: number;
-}
-
-/** A note's label: its ratio, or its cents (one decimal, e.g. "386.3 c") when it has none (EDO steps, cents generators). */
-export const noteLabel = (n: Note): string => (n.m ? fmtRatio(n) : `${n.c.toFixed(1)} c`);
-
-export function deriveBase(tab: Tab): Base {
-  const { field, rep, sel, mode } = tab;
-  const rel = rotateSubset(field, sel, mode, rep);
-  const rootIdx = sel.length ? sel[mode % sel.length] : 0;
-  return {
-    field,
-    rep,
-    repC: rep.c,
-    repText: noteLabel(rep),
-    ratios: field.map(noteLabel),
-    idx: sel,
-    selected: new Set(sel),
-    rel,
-    rootC: sel.length ? (field[rootIdx]?.c ?? 0) : 0,
-    analysis: analyzeSubset(rel, rep),
-    mode,
-  };
-}
 
 /* ------------------------------------------------------------------------------------------ field table */
 export interface FieldRow {

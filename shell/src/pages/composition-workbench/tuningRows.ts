@@ -4,25 +4,7 @@ import {
   type RollRowMarker,
   type RollRows,
 } from '../../components/PianoRoll';
-import {
-  EPS,
-  buildField,
-  cleanOddLimit,
-  genAdditive,
-  genCps,
-  genEdo,
-  genHarmonic,
-  genOrthoplex,
-  genusNotes,
-  mFrac,
-  mulNotes,
-  parseCustom,
-  parseInterval,
-  relativeNotes,
-  sanitizeRelativeNotes,
-  type AdditiveAxis,
-  type Note,
-} from '../../lib/harmonic-field';
+import { mFrac, mulNotes, parseLabTabSnapshot, type Note } from '../../lib/harmonic-field';
 import { monzoAddOctaves, monzoToOctaves } from '../../lib/pitch-output/monzo';
 import {
   formatNotationPitch,
@@ -33,7 +15,6 @@ import {
   MIDICENTS_C4,
   centsPitch,
   edoPitch,
-  isPlainMonzo,
   monzoPitch,
   pitchToMidicents,
   type Pitch,
@@ -55,7 +36,6 @@ export type TuningRowSource = (typeof TUNING_ROW_SOURCES)[number];
 export const TUNING_GUTTER_WIDTH = 112;
 
 const MAX_TUNING_ROWS = 512;
-const PRIME_SLOTS = 25;
 
 export interface TuningPitchLabelOptions {
   unfoldedRatio?: boolean;
@@ -160,193 +140,23 @@ export function tuningRowMarkerFor(pitch: Pitch): RollRowMarker {
   return 'prime-high';
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function posInt(value: unknown, fallback: number, min = 1, max = 2048): number {
-  const n = typeof value === 'number' ? value : parseInt(String(value), 10);
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : fallback;
-}
-
-function parseSnapshotNote(raw: unknown): Note | null {
-  if (!isRecord(raw) || typeof raw.c !== 'number' || !Number.isFinite(raw.c)) {
-    return null;
-  }
-  if (raw.m === null || raw.m === undefined) {
-    return { m: null, c: raw.c };
-  }
-  if (!isPlainMonzo(raw.m)) {
-    return null;
-  }
-  const monzo: Record<string, number> = {};
-  for (const [prime, exp] of Object.entries(raw.m)) {
-    if (exp !== 0) {
-      monzo[prime] = exp;
-    }
-  }
-  return { m: monzo, c: raw.c };
-}
-
-function describeSnapshotTab(snap: Record<string, unknown>, method: string): string {
-  if (typeof snap.preset === 'string' && snap.preset.trim()) {
-    return snap.preset.trim().slice(0, 60);
-  }
-  switch (method) {
-    case 'harmonic':
-      return `Harmonics from ${posInt(snap.h, 8, 1, 100000)}`;
-    case 'subharmonic':
-      return `Subharmonics from ${posInt(snap.h, 8, 1, 100000)}`;
-    case 'edo':
-      return `${posInt(snap.edoN, 12, 1, 2048)}-EDO`;
-    case 'additive':
-      return 'Lattice';
-    case 'cps':
-      return 'CPS';
-    case 'relative':
-      return 'Relative pitches';
-    case 'composite':
-      return isRecord(snap.snap) && typeof snap.snap.name === 'string' && snap.snap.name.trim()
-        ? snap.snap.name.trim().slice(0, 60)
-        : 'Composite';
-    default:
-      return 'Lab Field';
-  }
-}
-
 /**
  * Pure read-only decoder for `hrifa.harmonic-field-lab.tabs.v1`. Never writes to storage and never
- * throws on malformed or partial JSON.
+ * throws on malformed or partial JSON. Delegates snapshot decoding and field generation to `src/lib/harmonic-field`.
  */
 export function parseLabActiveField(raw: string | null): LabActiveFieldSnapshot | null {
-  if (!raw) {
+  const snap = parseLabTabSnapshot(raw);
+  if (!snap) {
     return null;
   }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!isRecord(parsed) || !Array.isArray(parsed.list) || parsed.list.length === 0) {
-    return null;
-  }
-  const activeIdx =
-    typeof parsed.active === 'number' && Number.isFinite(parsed.active)
-      ? Math.min(parsed.list.length - 1, Math.max(0, Math.trunc(parsed.active)))
-      : 0;
-  const entry = parsed.list[activeIdx];
-  if (!isRecord(entry) || !isRecord(entry.snap)) {
-    return null;
-  }
-  const snap = entry.snap;
-  const method = typeof snap.gen === 'string' ? snap.gen : 'harmonic';
-  const mask =
-    Array.isArray(snap.mask) && snap.mask.length === PRIME_SLOTS
-      ? snap.mask.map((flag) => flag !== false)
-      : Array<boolean>(PRIME_SLOTS).fill(true);
-  const oddLimit = cleanOddLimit(snap.oddLimit);
-  const subsetCents = Array.isArray(snap.selCents)
-    ? snap.selCents.filter((c): c is number => typeof c === 'number' && Number.isFinite(c))
-    : [];
-  const rawName = typeof entry.name === 'string' ? entry.name.trim().slice(0, 60) : '';
-  const tabName = rawName || describeSnapshotTab(snap, method);
-
-  if (method === 'composite') {
-    if (!isRecord(snap.snap) || !Array.isArray(snap.snap.notes)) {
-      return null;
-    }
-    const rep = parseSnapshotNote(snap.snap.rep);
-    const notes = snap.snap.notes.map(parseSnapshotNote).filter((n): n is Note => n !== null);
-    if (!rep || !(rep.c > EPS) || notes.length === 0) {
-      return null;
-    }
-    const built = buildField(notes, rep, mask, oddLimit);
-    return { tabName, method, rep, field: built.notes, subsetCents };
-  }
-
-  const rep = parseInterval(typeof snap.rep === 'string' && snap.rep.trim() ? snap.rep : '2/1');
-  if (!rep || !(rep.c > EPS)) {
-    return null;
-  }
-
-  try {
-    let notes: Note[];
-    let edoN: number | undefined;
-    switch (method) {
-      case 'harmonic':
-        notes = genHarmonic(posInt(snap.h, 8, 1, 100000), rep, false);
-        break;
-      case 'subharmonic':
-        notes = genHarmonic(posInt(snap.h, 8, 1, 100000), rep, true);
-        break;
-      case 'edo':
-        edoN = posInt(snap.edoN, 12, 1, 2048);
-        notes = genEdo(edoN, rep);
-        break;
-      case 'additive': {
-        if (snap.shape === 'genus') {
-          notes = genusNotes(typeof snap.genusN === 'string' ? snap.genusN : '', rep);
-          break;
-        }
-        const rawAxes = Array.isArray(snap.axes) ? snap.axes : [];
-        const axes: AdditiveAxis[] = [];
-        for (let i = 0; i < 3; i += 1) {
-          const ax = rawAxes[i];
-          if (!isRecord(ax) || (i > 0 && ax.on === false)) {
-            continue;
-          }
-          const gen = parseInterval(typeof ax.g === 'string' ? ax.g : '3/2');
-          if (!gen || Math.abs(gen.c) < EPS) {
-            return null;
-          }
-          axes.push({ g: gen, n: posInt(ax.n, 1), ctr: posInt(ax.ctr, 0, 0) });
-        }
-        if (axes.length === 0) {
-          return null;
-        }
-        notes =
-          snap.shape === 'diamond'
-            ? genOrthoplex(
-                axes.map((a) => ({ g: a.g })),
-                posInt(snap.dist, 3, 0, 64),
-                snap.bidir !== false
-              )
-            : genAdditive(axes);
-        break;
-      }
-      case 'cps': {
-        const text = typeof snap.cpsF === 'string' ? snap.cpsF : '';
-        const factors: Note[] = [];
-        for (const tok of text.split(/[\s,]+/).filter(Boolean)) {
-          const n = parseInterval(tok);
-          if (!n) {
-            return null;
-          }
-          factors.push(n);
-        }
-        notes = genCps(factors, posInt(snap.cpsK, 2, 1, 64));
-        break;
-      }
-      case 'relative':
-        notes = relativeNotes(sanitizeRelativeNotes(snap.notes));
-        break;
-      default:
-        notes = parseCustom(typeof snap.custom === 'string' ? snap.custom : '', rep);
-        break;
-    }
-    const built = buildField(notes, rep, mask, oddLimit);
-    return {
-      tabName,
-      method,
-      rep,
-      field: built.notes,
-      subsetCents,
-      ...(edoN !== undefined ? { edoN } : {}),
-    };
-  } catch {
-    return null;
-  }
+  return {
+    tabName: snap.tabName,
+    method: snap.method,
+    rep: snap.rep,
+    field: snap.field,
+    subsetCents: snap.subsetCents,
+    ...(snap.edoN !== undefined ? { edoN: snap.edoN } : {}),
+  };
 }
 
 /** Reads Harmonic Field Lab's active tab read-only from browser storage. Never writes to storage. */

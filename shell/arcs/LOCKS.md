@@ -13,4 +13,3 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
-| package.json | harmonic-link | 2026-12-13 | Add check:harmonic-link script for Setup |

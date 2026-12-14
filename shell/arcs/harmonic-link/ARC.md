@@ -36,13 +36,7 @@ Keep each milestone small enough for one builder run (<= 150k tokens); collapse 
 
 ### C0: Context scan — done (2026-12-13; 0 conflicting locks, `projects.ts` `includeSettings: false` pitfall noted, cross-page consumers logged, `DIGEST.md` written)
 
-### M1: Shared field/shelf core & `PitchContext` / `Preview` / `Emit` connectors
-- Scope: move pure `generateField`, `deriveBase`, and `ShelfChord` / shelf parser types from `src/pages/harmonic-field-lab/state/` into `src/lib/harmonic-field/`; deduplicate `composition-workbench/{tuningRows.ts,labHandoff.ts}`; define pure `PitchContext`, `Preview`, and `Emit` contracts in `src/lib/pitch-output/seams.ts`; wire HFL `LabProvider` to expose all three connectors and migrate `ShelfPanel` onto them as proof with zero visible change; add generator/shelf parity tests.
-- Consumer check (required): confirm all HFL and Workbench readers of `generateField`, `deriveBase`, `ShelfChord`, and `labHandoff`.
-- Acceptance:
-  - [ ] Covering vitest files (`src/lib/harmonic-field/`, `src/lib/pitch-output/`, `ShelfPanel`, `tuningRows`, `labHandoff`) + `typecheck` + `check:boundaries` pass
-  - [ ] `DECISIONS.md` rows `HARMONICLINK-1` and `HARMONICLINK-2` appended; independent reviewer `PASS`
-- Human checkpoint after: no
+### M1: Shared field/shelf core & `PitchContext` / `Preview` / `Emit` connectors — done (2026-12-13; `HARMONICLINK-1`, `HARMONICLINK-2`; `generateField`/`deriveBase`/`chordShelf` in `src/lib/harmonic-field/`, `seams.ts` w/ `clearHover` in `src/lib/pitch-output/`, `ShelfPanel` proof, parity tests; reviewed by: antigravity Carbon PASS)
 
 ### M2: Native Workbench Harmonic Field panel & per-project field/shelf state
 - Scope: add sanitized, backward-compatible `harmonicField` + per-project `chordShelf` state to `CompositionSettings` (saved per project) plus pure read-only cross-project & Lab shelf reader over `projects.ts` storage; register `harmonic-field` DockStage panel (`workbenchPanels.tsx`, `workbenchWorkspaces.ts`, `Tools` home, memoized + `ParkGate` + `redrawGuard` clean) reusing shared `<PitchRing>`, M1 generator core, subset toggles, `Preview` audition, and Bitwig-style project/other-projects/Lab chord shelf browser; add `'project-field'` row source in `tuningRows.ts` so Piano Roll updates live.

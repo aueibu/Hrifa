@@ -4,6 +4,7 @@
  */
 import { createContext, useContext, useMemo, useSyncExternalStore, type Dispatch } from 'react';
 import type { IntervalPairs } from '../../../lib/harmonic-field';
+import type { HarmonicSeams } from '../../../lib/pitch-output/seams';
 import type { PreviewKind, PreviewTarget } from '../audio/plan';
 import type { Base, ChordModel, KeysData, SpectrumData, StripDev, edoOf, dissOf } from './derive';
 import type { Action, LabState, SoundingPitch, Tab } from './labState';
@@ -132,6 +133,7 @@ export interface LabSlow {
   updateBlocker: string | null;
   canUpdate: boolean;
   liveStore: LabLiveStore;
+  seams: HarmonicSeams;
 }
 
 export interface Lab extends LabSlow {
@@ -265,3 +267,4 @@ export function useLab(): Lab {
 }
 
 export const useViz = (): VizApi => useLabSlow().viz;
+export const useLabSeams = (): HarmonicSeams => useLabSlow().seams;
