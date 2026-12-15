@@ -114,6 +114,11 @@ const router = createBrowserRouter(
       errorElement: <NotFoundPage />,
     },
     {
+      path: '/onfinthes',
+      element: lazyPage(() => import('./pages/Onfinthes.page'), 'OnfinthesPage'),
+      errorElement: <NotFoundPage />,
+    },
+    {
       path: '*',
       element: <NotFoundPage />,
     },

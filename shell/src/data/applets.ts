@@ -222,4 +222,13 @@ export const applets: Applet[] = [
     description:
       'Build microtonal note fields from exact ratios and equal divisions, carve scales out of them, and compare chords and intervals against just intonation. Prototype: the page is a placeholder while its core library is ported.',
   },
+  {
+    title: 'Onfinthes',
+    href: '/onfinthes',
+    category: 'sound',
+    status: 'experimental',
+    runtime: 'shell',
+    description:
+      'Explore just-intonation 3x3 number squares, modal partial resonance, and harmonic, timbral, and rhythmic transition bridges without 12-EDO quantization.',
+  },
 ];
