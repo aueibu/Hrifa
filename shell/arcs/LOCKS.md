@@ -13,3 +13,4 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
+| package.json | onfinthes | 2026-12-15 | Add check:onfinthes script for Arc 0 setup |
