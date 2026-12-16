@@ -1,159 +1,279 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { ColorSchemeToggle } from '../../components/ColorSchemeToggle/ColorSchemeToggle';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createOnfinthesAudio,
+  type OnfinthesAudioController,
+} from '../../lib/audio/onfinthesAudio';
+import { useStore } from '../../lib/core/react';
 import {
   analyzeCellSquare,
   computeHarmonicBridges,
-  createStarterInventory,
+  computeRhythmicBridges,
+  computeTimbralBridges,
+  type Bridge,
   type ChamberState,
 } from '../../lib/onfinthes';
+import { ChamberBar } from './ChamberBar';
+import { InventoryPanel } from './InventoryPanel';
+import { computeVoiceTransitions } from './onfinthesHelpers';
+import {
+  applyBridge,
+  clearWalk,
+  jumpToWalkStep,
+  onfinthesStore,
+  orderBridgesForLens,
+  resetSession,
+  selectCell,
+  setActiveLens,
+  setActiveTable,
+  setMiddleSlot,
+  setTimelineOpen,
+  setXyMode,
+  updateChamber,
+  updateVoice,
+} from './onfinthesStore';
+import { SquareAndFanPanel } from './SquareAndFanPanel';
+import { VoiceInspectorPanel } from './VoiceInspectorPanel';
+import { WalkTimelineDock } from './WalkTimelineDock';
+import { XyTransitionPlot } from './XyTransitionPlot';
 import classes from './OnfinthesPage.module.css';
 
-const DEFAULT_CHAMBER: ChamberState = {
-  droneHz: 220,
-  droneRatio: { num: 1, den: 1 },
-  temperature: 0,
-  luminosity: 0.7,
-  pulsePerBar: 2,
-};
-
 export function OnfinthesPage() {
-  const analysis = useMemo(() => {
-    const seed = createStarterInventory()[0];
-    if (!seed) {
-      return null;
-    }
-    const ctx = analyzeCellSquare(seed, DEFAULT_CHAMBER);
-    const harmonicBridges = computeHarmonicBridges(seed, DEFAULT_CHAMBER, ctx);
-    const topBridge =
-      harmonicBridges.find((bridge) => bridge.rankPriority === 0) ?? harmonicBridges[0];
-    return { seed, ctx, topBridge };
+  const state = useStore(onfinthesStore);
+  const audioRef = useRef<OnfinthesAudioController | null>(null);
+  const [hoveredBridgeId, setHoveredBridgeId] = useState<string | null>(null);
+  const [selectedBridgeId, setSelectedBridgeId] = useState<string | null>(null);
+  const [playingStepIdx, setPlayingStepIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      audioRef.current?.dispose();
+      audioRef.current = null;
+      updateChamber({ droneOn: false });
+    };
   }, []);
 
-  if (!analysis) {
+  const getAudio = (): OnfinthesAudioController => {
+    if (!audioRef.current) {
+      audioRef.current = createOnfinthesAudio();
+    }
+    return audioRef.current;
+  };
+
+  const activeCell = state.inventory.find((c) => c.id === state.activeCellId) ?? state.inventory[0];
+
+  const analysis = useMemo(() => {
+    if (!activeCell) {
+      return null;
+    }
+    const ctx = analyzeCellSquare(activeCell, state.chamber, state.middleSlot, state.prevTrioKey);
+    const rawBridges =
+      state.activeTable === 'harmonic'
+        ? computeHarmonicBridges(activeCell, state.chamber, ctx)
+        : state.activeTable === 'timbral'
+          ? computeTimbralBridges(activeCell, state.chamber, ctx)
+          : computeRhythmicBridges(activeCell, state.chamber, ctx);
+    const orderedBridges = orderBridgesForLens(
+      rawBridges,
+      ctx,
+      state.activeLensId,
+      state.prevTrioKey
+    );
+    return { ctx, orderedBridges };
+  }, [
+    activeCell,
+    state.chamber,
+    state.middleSlot,
+    state.prevTrioKey,
+    state.activeTable,
+    state.activeLensId,
+  ]);
+
+  if (!activeCell || !analysis) {
     return null;
   }
 
-  const { seed, ctx, topBridge } = analysis;
-  const topTarget = ctx.lightSuggestion.targetNum;
+  const { ctx, orderedBridges } = analysis;
+
+  const selectedBridge =
+    (selectedBridgeId ? orderedBridges.find((b) => b.id === selectedBridgeId) : null) ??
+    (state.activeLensId === 'combined'
+      ? orderedBridges.find((b) => b.rankPriority === 0)
+      : undefined) ??
+    orderedBridges[0] ??
+    null;
+
+  const displayBridge =
+    (hoveredBridgeId ? orderedBridges.find((b) => b.id === hoveredBridgeId) : null) ??
+    selectedBridge;
+
+  const xyTransitions = computeVoiceTransitions(
+    activeCell,
+    displayBridge,
+    ctx.square,
+    ctx.activeIndices
+  );
+
+  const visitedCount = (state.visitedByWorld[ctx.world.id] ?? []).length;
+
+  const handleToggleDrone = () => {
+    const nextOn = !onfinthesStore.get().chamber.droneOn;
+    updateChamber({ droneOn: nextOn });
+    const nextChamber = onfinthesStore.get().chamber;
+    void getAudio().setChamberDrone(nextChamber, nextOn);
+  };
+
+  const handleUpdateChamber = (patch: Partial<ChamberState>) => {
+    updateChamber(patch);
+    const nextChamber = onfinthesStore.get().chamber;
+    if (nextChamber.droneOn) {
+      void getAudio().setChamberDrone(nextChamber, true);
+    }
+  };
+
+  const handleAuditionActive = () => {
+    setPlayingStepIdx(null);
+    void getAudio().auditionCell(activeCell, state.chamber);
+  };
+
+  const handleStopAll = () => {
+    setPlayingStepIdx(null);
+    audioRef.current?.stopAll();
+    if (state.chamber.droneOn) {
+      updateChamber({ droneOn: false });
+    }
+  };
+
+  const handlePreviewBridge = (bridge: Bridge) => {
+    setPlayingStepIdx(null);
+    void getAudio().auditionBridge(activeCell, bridge, state.chamber);
+  };
+
+  const handleWalkBridge = (bridge: Bridge) => {
+    audioRef.current?.stopWalk();
+    setPlayingStepIdx(null);
+    setHoveredBridgeId(null);
+    setSelectedBridgeId(null);
+    applyBridge(bridge, true);
+  };
+
+  const handlePlayWalk = () => {
+    if (state.walkSteps.length === 0) {
+      return;
+    }
+    setPlayingStepIdx(0);
+    void getAudio().playWalkSequence(
+      state.walkSteps,
+      state.chamber,
+      (stepIdx) => setPlayingStepIdx(stepIdx),
+      () => setPlayingStepIdx(null)
+    );
+  };
+
+  const handleStopWalk = () => {
+    setPlayingStepIdx(null);
+    audioRef.current?.stopWalk();
+  };
+
+  const handleClearWalk = () => {
+    handleStopWalk();
+    clearWalk();
+  };
+
+  const handleSelectStep = (stepIdx: number) => {
+    const target = state.walkSteps[stepIdx];
+    setPlayingStepIdx(null);
+    jumpToWalkStep(stepIdx);
+    setHoveredBridgeId(null);
+    setSelectedBridgeId(null);
+    if (target) {
+      void getAudio().auditionCell(target.cell, state.chamber);
+    }
+  };
 
   return (
     <div className={classes.root}>
-      <header className={classes.topbar}>
-        <Link to="/" className={classes.homeLink}>
-          ← Hrifa
-        </Link>
-        <div className={classes.titleGroup}>
-          <h1 className={classes.pageTitle}>Onfinthes</h1>
-          <p className={classes.subtitle}>
-            Just-intonation 3×3 harmonic square, modal partial resonance, and transition explorer.
-          </p>
+      <ChamberBar
+        activeCell={activeCell}
+        chamber={state.chamber}
+        inventory={state.inventory}
+        walkSteps={state.walkSteps}
+        onToggleDrone={handleToggleDrone}
+        onUpdateChamber={handleUpdateChamber}
+        onAuditionActive={handleAuditionActive}
+        onStopAll={handleStopAll}
+      />
+
+      <main className={classes.stage}>
+        <InventoryPanel
+          inventory={state.inventory}
+          activeCellId={activeCell.id}
+          onSelectCell={(id) => {
+            setHoveredBridgeId(null);
+            setSelectedBridgeId(null);
+            selectCell(id);
+          }}
+          onAuditionActive={handleAuditionActive}
+          onResetSession={() => {
+            setPlayingStepIdx(null);
+            audioRef.current?.stopAll();
+            setHoveredBridgeId(null);
+            setSelectedBridgeId(null);
+            resetSession();
+          }}
+        />
+
+        <SquareAndFanPanel
+          cell={activeCell}
+          ctx={ctx}
+          middleSlot={state.middleSlot}
+          activeTable={state.activeTable}
+          activeLensId={state.activeLensId}
+          prevTrioKey={state.prevTrioKey}
+          orderedBridges={orderedBridges}
+          hoveredBridgeId={hoveredBridgeId}
+          selectedBridge={selectedBridge}
+          onHoverBridge={setHoveredBridgeId}
+          onSelectBridge={setSelectedBridgeId}
+          onSetMiddleSlot={setMiddleSlot}
+          onSetActiveTable={(table) => {
+            setHoveredBridgeId(null);
+            setSelectedBridgeId(null);
+            setActiveTable(table);
+          }}
+          onSetActiveLens={setActiveLens}
+          onPreviewBridge={handlePreviewBridge}
+          onWalkBridge={handleWalkBridge}
+        />
+
+        <div className={classes.rightColumn}>
+          <VoiceInspectorPanel
+            cell={activeCell}
+            world={ctx.world}
+            visitedCount={visitedCount}
+            onUpdateVoice={updateVoice}
+          />
+          <XyTransitionPlot
+            sourceCell={activeCell}
+            bridge={displayBridge}
+            transitions={xyTransitions}
+            xyMode={state.xyMode}
+            onChangeXyMode={setXyMode}
+          />
         </div>
-        <div className={classes.grow} />
-        <div className={classes.topStatus}>
-          <span className={classes.badge}>{seed.ratioSummary}</span>
-          <span className={classes.badge}>{`${seed.rootHz} Hz`}</span>
-          <span className={classes.badge}>Audio off</span>
-        </div>
-        <ColorSchemeToggle />
-      </header>
-
-      <main className={classes.workspace}>
-        <section className={classes.panel} aria-label="3x3 Number Square">
-          <div className={classes.panelHeader}>
-            <h2 className={classes.panelTitle}>3×3 Number Square</h2>
-            <span className={classes.panelMeta}>
-              {`Sum ${ctx.square.magicSum} · World ${ctx.world.sizeLabel}`}
-            </span>
-          </div>
-          <div className={classes.panelBody}>
-            <div className={classes.squareGrid} data-testid="number-square">
-              {ctx.square.grid.flatMap((row, rowIdx) =>
-                row.map((val, colIdx) => {
-                  const isTopCenter = rowIdx === 0 && colIdx === 1;
-                  const isChordTone = ctx.square.chordSet.has(val);
-                  const isTopLight = topTarget === val;
-                  const lightScore = ctx.light.light[val] ?? 0;
-                  const tileClass =
-                    isTopCenter || isTopLight
-                      ? `${classes.tile} ${classes.tileAccent}`
-                      : classes.tile;
-                  const roleTag = isTopCenter
-                    ? 'Seat (0,1)'
-                    : isTopLight
-                      ? 'Top Light'
-                      : isChordTone
-                        ? 'Chord'
-                        : 'Candidate';
-                  const detailText = isChordTone
-                    ? 'Active voice'
-                    : `Light ${lightScore.toFixed(2)}`;
-
-                  return (
-                    <div
-                      key={`${rowIdx}-${colIdx}-${val}`}
-                      className={tileClass}
-                      data-coord={`${rowIdx},${colIdx}`}
-                    >
-                      <span className={classes.tileTag}>{roleTag}</span>
-                      <span className={classes.tileNum}>{val}</span>
-                      <span className={classes.tileMeta}>{detailText}</span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </section>
-
-        <section className={classes.panel} aria-label="Seed Summary and Light Suggestion">
-          <div className={classes.panelHeader}>
-            <h2 className={classes.panelTitle}>Seed &amp; Top Light</h2>
-            <span className={classes.panelMeta}>Arc 0</span>
-          </div>
-          <div className={classes.panelBody}>
-            <div className={classes.metricList}>
-              <div className={classes.metricRow}>
-                <span className={classes.metricName}>Active seed</span>
-                <span className={classes.metricValue}>{seed.ratioSummary}</span>
-              </div>
-              <div className={classes.metricRow}>
-                <span className={classes.metricName}>Root &amp; drone</span>
-                <span className={classes.metricValue}>{`${seed.rootHz} Hz`}</span>
-              </div>
-              <div className={classes.metricRow}>
-                <span className={classes.metricName}>Magic sum</span>
-                <span className={classes.metricValue}>{ctx.square.magicSum}</span>
-              </div>
-              <div className={classes.metricRow}>
-                <span className={classes.metricName}>World size</span>
-                <span className={classes.metricValue}>{ctx.world.sizeLabel}</span>
-              </div>
-              <div className={classes.metricRow}>
-                <span className={classes.metricName}>Audio state</span>
-                <span className={classes.metricValue}>Audio off</span>
-              </div>
-            </div>
-
-            <div className={classes.suggestionCard} data-testid="top-light-suggestion">
-              <div className={classes.suggestionHeader}>
-                <span className={classes.suggestionTitle}>
-                  {topBridge ? topBridge.title : 'No harmonic bridge'}
-                </span>
-                <span className={classes.suggestionTarget}>
-                  {topTarget !== null ? `Target ${topTarget}` : ''}
-                </span>
-              </div>
-              {topBridge && <p className={classes.suggestionWhy}>{topBridge.why}</p>}
-            </div>
-
-            <p className={classes.scaffoldNote}>
-              Read-only Arc 0 acoustic scaffold. Interactive tuning, audio synthesis, and bridge
-              controls arrive in Arcs 1–4.
-            </p>
-          </div>
-        </section>
       </main>
+
+      <WalkTimelineDock
+        walkSteps={state.walkSteps}
+        activeCell={activeCell}
+        chamber={state.chamber}
+        timelineOpen={state.timelineOpen}
+        playingStepIdx={playingStepIdx}
+        onToggleOpen={() => setTimelineOpen(!state.timelineOpen)}
+        onPlayWalk={handlePlayWalk}
+        onStopWalk={handleStopWalk}
+        onClearWalk={handleClearWalk}
+        onSelectStep={handleSelectStep}
+      />
     </div>
   );
 }
