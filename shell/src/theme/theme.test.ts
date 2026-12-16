@@ -1,7 +1,19 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_THEME, rem } from '@mantine/core';
+import {
+  DENSITY_MODES,
+  densityCanvasFont,
+  densityFontPx,
+  isDensityMode,
+  TYPE_DENSITY_SCALES,
+} from './density';
 import { defaultThemeTokens } from './tokens';
 import { theme } from './index';
+
+const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 describe('theme boundaries', () => {
   it('keeps unowned foundation values on Mantine defaults and owns compact scale', () => {
@@ -41,16 +53,16 @@ describe('theme boundaries', () => {
         '#181716',
       ],
       dark: [
-        '#f6f5f4',
+        '#ecebea',
         '#dedddc',
-        '#c5c4c3',
-        '#b0b0ae',
+        '#bfbebd',
+        '#abaaa9',
         '#959493',
-        '#5d5c5b',
-        '#525150',
-        '#434241',
-        '#313130',
-        '#222221',
+        '#4c4b4a',
+        '#474645',
+        '#31302f',
+        '#232221',
+        '#161514',
       ],
       primary: [
         '#dff6fa',
@@ -92,5 +104,73 @@ describe('theme boundaries', () => {
         curve: 'even',
       },
     });
+  });
+
+  it('exposes the 3-tier typography density scales (daw, general, reader)', () => {
+    expect(TYPE_DENSITY_SCALES.daw.page).toBe('0.9375rem');
+    expect(TYPE_DENSITY_SCALES.daw.body).toBe('0.8125rem');
+    expect(TYPE_DENSITY_SCALES.daw.control).toBe('0.8125rem');
+    expect(TYPE_DENSITY_SCALES.daw.caption).toBe('0.75rem');
+    expect(TYPE_DENSITY_SCALES.daw.rowHeight).toBe('1.375rem');
+    expect(TYPE_DENSITY_SCALES.daw.stripHeight).toBe('1.625rem');
+    expect(TYPE_DENSITY_SCALES.general.body).toBe('1rem');
+    expect(TYPE_DENSITY_SCALES.reader.body).toBe('1.125rem');
+    expect(TYPE_DENSITY_SCALES.reader.page).toBe('2rem');
+  });
+
+  it('resolves exact SVG pixel sizes and Canvas font strings from TYPE_DENSITY_SCALES', () => {
+    expect(DENSITY_MODES).toEqual(['daw', 'general', 'reader']);
+    expect(isDensityMode('daw')).toBe(true);
+    expect(isDensityMode('general')).toBe(true);
+    expect(isDensityMode('reader')).toBe(true);
+    expect(isDensityMode('compact')).toBe(false);
+
+    expect(densityFontPx('daw', 'page')).toBe(15);
+    expect(densityFontPx('daw', 'body')).toBe(13);
+    expect(densityFontPx('daw', 'control')).toBe(13);
+    expect(densityFontPx('daw', 'caption')).toBe(12);
+    expect(densityFontPx('general', 'page')).toBe(24);
+    expect(densityFontPx('general', 'body')).toBe(16);
+    expect(densityFontPx('general', 'caption')).toBe(12);
+    expect(densityFontPx('reader', 'page')).toBe(32);
+    expect(densityFontPx('reader', 'body')).toBe(18);
+    expect(densityFontPx('reader', 'caption')).toBe(13);
+
+    expect(densityCanvasFont('daw', 'caption')).toBe('400 12px "DM Mono", monospace');
+    expect(densityCanvasFont('daw', 'body', 'sans', 500)).toBe(
+      '500 13px "IBM Plex Sans", sans-serif'
+    );
+    expect(densityCanvasFont('general', 'secondary', 'mono')).toBe('400 14px "DM Mono", monospace');
+  });
+
+  it('keeps density.css in 1:1 parity with TYPE_DENSITY_SCALES', () => {
+    const css = readFileSync(path.join(THIS_DIR, 'density.css'), 'utf8');
+    const propMap = [
+      ['page', '--type-page'],
+      ['section', '--type-section'],
+      ['sub', '--type-sub'],
+      ['body', '--type-body'],
+      ['control', '--type-control'],
+      ['secondary', '--type-secondary'],
+      ['caption', '--type-caption'],
+      ['lineHeightBody', '--line-height-body'],
+      ['rowHeight', '--density-row-height'],
+      ['stripHeight', '--density-strip-height'],
+      ['badgeHeight', '--density-badge-height'],
+      ['cardPadY', '--density-card-pad-y'],
+      ['cardPadX', '--density-card-pad-x'],
+      ['gap', '--density-gap'],
+    ] as const;
+
+    for (const mode of DENSITY_MODES) {
+      const blockRe = new RegExp(`\\[data-density='${mode}'\\]\\s*\\{([^}]+)\\}`);
+      const match = css.match(blockRe);
+      expect(match).not.toBeNull();
+      const body = match![1];
+      const scale = TYPE_DENSITY_SCALES[mode];
+      for (const [key, cssVar] of propMap) {
+        expect(body).toContain(`${cssVar}: ${scale[key]};`);
+      }
+    }
   });
 });

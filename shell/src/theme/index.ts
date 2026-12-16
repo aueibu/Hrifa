@@ -17,6 +17,8 @@ export {
   type TrackPaletteHue,
   type TrackPaletteStep,
 } from './tokens';
+export * from './density';
+export { DensityScope, type DensityScopeProps } from './DensityScope';
 export * from './radix';
 export * from './radixRoles';
 export * from './uiFonts';

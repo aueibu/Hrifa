@@ -69,16 +69,16 @@ sit alongside the ones above; light mode gets the nearest equivalents.
 
 | Role | Use | Dark | Light |
 | --- | --- | --- | --- |
-| `--panel-well` | deepest recess: screens, plots, minimap, VU wells | `dark-9` `#222221` | `gray-2` `#d4d2cd` |
-| `--surface` | page floor, gaps, splitters, recessed inputs | `dark-8` `#313130` | `gray-0` `#ecebe8` |
-| `--panel` | sidebars, inspector, outliner | `dark-7` `#434241` | 40% `gray-0` / `white` |
-| `--panel-slot` | empty cells, clip slots, inset groups, push buttons | `dark-6` `#525150` | `gray-1` `#e2e1dd` |
-| `--panel-body` | work area: canvas, lanes, device body | `dark-5` `#5d5c5b` | `white` `#faf9f7` |
+| `--panel-well` | deepest recess: screens, plots, minimap, VU wells | `dark-9` `#161514` | `gray-2` `#d4d2cd` |
+| `--surface` | page floor, gaps, splitters, recessed inputs | `dark-8` `#232221` | `gray-0` `#ecebe8` |
+| `--panel` | sidebars, inspector, outliner | `dark-7` `#31302f` | 40% `gray-0` / `white` |
+| `--panel-slot` | empty cells, clip slots, inset groups, push buttons | `dark-6` `#474645` | `gray-1` `#e2e1dd` |
+| `--panel-body` | work area: canvas, lanes, device body | `dark-5` `#4c4b4a` | `white` `#faf9f7` |
 | `--panel-header` | device and panel headers | 50% `dark-6` / `dark-7` | `gray-1` `#e2e1dd` |
 | `--seam` | recessed 1px hardware bezels on buttons, inputs, segmented controls, S/M toggles | 55% `black` / `dark-9` | `gray-3` `#b6b4ae` |
 | `--border` | generic panel/card borders and structural diagram outlines | 28% `dark-4` / `dark-5` | `gray-3` `#b6b4ae` |
 | `--grid` | diagram strokes (pitch rings, lattices, VU frames/troughs), gridlines, dividers | 52% `dark-4` / `dark-5` | 60% `gray-4` / `gray-3` |
-| `--chrome` | raised clickable control hover surface, Master strip | `dark-5` `#5d5c5b` | `white` `#faf9f7` |
+| `--chrome` | raised clickable control hover surface, Master strip | `dark-5` `#4c4b4a` | `white` `#faf9f7` |
 
 Use `--seam` for recessed 1px chrome bezels around buttons, inputs, segmented controls, and Solo/Mute
 switches; use `--grid` (or `--border`) for diagram strokes, rings, meter wells, and dividers drawn

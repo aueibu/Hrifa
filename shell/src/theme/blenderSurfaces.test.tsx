@@ -201,13 +201,13 @@ describe('Blender 2-tier widget surfaces (UI-RULES.md §3)', () => {
   it.each([
     {
       scheme: 'dark' as const,
-      surface: defaultThemeTokens.dark[8].toLowerCase(), // #2a2825
-      slot: defaultThemeTokens.dark[6].toLowerCase(), // #44413c
+      surface: defaultThemeTokens.dark[8].toLowerCase(), // #232221
+      slot: defaultThemeTokens.dark[6].toLowerCase(), // #474645
     },
     {
       scheme: 'light' as const,
-      surface: defaultThemeTokens.gray[0].toLowerCase(), // #f3f0ea (never Mantine white)
-      slot: defaultThemeTokens.gray[1].toLowerCase(), // #ece8e0
+      surface: defaultThemeTokens.gray[0].toLowerCase(), // #ecebe8 (never Mantine white)
+      slot: defaultThemeTokens.gray[1].toLowerCase(), // #e2e1dd
     },
   ])(
     '$scheme: recessed --surface ($surface) on EVERY input & dropdown, raised --panel-slot ($slot) on buttons/segments',

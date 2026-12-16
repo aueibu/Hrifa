@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkDensityCss, checkDensitySource, checkRouteDensities } from './density-guard.mjs';
 import { checkHandMadeControls } from './ui-controls.mjs';
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -468,14 +469,14 @@ function toShellPosix(filePath) {
   return path.relative(SHELL_ROOT, filePath).split(path.sep).join('/');
 }
 
-function walkSourceFiles(dir) {
+function walkSourceFiles(dir, extRe = /\.(ts|tsx)$/) {
   const out = [];
   for (const entry of readdirSync(dir)) {
     const full = path.join(dir, entry);
     const st = statSync(full);
     if (st.isDirectory()) {
-      out.push(...walkSourceFiles(full));
-    } else if (/\.(ts|tsx)$/.test(entry)) {
+      out.push(...walkSourceFiles(full, extRe));
+    } else if (extRe.test(entry)) {
       out.push({ full, rel: toShellPosix(full), size: st.size });
     }
   }
@@ -906,6 +907,7 @@ export function analyzeSource(rel, text, size, config = DEFAULT_CONFIG) {
     }
   }
   add(checkHandMadeControls(rel, text, config.uiControls ?? {}));
+  add(checkDensitySource(rel, text, config.density ?? {}));
   add(checkFileSize({ rel, size, baseSizes: config.baseSizes }));
   return { violations, warnings };
 }
@@ -931,15 +933,30 @@ function main() {
 
   const uiControls = JSON.parse(readFileSync(path.join(THIS_DIR, 'ui-controls-baseline.json'), 'utf8')).files;
   violations.push(...checkAllowlistMetadata('ui-controls-baseline', uiControls, knownIds));
-  const config = { ...DEFAULT_CONFIG, baseSizes: readBaseSizes(), uiControls };
+  const density = JSON.parse(readFileSync(path.join(THIS_DIR, 'density-baseline.json'), 'utf8'));
+  for (const [k, tbl] of Object.entries(density)) {
+    violations.push(...checkAllowlistMetadata(`density-baseline.${k}`, tbl, knownIds));
+  }
+  const config = { ...DEFAULT_CONFIG, baseSizes: readBaseSizes(), uiControls, density };
   const files = walkSourceFiles(SRC_ROOT);
-  const seen = new Set(files.map((f) => f.rel));
+  const cssFiles = walkSourceFiles(SRC_ROOT, /\.css$/);
+  const seen = new Set([...files.map((f) => f.rel), ...cssFiles.map((f) => f.rel)]);
+  const pageFiles = files.map((f) => f.rel).filter((rel) => /^src\/pages\/[^/]+\.page\.tsx$/.test(rel));
+  violations.push(...checkRouteDensities(readFileSync(path.join(SRC_ROOT, 'Router.tsx'), 'utf8'), pageFiles));
   for (const { full, rel, size } of files) {
     const text = readFileSync(full, 'utf8');
     violations.push(...analyzeImports(rel, text));
     const r = analyzeSource(rel, text, size, config);
     violations.push(...r.violations);
     warnings.push(...r.warnings);
+  }
+  for (const { full, rel } of cssFiles) {
+    const r = checkDensityCss(rel, readFileSync(full, 'utf8'), density);
+    violations.push(...r.violations);
+    warnings.push(...r.warnings);
+  }
+  for (const [k, tbl] of Object.entries(density)) {
+    tables[`density-baseline.${k}`] = tbl;
   }
   for (const [name, table] of Object.entries(tables)) {
     for (const file of Object.keys(table)) {

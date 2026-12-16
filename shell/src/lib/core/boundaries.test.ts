@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const CHECK_SCRIPT = path.resolve(THIS_DIR, '../../../scripts/check-boundaries.mjs');
+const DENSITY_SCRIPT = path.resolve(THIS_DIR, '../../../scripts/density-guard.mjs');
 
 interface Result {
   violations: string[];
@@ -33,10 +34,25 @@ interface Script {
   DEFAULT_CONFIG: Config;
 }
 
+interface DensityGuardScript {
+  checkRouteDensities(routerSource: string, pageFiles: string[]): string[];
+  countSizeXs(source: string): number;
+  countDisallowedJsxFontSize(source: string): number;
+  countDisallowedInlineFontSize(source: string): number;
+  countDisallowedCanvasFont(source: string): number;
+  countDisallowedCssFontSize(cssText: string): number;
+  checkDensitySource(rel: string, text: string, baseline: Record<string, unknown>): Result;
+  checkDensityCss(rel: string, text: string, baseline: Record<string, unknown>): Result;
+}
+
 let script: Script;
+let densityGuard: DensityGuardScript;
 beforeAll(async () => {
   // The path is a variable so TypeScript does not try to type the .mjs file.
   script = (await import(/* @vite-ignore */ pathToFileURL(CHECK_SCRIPT).href)) as Script;
+  densityGuard = (await import(
+    /* @vite-ignore */ pathToFileURL(DENSITY_SCRIPT).href
+  )) as DensityGuardScript;
 });
 
 const emptyConfig = (): Config => ({
@@ -300,5 +316,193 @@ window.addEventListener('keydown', f); document.addEventListener("keydown", g);`
     expect(bad).toHaveLength(1);
     expect(bad[0]).toContain('[dnd-kit-import]');
     expect(script.analyzeImports('src/components/Sortable/Sortable.tsx', text)).toEqual([]);
+  });
+
+  it('route-density: requires densityRoute(...) with literal DensityMode for every page entry (GOVERNANCE-23)', () => {
+    const validRouter = `
+      import { NotFoundPage } from './pages/NotFound.page';
+      const router = createBrowserRouter([
+        densityRoute('/', 'general', lazyPage(() => import('./pages/Home.page'), 'HomePage')),
+        densityRoute('/lab', 'daw', lazyPage(() => import('./pages/Lab.page'), 'LabPage')),
+        densityRoute('*', 'reader', <NotFoundPage />, false),
+      ]);
+    `;
+    expect(
+      densityGuard.checkRouteDensities(validRouter, [
+        'src/pages/Home.page.tsx',
+        'src/pages/Lab.page.tsx',
+        'src/pages/NotFound.page.tsx',
+      ])
+    ).toEqual([]);
+
+    // Missing page entry in Router
+    expect(
+      densityGuard.checkRouteDensities(validRouter, [
+        'src/pages/Home.page.tsx',
+        'src/pages/Lab.page.tsx',
+        'src/pages/NotFound.page.tsx',
+        'src/pages/Unregistered.page.tsx',
+      ])
+    ).toHaveLength(1);
+
+    // Raw object literal bypassing densityRoute
+    const rawRouteRouter = `
+      const router = createBrowserRouter([
+        { path: '/', element: lazyPage(() => import('./pages/Home.page'), 'HomePage') },
+      ]);
+    `;
+    const rawViolations = densityGuard.checkRouteDensities(rawRouteRouter, [
+      'src/pages/Home.page.tsx',
+    ]);
+    expect(rawViolations.some((v) => v.includes('must use densityRoute'))).toBe(true);
+
+    // Dynamic/non-literal or invalid density mode
+    const dynamicRouter = `
+      const router = createBrowserRouter([
+        densityRoute('/', someVar, lazyPage(() => import('./pages/Home.page'), 'HomePage')),
+        densityRoute('/bad', 'compact', lazyPage(() => import('./pages/Lab.page'), 'LabPage')),
+      ]);
+    `;
+    const dynViolations = densityGuard.checkRouteDensities(dynamicRouter, [
+      'src/pages/Home.page.tsx',
+      'src/pages/Lab.page.tsx',
+    ]);
+    expect(dynViolations.filter((v) => v.includes('literal DensityMode'))).toHaveLength(2);
+
+    // Typed helper functions + errorElement DensityScope validation
+    const badErrorRouter = `
+      import { NotFoundPage } from './pages/NotFound.page';
+      function lazyHome(): ReactNode { return lazyPage(() => import('./pages/Home.page'), 'HomePage'); }
+      function densityRoute(path: string, density: DensityMode, element: ReactNode) {
+        return { path, element, errorElement: <NotFoundPage /> };
+      }
+      const router = createBrowserRouter([
+        densityRoute('/', 'general', lazyHome()),
+        densityRoute('*', 'reader', <NotFoundPage />),
+      ]);
+    `;
+    const errViolations = densityGuard.checkRouteDensities(badErrorRouter, [
+      'src/pages/Home.page.tsx',
+      'src/pages/NotFound.page.tsx',
+    ]);
+    expect(errViolations.some((v) => v.includes('errorElement must wrap in <DensityScope'))).toBe(
+      true
+    );
+  });
+
+  it('control-size-xs: flags size="xs" including generics, template literals, as const, and after JSX apostrophes (GOVERNANCE-23)', () => {
+    const bad = `
+      export const View = () => (
+        <div>
+          <Button size="xs">Go</Button>
+          <Select<Option> size={'xs'} data={[]} />
+          <SegmentedControl size={\`xs\`} data={[]} />
+          <Text>It's <Button size={'xs' as const}>Now</Button> https://example.com</Text>
+        </div>
+      );
+    `;
+    expect(densityGuard.countSizeXs(bad)).toBe(4);
+
+    const ok = `
+      export const View = () => (
+        <div>
+          <Button size="sm">Go</Button>
+          <Button size="compact-xs">Dense</Button>
+          <span>{'size="xs"'}</span>
+        </div>
+      );
+    `;
+    expect(densityGuard.countSizeXs(ok)).toBe(0);
+  });
+
+  it('svg-font-size & inline-font-size: catches generic JSX, font-size, fz, quoted/computed/shorthand keys, DOM style, and multiline math (GOVERNANCE-23)', () => {
+    const okJsx = `
+      export const Svg = () => (
+        <svg>
+          <text fontSize={densityFontPx('daw', 'caption')}>A</text>
+          <text font-size="var(--type-secondary)">B</text>
+          <text fontSize={'var(--type-page)'}>C</text>
+          <Text fz="md">D</Text>
+          <Text fz="sm">E</Text>
+        </svg>
+      );
+    `;
+    expect(densityGuard.countDisallowedJsxFontSize(okJsx)).toBe(0);
+
+    const badJsx = `
+      export const Svg = () => (
+        <svg>
+          <Axis<Datum> fontSize={10} />
+          <text font-size="11">B</text>
+          <text font-size={10}>C</text>
+          <Text fz="xs">D</Text>
+          <Title fz={11}>E</Title>
+          <Box fz="10px">F</Box>
+          <text fontSize={rowHeight * 0.6}>G</text>
+          <text fontSize={densityFontPx('daw', 'caption') - 2}>H</text>
+        </svg>
+      );
+    `;
+    expect(densityGuard.countDisallowedJsxFontSize(badJsx)).toBe(8);
+
+    const okInline = `
+      import type { CSSProperties } from 'react';
+      interface Opts { fontSize: CSSProperties['fontSize']; size2: 12 | 14; }
+      const s = { fontSize: 'var(--type-body)' };
+      const s2 = { fontSize: densityFontPx('daw', 'body') };
+      el.style.fontSize = 'var(--type-caption)';
+    `;
+    expect(densityGuard.countDisallowedInlineFontSize(okInline)).toBe(0);
+
+    const badInline = `
+      const fontSize = 11;
+      const a = { fontSize: 11 };
+      const b = { 'fontSize': 'var(--mantine-font-size-xs)' };
+      const c = { ['fontSize']: 10 };
+      const d = { fontSize };
+      const e = {
+        fontSize: densityFontPx('daw', 'caption')
+          - 1,
+      };
+      el.style.fontSize = '11px';
+      el.style['fontSize'] = '10px';
+    `;
+    expect(densityGuard.countDisallowedInlineFontSize(badInline)).toBe(7);
+  });
+
+  it('canvas-font & css-font-size: catches computed ctx["font"], multiline chaining, stylelint-disable, and CSS font shorthand (GOVERNANCE-23)', () => {
+    const okCanvas = `ctx.font = densityCanvasFont('daw', 'caption', 'mono');`;
+    expect(densityGuard.countDisallowedCanvasFont(okCanvas)).toBe(0);
+
+    const badCanvas = `
+      ctx.font = '11px monospace';
+      ctx['font'] = '11px sans-serif';
+      ctx.font = \`\${sz}px sans-serif\`;
+      ctx.font = densityCanvasFont('daw', 'caption')
+        .replace('12px', '10px');
+    `;
+    expect(densityGuard.countDisallowedCanvasFont(badCanvas)).toBe(4);
+
+    const okCss = `
+      .a { font-size: var(--type-page); }
+      .b { font-size: var(--type-body); }
+      .c { font-size: var(--type-caption); }
+      .d { font-size: var(--mantine-font-size-md); }
+      .e { font-size: var(--mantine-font-size-sm); }
+      .f { font-size: inherit; }
+      .g { font: inherit; }
+    `;
+    expect(densityGuard.countDisallowedCssFontSize(okCss)).toBe(0);
+
+    const badCss = `
+      .a { font-size: var(--mantine-font-size-xs); }
+      .b {
+        /* stylelint-disable-next-line declaration-property-value-allowed-list */
+        font-size: 11px;
+      }
+      .c { font-size: var(--mantine-font-size-lg); }
+      .d { font: 11px sans-serif; }
+    `;
+    expect(densityGuard.countDisallowedCssFontSize(badCss)).toBe(4);
   });
 });

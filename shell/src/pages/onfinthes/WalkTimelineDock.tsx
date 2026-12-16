@@ -8,6 +8,7 @@ import {
   type Cell,
   type ChamberState,
 } from '../../lib/onfinthes';
+import { densityFontPx } from '../../theme/density';
 import { Button } from '../../ui';
 import { computeSpectralCentroidHz } from './onfinthesHelpers';
 import type { WalkStep } from './onfinthesStore';
@@ -187,7 +188,7 @@ export function WalkTimelineDock({
                       x={padL - 6}
                       y={y + 4}
                       fill="var(--text-muted)"
-                      fontSize={12}
+                      fontSize={densityFontPx('daw', 'caption')}
                       textAnchor="end"
                     >
                       {`C${oct}`}
@@ -230,7 +231,7 @@ export function WalkTimelineDock({
                       x={x0 + 6}
                       y={15}
                       fill={isSelected ? 'var(--text)' : 'var(--text-muted)'}
-                      fontSize={12}
+                      fontSize={densityFontPx('daw', 'caption')}
                     >
                       {`${idx + 1}. ${st.cell.ratioSummary}`}
                     </text>

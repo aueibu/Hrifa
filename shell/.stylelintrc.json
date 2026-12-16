@@ -41,16 +41,25 @@
             "/^(inherit|var\\(--mantine-font-family(-headings|-monospace)?\\))$/"
           ],
           "font-size": [
-            "/^(inherit|var\\(--mantine-font-size-(xs|sm|md|lg|xl)\\))$/"
+            "/^(inherit|var\\(--type-(page|section|sub|body|control|secondary|caption)\\)|var\\(--mantine-font-size-(sm|md)\\))$/"
+          ],
+          "font-weight": [
+            "/^(400|inherit|var\\(--font-weight-(heading|active)\\))$/"
           ]
         }
       }
     },
     {
       "files": [
-        "src/pages/composition-workbench/**/*.css",
-        "src/components/**/*.css",
-        "src/ui/**/*.css"
+        "src/pages/affine-focus/AffineFocus.module.css",
+        "src/pages/harmonic-field-lab/components/chordLibrary.module.css",
+        "src/pages/harmonic-field-lab/components/lab.module.css",
+        "src/pages/harmonic-field-lab/components/libraryRing.module.css",
+        "src/pages/harmonic-field-lab/components/panels.module.css",
+        "src/pages/harmonic-field-lab/components/productPanel.module.css",
+        "src/pages/harmonic-field-lab/components/relativeMenu.module.css",
+        "src/pages/scale-explorer/ScaleExplorer.module.css",
+        "src/pages/scale-explorer/Spaces.module.css"
       ],
       "rules": {
         "declaration-property-value-allowed-list": {
@@ -61,10 +70,7 @@
             "/^(inherit|var\\(--mantine-font-family(-headings|-monospace)?\\))$/"
           ],
           "font-size": [
-            "/^(inherit|var\\(--mantine-font-size-(sm|md)\\))$/"
-          ],
-          "font-weight": [
-            "/^(400|inherit|var\\(--font-weight-(heading|active)\\))$/"
+            "/^(inherit|var\\(--type-(page|section|sub|body|control|secondary|caption)\\)|var\\(--mantine-font-size-(xs|sm|md|lg|xl)\\))$/"
           ]
         }
       }

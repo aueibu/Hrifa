@@ -5,7 +5,7 @@ Turn `/onfinthes` into a genuinely playable, audible, persisted Hrifa studio ins
 
 ## Parameters
 - Owned paths: `arcs/onfinthes/`, `src/lib/onfinthes/`, `src/pages/onfinthes/`
-- Shared paths it may touch: `src/lib/audio/` (M1 only: `src/lib/audio/onfinthesAudio.ts` + test, locked via `node scripts/arc.mjs lock` before M1; zero edits to existing `src/lib/audio/` files)
+- Shared paths it may touch: `src/lib/audio/` (M1); `src/theme/`, `src/Router.tsx`, `scripts/check-boundaries.mjs`, `scripts/density-guard.mjs`, `scripts/density-baseline.json`, `.stylelintrc.json`, `src/lib/core/boundaries.test.ts` (M3 density lock-down, `GOVERNANCE-23`, locked via `node scripts/arc.mjs lock`)
 - Check command: `corepack yarn check:onfinthes`
 - Concurrency: same checkout/branch; milestone commits via `node scripts/arc.mjs commit onfinthes -m "..." --agent antigravity`; `DECISIONS.md` prefix: `ONFINTHES`.
 
@@ -42,6 +42,13 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only with a passing 
   - [ ] `OnfinthesPage.test.tsx` proves interactive Top-Center Seat swap, Family lens soloing (re-orders without hiding bridges), walking `4:5:7 → 12:17:19 → 15:16:17`, tab switching (`Harmonic`/`Klangfarben`/`Rhythmic`), and inline SVG X/Y plot rendering.
   - [ ] `typecheck`, `check-boundaries`, file-scoped `oxfmt`/`oxlint`, and `stylelint` pass.
 - Human checkpoint after: yes (live browser trial of `/onfinthes` — verify layout, lower-1/3 timeline roominess, interaction feel, and sound before closing Arc 1 or adding Stone's Throw materials).
+
+### M3: Mandatory route density & static adherence lock-down (`GOVERNANCE-23`)
+- Scope: Commit `src/theme/` 3-tier density scale + Deep Subtle Warm dark ramp + pure SVG/Canvas helpers (`densityFontPx`, `densityCanvasFont`, `<DensityScope>`); require typed `DensityMode` on all 15 routes in `src/Router.tsx`; add static pre-commit density/typography guards (`scripts/density-guard.mjs`, `scripts/density-baseline.json`, `scripts/check-boundaries.mjs`, `.stylelintrc.json`) with frozen down-only ratchets for legacy files and hard zero on Onfinthes and all new files; migrate `src/pages/onfinthes/` CSS & SVG labels 100% onto `--type-*` / `densityFontPx`.
+- Acceptance:
+  - [ ] `theme.test.ts`, `boundaries.test.ts` (with positive & negative fixtures for route density, `size="xs"`, SVG `fontSize=`, inline `fontSize:`, Canvas `.font =`, and CSS `font-size:`), and `OnfinthesPage.test.tsx` pass.
+  - [ ] `typecheck`, `check:boundaries`, `stylelint`, and file-scoped `oxfmt`/`oxlint` pass with zero violations (`GOVERNANCE-23`).
+- Human checkpoint after: yes (confirm `/onfinthes` live + permission for end-of-arc gate `check:onfinthes`).
 
 ## Stop-and-ask conditions
 - A criterion fails after 2 builder attempts.

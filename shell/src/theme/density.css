@@ -1,0 +1,72 @@
+/*
+ * Centralized 3-tier typography & density scales (mirrors `density.ts`).
+ * Apply `data-density="daw" | "general" | "reader"` on `<html>` or any nested container `<div>`.
+ */
+
+:root,
+:root[data-density='daw'],
+[data-density='daw'] {
+  --type-page: 0.9375rem;
+  --type-section: 0.8125rem;
+  --type-sub: 0.8125rem;
+  --type-body: 0.8125rem;
+  --type-control: 0.8125rem;
+  --type-secondary: 0.75rem;
+  --type-caption: 0.75rem;
+  --line-height-body: 1.3;
+  --density-row-height: 1.375rem;
+  --density-strip-height: 1.625rem;
+  --density-badge-height: 1.125rem;
+  --density-card-pad-y: 6px;
+  --density-card-pad-x: 8px;
+  --density-gap: 8px;
+}
+
+:root[data-density='general'],
+[data-density='general'] {
+  --type-page: 1.5rem;
+  --type-section: 1.25rem;
+  --type-sub: 1.125rem;
+  --type-body: 1rem;
+  --type-control: 0.875rem;
+  --type-secondary: 0.875rem;
+  --type-caption: 0.75rem;
+  --line-height-body: 1.5;
+  --density-row-height: 2rem;
+  --density-strip-height: 2.75rem;
+  --density-badge-height: 1.5rem;
+  --density-card-pad-y: 16px;
+  --density-card-pad-x: 18px;
+  --density-gap: 14px;
+}
+
+:root[data-density='reader'],
+[data-density='reader'] {
+  --type-page: 2rem;
+  --type-section: 1.5rem;
+  --type-sub: 1.25rem;
+  --type-body: 1.125rem;
+  --type-control: 0.875rem;
+  --type-secondary: 0.875rem;
+  --type-caption: 0.8125rem;
+  --line-height-body: 1.65;
+  --density-row-height: 2rem;
+  --density-strip-height: 2.75rem;
+  --density-badge-height: 1.5rem;
+  --density-card-pad-y: 18px;
+  --density-card-pad-x: 20px;
+  --density-gap: 16px;
+}
+
+:root[data-density],
+[data-density] {
+  --mantine-h1-font-size: var(--type-page);
+  --mantine-h2-font-size: var(--type-section);
+  --mantine-h3-font-size: var(--type-sub);
+  --mantine-h4-font-size: var(--type-sub);
+  --mantine-h5-font-size: var(--type-sub);
+  --mantine-h6-font-size: var(--type-sub);
+
+  font-size: var(--type-body);
+  line-height: var(--line-height-body);
+}

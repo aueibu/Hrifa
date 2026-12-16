@@ -300,18 +300,18 @@ export const defaultThemeTokens: ThemeTokens = {
     '#292826',
     '#181716',
   ],
-  // Bitwig Subtle Warm dark ramp (L=+19, R-B=+2: well #22 -> surface #31 -> panel #43 -> slot #52 -> body #5d).
+  // Deep Subtle Warm dark ramp (R-B=+2: well #16 -> surface #23 -> panel #31 -> slot #47 -> body #4c).
   dark: [
-    '#f6f5f4',
+    '#ecebea',
     '#dedddc',
-    '#c5c4c3',
-    '#b0b0ae',
+    '#bfbebd',
+    '#abaaa9',
     '#959493',
-    '#5d5c5b',
-    '#525150',
-    '#434241',
-    '#313130',
-    '#222221',
+    '#4c4b4a',
+    '#474645',
+    '#31302f',
+    '#232221',
+    '#161514',
   ],
   // Studio Petrol interactive UI accent: step 6 (#1f7080, Lc -83.4 / 5.69:1) for solid fills,
   // step 5 (#2c96a6) for crisp borders, focus rings, and tinted active chips (5.54:1 on --panel-slot).

@@ -1,4 +1,5 @@
 @import './fonts.css';
+@import './density.css';
 
 :root {
   font-synthesis-weight: none;
@@ -37,8 +38,8 @@ h6,
 body {
   background: var(--surface);
   color: var(--text);
-  font-size: var(--mantine-font-size-md);
-  line-height: var(--mantine-line-height-md);
+  font-size: var(--type-body, var(--mantine-font-size-md));
+  line-height: var(--line-height-body, var(--mantine-line-height-md));
 }
 
 * {
@@ -68,8 +69,8 @@ body {
 /* Inputs (TextInput, NumberInput, Select, NativeSelect, MultiSelect, Textarea, InputBase) */
 .mantine-Input-wrapper[data-size='sm'],
 .mantine-Input-wrapper[data-size='xs'] {
-  --input-height: 1.375rem;
-  --input-height-sm: 1.375rem;
+  --input-height: var(--density-row-height, 1.375rem);
+  --input-height-sm: var(--density-row-height, 1.375rem);
   --input-height-xs: 1.25rem;
   --input-padding-y-sm: 0;
   --input-padding-y-xs: 0;
@@ -78,8 +79,8 @@ body {
 .mantine-Input-input:not([data-variant='unstyled']) {
   background-color: var(--surface);
   border-color: var(--seam);
-  font-size: var(--mantine-font-size-md);
-  line-height: var(--mantine-line-height-md);
+  font-size: var(--type-control, var(--mantine-font-size-md));
+  line-height: var(--line-height-body, var(--mantine-line-height-md));
 }
 
 .mantine-Input-input:not([data-variant='unstyled']):hover:not(
@@ -105,18 +106,18 @@ body {
 }
 
 .mantine-InputWrapper-label {
-  font-size: var(--mantine-font-size-md);
+  font-size: var(--type-control, var(--mantine-font-size-md));
 }
 
 .mantine-InputWrapper-description,
 .mantine-InputWrapper-error {
-  font-size: var(--mantine-font-size-sm);
+  font-size: var(--type-secondary, var(--mantine-font-size-sm));
 }
 
 .mantine-Input-input:not(textarea) {
-  height: 1.375rem;
-  line-height: var(--mantine-line-height-md);
-  min-height: 1.375rem;
+  height: var(--density-row-height, 1.375rem);
+  line-height: var(--line-height-body, var(--mantine-line-height-md));
+  min-height: var(--density-row-height, 1.375rem);
   padding-block: 0;
 }
 
@@ -151,9 +152,9 @@ body {
 
 /* Buttons & ActionIcons (raised --chrome vs recessed --panel-well inputs) */
 .mantine-Button-root {
-  --button-height-sm: 1.375rem;
+  --button-height-sm: var(--density-row-height, 1.375rem);
   --button-height-xs: 1.25rem;
-  --button-height-compact-sm: 1.375rem;
+  --button-height-compact-sm: var(--density-row-height, 1.375rem);
   --button-height-compact-xs: 1.25rem;
   --button-padding-x-sm: 0.5rem;
   --button-padding-x-xs: 0.375rem;
@@ -163,24 +164,24 @@ body {
 .mantine-Button-root[data-size='xs'],
 .mantine-Button-root[data-size='compact-sm'],
 .mantine-Button-root[data-size='compact-xs'] {
-  font-size: var(--mantine-font-size-md);
-  height: 1.375rem;
-  line-height: var(--mantine-line-height-md);
-  min-height: 1.375rem;
+  font-size: var(--type-control, var(--mantine-font-size-md));
+  height: var(--density-row-height, 1.375rem);
+  line-height: var(--line-height-body, var(--mantine-line-height-md));
+  min-height: var(--density-row-height, 1.375rem);
   padding-inline: 0.5rem;
 }
 
 .mantine-ActionIcon-root {
-  --ai-size-sm: 1.375rem;
+  --ai-size-sm: var(--density-row-height, 1.375rem);
   --ai-size-xs: 1.25rem;
-  --ai-size-input-sm: 1.375rem;
+  --ai-size-input-sm: var(--density-row-height, 1.375rem);
 }
 
 .mantine-ActionIcon-root[data-size='sm'] {
-  height: 1.375rem;
-  min-height: 1.375rem;
-  min-width: 1.375rem;
-  width: 1.375rem;
+  height: var(--density-row-height, 1.375rem);
+  min-height: var(--density-row-height, 1.375rem);
+  min-width: var(--density-row-height, 1.375rem);
+  width: var(--density-row-height, 1.375rem);
 }
 
 /* Raised push / operator buttons (Blender wcol_regular = --panel-slot). */
@@ -243,7 +244,7 @@ body {
   background-color: var(--panel-slot);
   border: 1px solid var(--seam);
   border-radius: var(--radius-control);
-  height: 1.375rem;
+  height: var(--density-row-height, 1.375rem);
   overflow: hidden;
   padding: 0;
 }
@@ -270,10 +271,10 @@ body {
   align-items: center;
   color: var(--text-muted);
   display: flex;
-  font-size: var(--mantine-font-size-md);
+  font-size: var(--type-control, var(--mantine-font-size-md));
   height: 100%;
   justify-content: center;
-  line-height: var(--mantine-line-height-md);
+  line-height: var(--line-height-body, var(--mantine-line-height-md));
   padding-block: 0;
 }
 
@@ -317,8 +318,8 @@ body {
 .mantine-Radio-label,
 .mantine-Tabs-tab,
 .mantine-Chip-label {
-  font-size: var(--mantine-font-size-md);
-  line-height: var(--mantine-line-height-md);
+  font-size: var(--type-control, var(--mantine-font-size-md));
+  line-height: var(--line-height-body, var(--mantine-line-height-md));
 }
 
 .mantine-Radio-root {
@@ -327,13 +328,13 @@ body {
 
 .mantine-Badge-root {
   --badge-height-xs: 1rem;
-  --badge-height-sm: 1.125rem;
-  --badge-fz-xs: var(--mantine-font-size-sm);
-  --badge-fz-sm: var(--mantine-font-size-md);
+  --badge-height-sm: var(--density-badge-height, 1.125rem);
+  --badge-fz-xs: var(--type-caption, var(--mantine-font-size-sm));
+  --badge-fz-sm: var(--type-control, var(--mantine-font-size-md));
 }
 
 .mantine-Chip-root {
-  --chip-size-sm: 1.375rem;
+  --chip-size-sm: var(--density-row-height, 1.375rem);
   --chip-padding-sm: 0.5rem;
 }
 
@@ -343,12 +344,12 @@ body {
   --table-hover-color: var(--mantine-color-default-hover);
   --table-border-color: var(--grid);
 
-  font-size: var(--mantine-font-size-md);
+  font-size: var(--type-body, var(--mantine-font-size-md));
 }
 
 .mantine-Table-th {
   color: var(--text-muted);
-  font-size: var(--mantine-font-size-sm);
+  font-size: var(--type-secondary, var(--mantine-font-size-sm));
   font-weight: 400;
 }
 
@@ -365,8 +366,8 @@ body {
 .mantine-Menu-item,
 .mantine-Combobox-option {
   border-radius: var(--radius-hairline);
-  font-size: var(--mantine-font-size-md);
-  min-height: 1.375rem;
+  font-size: var(--type-control, var(--mantine-font-size-md));
+  min-height: var(--density-row-height, 1.375rem);
   padding: 0.2rem 0.5rem;
 }
 
@@ -378,7 +379,7 @@ body {
 
 .mantine-Menu-label {
   color: var(--text-muted);
-  font-size: var(--mantine-font-size-sm);
+  font-size: var(--type-secondary, var(--mantine-font-size-sm));
   padding: 0.2rem 0.5rem;
 }
 
@@ -391,6 +392,6 @@ body {
   background: var(--panel-well);
   border: 1px solid var(--grid);
   color: var(--text);
-  font-size: var(--mantine-font-size-sm);
+  font-size: var(--type-caption, var(--mantine-font-size-sm));
   padding: 0.2rem 0.45rem;
 }

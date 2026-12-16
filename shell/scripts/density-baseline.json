@@ -1,0 +1,508 @@
+{
+  "sizeXs": {
+    "src/components/PianoRoll/PianoRollToolbar.tsx": {
+      "max": 5,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/components/Stage/dock/Docker.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/components/Stage/dock/NamePrompt.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/affine-focus/AffineFocusApp.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/affine-focus/components/ClosureOrbitView.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/affine-focus/components/ControlRail.tsx": {
+      "max": 14,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/affine-focus/components/DualFocusMatrixView.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/affine-focus/components/FamilyTrajectoryView.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/affine-focus/components/InspectorRail.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/affine-focus/components/UniverseGraphView.tsx": {
+      "max": 7,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/ChannelStripInspector.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/ExportWavModal.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/NotesEditorHeader.tsx": {
+      "max": 8,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/PitchSetRingControl.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/ProjectMenu.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/RhythmRollEditor.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/ScorePanel/ScoreHeaderPopovers.tsx": {
+      "max": 13,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/ScorePanel/ScorePanel.tsx": {
+      "max": 8,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/SynthPatchControls.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/components/WorkletSynthPatchControls.tsx": {
+      "max": 9,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/ChordLibrary.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/ChordsPanel.tsx": {
+      "max": 8,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/CompositesPanel.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/DeveloperMenu.tsx": {
+      "max": 23,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/FieldPanel.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/FillCards.tsx": {
+      "max": 6,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/GeneratorColumn.tsx": {
+      "max": 17,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/GlossaryDrawer.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/HeBlurSlider.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/IsoView.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/LatticePanel.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/LibraryBar.tsx": {
+      "max": 6,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/LibraryRing.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/MonzoPanel.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/PairsPanel.tsx": {
+      "max": 6,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/Positional.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/PresetBrowser.tsx": {
+      "max": 13,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/ProductDialog.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/ReachView.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/RelativeColorMenu.tsx": {
+      "max": 8,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/RelativeFooter.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/RelativeMetaPanel.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/RetunerPanel.tsx": {
+      "max": 19,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/ReverbControls.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/RingStats.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/RoughnessView.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/SavedSubsets.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/Send.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/ShelfPanel.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/SketchRow.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/SubsetRow.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/TopBar.tsx": {
+      "max": 13,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/TunerStrip.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/Home.page.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/interval-placement/components/HoverInfoPanel.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/interval-placement/components/IntervalClassGrid.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/interval-placement/components/IntervalCountsPanel.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/interval-placement/components/PlacementForm.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/interval-placement/components/PlaybackControls.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/interval-placement/components/ResultsList.tsx": {
+      "max": 8,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/interval-placement/components/ScoringInfoModal.tsx": {
+      "max": 18,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/IntervalPlacement.page.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/PointConstruction.page.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/RadialGrowthTree.page.tsx": {
+      "max": 8,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/LinkedRagas.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/MurchanaMatches.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/RagaDetail.tsx": {
+      "max": 5,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/RagaList.tsx": {
+      "max": 16,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/ScaleTransformRings.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/TanpuraSequenceEditor.tsx": {
+      "max": 5,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/TheoryPanel.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/RagaExplorer.page.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/CompareTab.tsx": {
+      "max": 7,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/EditVectorTab.tsx": {
+      "max": 10,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/InfoDrawer.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/InputPanel.tsx": {
+      "max": 10,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/ModesPanel.tsx": {
+      "max": 15,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/NeighboursPanel.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/PlaybackPanel.tsx": {
+      "max": 20,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/SpacesTab.tsx": {
+      "max": 6,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/SpectrumChart.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/SummaryPanel.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/segment-tangent-construction/PeriodicityBlockPanel.tsx": {
+      "max": 15,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/segment-tangent-construction/RatioAnalysisPanel.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/SegmentTangentConstruction.page.tsx": {
+      "max": 8,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/ThemeEditor.page.tsx": {
+      "max": 26,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/UiShowcase.page.tsx": {
+      "max": 14,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/UsernameSeeds.page.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/ui/Kit.tsx": {
+      "max": 5,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    }
+  },
+  "svgFontSize": {
+    "src/pages/affine-focus/components/FocusStage.tsx": {
+      "max": 5,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/affine-focus/components/TrajectoryTraceStrip.tsx": {
+      "max": 6,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/Home.page.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/IntervalBarChart.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/LadderDiagram.tsx": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/raga-explorer/components/RingDiagram.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/CompareTab.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/components/EditVectorTab.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/segment-tangent-construction/components/LatticeDiagram.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/segment-tangent-construction/components/VectorDiagram.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/segment-tangent-construction/RatioAnalysisPanel.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/UsernameSeeds.page.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    }
+  },
+  "inlineFontSize": {
+    "src/pages/affine-focus/components/InspectorRail.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/DissonanceView.tsx": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/KeysPanel.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/LibraryRing.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/RoughnessView.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/interval-placement/components/FretboardView.tsx": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/interval-placement/components/KeyboardView.tsx": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    }
+  },
+  "canvasFont": {
+    "src/pages/interval-placement/IntervalPlotRenderer.ts": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/point-construction/PointConstructionEngine.ts": {
+      "max": 3,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/segment-tangent-construction/SegmentTangentRenderer.ts": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    }
+  },
+  "cssFontSize": {
+    "src/components/PianoRoll/PianoRoll.module.css": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/components/PitchRing/PitchRing.module.css": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/components/PitchRing/ringMarks.module.css": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/affine-focus/AffineFocus.module.css": {
+      "max": 11,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/composition-workbench/CompositionWorkbench.module.css": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/chordLibrary.module.css": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/lab.module.css": {
+      "max": 26,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/libraryRing.module.css": {
+      "max": 2,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/panels.module.css": {
+      "max": 42,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/productPanel.module.css": {
+      "max": 1,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/harmonic-field-lab/components/relativeMenu.module.css": {
+      "max": 11,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/ScaleExplorer.module.css": {
+      "max": 12,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    },
+    "src/pages/scale-explorer/Spaces.module.css": {
+      "max": 4,
+      "reason": "GOVERNANCE-23: frozen legacy density ratchet (down-only)"
+    }
+  }
+}
