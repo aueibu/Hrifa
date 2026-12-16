@@ -13,3 +13,4 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
+| src/lib/audio/ | onfinthes | 2026-12-15 | Arc 1 M1: add onfinthesAudio.ts modal/chamber audio host |
