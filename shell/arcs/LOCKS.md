@@ -13,6 +13,3 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
-| src/pages/Onfinthes.page.tsx | onfinthes | 2026-12-15 | Arc 0 M3: mount minimal Onfinthes page entry |
-| src/Router.tsx | onfinthes | 2026-12-15 | Arc 0 M3: register /onfinthes route |
-| src/data/applets.ts | onfinthes | 2026-12-15 | Arc 0 M3: register Onfinthes applet entry |

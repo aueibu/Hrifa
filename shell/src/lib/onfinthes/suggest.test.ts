@@ -3,6 +3,7 @@ import { cellFromIntegers, createCell, createStarterInventory } from './spectral
 import { growSquare } from './square';
 import {
   LANDING_TOLERANCE_CENTS,
+  effectiveDroneHz,
   familyOf,
   lightSquare,
   makeWorkingToHz,
@@ -274,5 +275,71 @@ describe('suggest', () => {
     const s2 = scoreTargetToneSet([220, 330], cellO, ch, sqO);
     expect(s1).toEqual(s2);
     expect(s1.score).toBeGreaterThan(0);
+  });
+
+  it('applies droneRatio in effectiveDroneHz, lightSquare, and scoreArrivalTones, keeps makeWorkingToHz octave-independent, and uses real source partials in scoreArrivalTones', () => {
+    expect(
+      effectiveDroneHz(
+        {
+          droneHz: 220,
+          droneRatio: { num: 3, den: 2 },
+          temperature: 0,
+          luminosity: 0.7,
+          pulsePerBar: 2,
+        },
+        220
+      )
+    ).toBeCloseTo(330, 6);
+    expect(
+      effectiveDroneHz(
+        {
+          droneHz: 220,
+          droneRatio: { num: 0, den: 2 },
+          temperature: 0,
+          luminosity: 0.7,
+          pulsePerBar: 2,
+        },
+        220
+      )
+    ).toBeCloseTo(220, 6);
+
+    const cell = createStarterInventory()[0];
+    const sq = growSquare([4, 5, 7]);
+    const chRatio: ChamberState = {
+      droneHz: 220,
+      droneRatio: { num: 3, den: 2 },
+      temperature: 0.25,
+      luminosity: 0.7,
+      pulsePerBar: 2,
+    };
+    const chScaled: ChamberState = {
+      droneHz: 330,
+      droneRatio: { num: 1, den: 1 },
+      temperature: 0.25,
+      luminosity: 0.7,
+      pulsePerBar: 2,
+    };
+    expect(lightSquare(cell, chRatio, sq).light).toEqual(lightSquare(cell, chScaled, sq).light);
+    expect(scoreArrivalTones([330, 495], cell, chRatio)).toEqual(
+      scoreArrivalTones([330, 495], cell, chScaled)
+    );
+
+    // Octave-independent makeWorkingToHz
+    const openCell = cellFromIntegers([4, 5, 7], { octaves: [1, 0, -1], rootHz: 220 });
+    const openFn = makeWorkingToHz(openCell, sq, [0, 1, 2]);
+    expect(openFn(12)).toBeCloseTo(220, 6);
+    expect(openFn(15)).toBeCloseTo(275, 6);
+    expect(openFn(21)).toBeCloseTo(385, 6);
+
+    // Material-aware scoreArrivalTones (metallic vs pure source partials at T=0.8)
+    const pureSrc = cellFromIntegers([4, 5, 7], { spectra: ['pure', 'pure', 'pure'], rootHz: 220 });
+    const metalSrc = cellFromIntegers([4, 5, 7], {
+      spectra: ['metallic', 'metallic', 'metallic'],
+      rootHz: 220,
+    });
+    const hotCh: ChamberState = { droneHz: 220, temperature: 0.8, luminosity: 0.7, pulsePerBar: 2 };
+    expect(scoreArrivalTones([235, 350], metalSrc, hotCh).score).not.toBe(
+      scoreArrivalTones([235, 350], pureSrc, hotCh).score
+    );
   });
 });

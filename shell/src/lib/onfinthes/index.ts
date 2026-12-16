@@ -99,6 +99,7 @@ export {
   schillingerResultant,
   simplifyFraction,
   valueToCents,
+  voicePartialsClash,
 } from './spectralCore';
 
 export {
@@ -114,10 +115,12 @@ export {
 
 export {
   LANDING_TOLERANCE_CENTS,
+  effectiveDroneHz,
   familyOf,
   landingWeight,
   lightSquare,
   makeWorkingToHz,
+  pulseToOnsets,
   rhythmAlignment,
   scoreArrivalTones,
   scoreTargetToneSet,
@@ -128,6 +131,7 @@ export {
 
 export {
   analyzeCellSquare,
+  buildSquareMoveCell,
   computeHarmonicBridges,
   computeRhythmicBridges,
   computeTimbralBridges,

@@ -216,13 +216,28 @@ export function pairRoughness(f1: number, a1: number, f2: number, a2: number): n
 
 export function computePartialCloudRoughness(partials: readonly ExpandedPartial[]): number {
   let sum = 0;
-  const n = Math.min(partials.length, 64);
+  const n = partials.length;
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
       sum += pairRoughness(partials[i].hz, partials[i].amp, partials[j].hz, partials[j].amp);
     }
   }
   return Math.round(sum * 1000) / 1000;
+}
+
+export function voicePartialsClash(
+  partialsA: readonly ExpandedPartial[],
+  partialsB: readonly ExpandedPartial[]
+): number {
+  let sum = 0;
+  for (let i = 0; i < partialsA.length; i++) {
+    const a = partialsA[i];
+    for (let j = 0; j < partialsB.length; j++) {
+      const b = partialsB[j];
+      sum += pairRoughness(a.hz, a.amp, b.hz, b.amp);
+    }
+  }
+  return sum;
 }
 
 export function pairToneClash(f1: number, f2: number): number {

@@ -18,7 +18,7 @@ describe('OnfinthesPage', () => {
     }
 
     expect(screen.getByText('48')).toBeInTheDocument();
-    expect(screen.getByText('121')).toBeInTheDocument();
+    expect(screen.getByText('169')).toBeInTheDocument();
 
     const suggestion = screen.getByTestId('top-light-suggestion');
     expect(within(suggestion).getByText('Target 19')).toBeInTheDocument();

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { voiceHz } from './bridgeSolver';
 import { cellFromIntegers, gcd, lcm } from './spectralCore';
 import {
   arithmeticMeanFrac,
@@ -62,12 +63,29 @@ describe('square', () => {
     expect(trioKey([19, 12, 17])).toBe('12:17:19');
   });
 
-  // verify_onfinthes #3
-  it('computes exact closed world sizes (11, 32, 121, 491) and caps over 2,000', () => {
-    expect(worldOf([4, 5, 6]).size).toBe(11);
-    expect(worldOf([6, 7, 11]).size).toBe(32);
-    expect(worldOf([4, 5, 7]).size).toBe(121);
-    expect(worldOf([8, 11, 13]).size).toBe(491);
+  // verify_onfinthes #3 (symmetric walkable worlds)
+  it('computes exact symmetric closed world sizes, verifies exhaustive symmetry over all members, and caps over 2,000', () => {
+    const w456 = worldOf([4, 5, 6]);
+    const w6711 = worldOf([6, 7, 11]);
+    const w457 = worldOf([4, 5, 7]);
+    const w81113 = worldOf([8, 11, 13]);
+
+    expect([w456.size, w6711.size, w457.size, w81113.size]).toEqual([12, 37, 169, 721]);
+
+    // Evenly-spaced central lines stay at exact same magicSum without doubling
+    expect(growSquare([3, 5, 7]).magicSum).toBe(15);
+    expect(growSquare([1, 5, 9]).magicSum).toBe(15);
+    expect(growSquare([1, 16, 31]).magicSum).toBe(48);
+
+    // Exhaustive symmetry across EVERY SINGLE member of 4:5:6, 6:7:11, and 4:5:7
+    for (const world of [w456, w6711, w457]) {
+      for (const memberKey of world.members) {
+        const nums = memberKey.split(':').map(Number);
+        const wm = worldOf(nums);
+        expect(wm.id).toBe(world.id);
+        expect(wm.size).toBe(world.size);
+      }
+    }
 
     const large = worldOf([101, 131, 163]);
     expect(large.capped).toBe(true);
@@ -129,5 +147,49 @@ describe('square', () => {
     const selAuto = selectActiveTrio(c5Auto);
     expect(selAuto.activeIndices).toHaveLength(3);
     expect(selAuto.heldIndices).toHaveLength(2);
+  });
+
+  it('selects active trio respecting material spectra and computes rootHz-aware meanCell acoustic midpoints', () => {
+    // 4 voices where voice 3 is metallic & loud while voice 0..2 are pure/spaced
+    const matCell = cellFromIntegers([4, 6, 8, 9], {
+      spectra: ['pure', 'pure', 'pure', 'metallic'],
+      gains: [0.3, 0.3, 0.3, 1.0],
+      rootHz: 220,
+    });
+    const selMat = selectActiveTrio(matCell);
+    expect(selMat.activeIndices).toContain(3);
+
+    // Differing rootHz & timeOctaveShift: 220 Hz vs 440 Hz (1/1 -> 2/1): arithmetic mean = 330 Hz, harmonic = 293.33 Hz
+    const cellA = cellFromIntegers([4, 5, 7], { rootHz: 220, timeOctaveShift: 0 });
+    const cellB = cellFromIntegers([4, 5, 7], { rootHz: 440, timeOctaveShift: 0 });
+    const means = meanCell(cellA, cellB, [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+    ]);
+    const arith = means.find((m) => m.kind === 'arithmetic');
+    const harm = means.find((m) => m.kind === 'harmonic');
+    if (!arith || !harm) {
+      throw new Error('Expected arithmetic and harmonic mean cells');
+    }
+    expect(voiceHz(arith.cell, arith.cell.voices[0])).toBeCloseTo(330, 1);
+    expect(voiceHz(harm.cell, harm.cell.voices[0])).toBeCloseTo((2 * 220 * 440) / (220 + 440), 1);
+
+    // Non-power-of-two rootHz ratio (220 vs 196) reduces large denominators cleanly via nearRatios
+    const cellC = cellFromIntegers([4, 5, 7], { rootHz: 196, timeOctaveShift: -1 });
+    const meansC = meanCell(cellA, cellC, [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+    ]);
+    const arithC = meansC.find((m) => m.kind === 'arithmetic');
+    if (!arithC) {
+      throw new Error('Expected arithmetic mean cell for differing rootHz');
+    }
+    const fA0 = voiceHz(cellA, cellA.voices[0]); // 220
+    const fC0 = voiceHz(cellC, cellC.voices[0]); // 98
+    const expectedMid = (fA0 + fC0) * 0.5; // 159 Hz
+    const actualMid = voiceHz(arithC.cell, arithC.cell.voices[0]);
+    expect(Math.abs(1200 * Math.log2(actualMid / expectedMid))).toBeLessThan(20);
   });
 });

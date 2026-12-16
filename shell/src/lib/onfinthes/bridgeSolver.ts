@@ -64,7 +64,7 @@ export function findSharedPartials(
   return shared.slice(0, 8);
 }
 
-export function matchVoicesMinimalCents(cellA: Cell, cellB: Cell): VoiceMatchingResult {
+function greedyMatchVoices(cellA: Cell, cellB: Cell): VoiceMatchingResult {
   const pairs: VoiceMatchPair[] = [];
   const usedB = new Set<number>();
   const len = Math.min(cellA.voices.length, cellB.voices.length);
@@ -98,6 +98,81 @@ export function matchVoicesMinimalCents(cellA: Cell, cellB: Cell): VoiceMatching
   return {
     pairs,
     avgCents: len ? Math.round((totalCents / len) * 10) / 10 : 0,
+    maxCents: pairs.reduce((m, p) => Math.max(m, p.cents), 0),
+  };
+}
+
+export function matchVoicesMinimalCents(cellA: Cell, cellB: Cell): VoiceMatchingResult {
+  const nA = cellA.voices.length;
+  const nB = cellB.voices.length;
+  const len = Math.min(nA, nB);
+  if (len === 0) {
+    return { pairs: [], avgCents: 0, maxCents: 0 };
+  }
+  if (len > 8) {
+    return greedyMatchVoices(cellA, cellB);
+  }
+
+  const hzA = cellA.voices.map((v) => voiceHz(cellA, v));
+  const hzB = cellB.voices.map((v) => voiceHz(cellB, v));
+  const aIsSmaller = nA <= nB;
+  const smallCount = aIsSmaller ? nA : nB;
+  const largeCount = aIsSmaller ? nB : nA;
+  const maskCount = 1 << smallCount;
+
+  const dp = new Float64Array(maskCount).fill(Infinity);
+  const assign: Array<number[]> = Array.from({ length: maskCount }, () => []);
+  dp[0] = 0;
+
+  for (let l = 0; l < largeCount; l++) {
+    for (let mask = maskCount - 1; mask >= 0; mask--) {
+      const baseCost = dp[mask];
+      if (!Number.isFinite(baseCost)) {
+        continue;
+      }
+      for (let s = 0; s < smallCount; s++) {
+        if ((mask & (1 << s)) !== 0) {
+          continue;
+        }
+        const idxA = aIsSmaller ? s : l;
+        const idxB = aIsSmaller ? l : s;
+        const cand = baseCost + centsDistAbs(hzA[idxA], hzB[idxB]);
+        const nextMask = mask | (1 << s);
+        if (cand < dp[nextMask] - 1e-12) {
+          dp[nextMask] = cand;
+          const nextAssign = assign[mask].slice();
+          nextAssign[s] = l;
+          assign[nextMask] = nextAssign;
+        }
+      }
+    }
+  }
+
+  const fullMask = maskCount - 1;
+  const bestAssign = assign[fullMask];
+  const pairs: VoiceMatchPair[] = [];
+  let totalCents = 0;
+
+  for (let s = 0; s < smallCount; s++) {
+    const l = bestAssign[s] ?? s;
+    const idxA = aIsSmaller ? s : l;
+    const idxB = aIsSmaller ? l : s;
+    const d = centsDistAbs(hzA[idxA], hzB[idxB]);
+    totalCents += d;
+    pairs.push({
+      idxA,
+      idxB,
+      fromLabel: cellA.voices[idxA].label,
+      toLabel: cellB.voices[idxB].label,
+      cents: Math.round(d * 10) / 10,
+    });
+  }
+
+  pairs.sort((a, b) => a.idxA - b.idxA);
+
+  return {
+    pairs,
+    avgCents: Math.round((totalCents / len) * 10) / 10,
     maxCents: pairs.reduce((m, p) => Math.max(m, p.cents), 0),
   };
 }

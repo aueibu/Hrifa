@@ -63,7 +63,7 @@ export function OnfinthesPage() {
           <div className={classes.panelHeader}>
             <h2 className={classes.panelTitle}>3×3 Number Square</h2>
             <span className={classes.panelMeta}>
-              {`Sum ${ctx.square.magicSum} · World ${ctx.world.size}`}
+              {`Sum ${ctx.square.magicSum} · World ${ctx.world.sizeLabel}`}
             </span>
           </div>
           <div className={classes.panelBody}>
@@ -127,7 +127,7 @@ export function OnfinthesPage() {
               </div>
               <div className={classes.metricRow}>
                 <span className={classes.metricName}>World size</span>
-                <span className={classes.metricValue}>{ctx.world.size}</span>
+                <span className={classes.metricValue}>{ctx.world.sizeLabel}</span>
               </div>
               <div className={classes.metricRow}>
                 <span className={classes.metricName}>Audio state</span>

@@ -10,7 +10,6 @@ import {
   centsDistOctave,
   expandCellPartials,
   normalizePartition,
-  pairToneClash,
 } from './spectralCore';
 import { selectActiveTrio, trioKey } from './square';
 import {
@@ -18,6 +17,7 @@ import {
   type ArrivalToneScore,
   type Cell,
   type ChamberState,
+  type ExpandedPartial,
   type FamilyDaughterData,
   type FamilyResult,
   type FamilySister,
@@ -78,8 +78,20 @@ export function stretchMap(
   return { norm, active: true, min: minV, max: maxV };
 }
 
+export function effectiveDroneHz(chamber: ChamberState, fallbackHz: number): number {
+  const rawHz = Number(chamber.droneHz);
+  const base = Number.isFinite(rawHz) && rawHz > 0 ? rawHz : fallbackHz;
+  const r = chamber.droneRatio;
+  const ratio =
+    r && Number.isInteger(r.num) && Number.isInteger(r.den) && r.num > 0 && r.den > 0
+      ? r.num / r.den
+      : 1;
+  return base * ratio;
+}
+
 /**
- * Convert a working number n in the square to its exact frequency in Hz relative to the cell's active trio.
+ * Convert a working number n in the square to its exact un-octaved frequency in Hz
+ * relative to the cell's active trio.
  */
 export function makeWorkingToHz(
   cell: Pick<Cell, 'rootHz' | 'voices' | 'workingNumbers' | 'polarity'>,
@@ -92,14 +104,14 @@ export function makeWorkingToHz(
   if (!v0) {
     return () => rootHz;
   }
-  const v0Hz = rootHz * v0.value * 2 ** (v0.octave || 0);
+  const v0BaseHz = rootHz * v0.value;
   const w0 = (cell.workingNumbers[idx0] ?? 1) * square.scaleApplied;
 
   if (cell.polarity === 'utonal') {
-    const k = v0Hz * w0;
+    const k = v0BaseHz * w0;
     return (n) => k / Math.max(1e-6, n);
   }
-  const unit = v0Hz / Math.max(1e-6, w0);
+  const unit = v0BaseHz / Math.max(1e-6, w0);
   return (n) => unit * n;
 }
 
@@ -120,7 +132,7 @@ export function rhythmAlignment(onsets: readonly number[], n: number): number {
   return Math.hypot(re, im) / onsets.length;
 }
 
-function pulseToOnsets(pulse: readonly number[], barLength: number): number[] {
+export function pulseToOnsets(pulse: readonly number[], barLength: number): number[] {
   const p = normalizePartition(pulse);
   const total = p.reduce((s, x) => s + x, 0) || 1;
   const onsets: number[] = [];
@@ -130,6 +142,28 @@ function pulseToOnsets(pulse: readonly number[], barLength: number): number[] {
     acc += p[i];
   }
   return onsets;
+}
+
+function partialCloudClashForTone(baseHz: number, partials: readonly ExpandedPartial[]): number {
+  let cSum = 0;
+  for (let m = 1; m <= 6; m++) {
+    const fA = baseHz * m;
+    const aA = 1 / m;
+    for (let j = 0; j < partials.length; j++) {
+      const p = partials[j];
+      const fMin = Math.min(fA, p.hz);
+      const fMax = Math.max(fA, p.hz);
+      const df = fMax - fMin;
+      if (df < 0.01 || fMin < 15) {
+        continue;
+      }
+      const r = setharesPair(fA, 1, p.hz, 1);
+      if (r > 0) {
+        cSum += aA * p.amp * r;
+      }
+    }
+  }
+  return cSum;
 }
 
 function roomPulseToOnsets(pulsePerBar: number, barLength: number): number[] {
@@ -166,7 +200,7 @@ export function lightSquare(
   const rawTemp = chamber.temperature !== undefined ? Number(chamber.temperature) : 0.0;
   const T = Math.max(0, Math.min(1, rawTemp));
   const rootHz = cell.rootHz || A3_HZ;
-  const droneHz = Number(chamber.droneHz) > 0 ? Number(chamber.droneHz) : rootHz;
+  const droneHz = effectiveDroneHz(chamber, rootHz);
   const roomPulse = Number(chamber.pulsePerBar) > 0 ? Number(chamber.pulsePerBar) : 2;
 
   const voiceBreakdown: LightBreakdownItem[] = [];
@@ -306,26 +340,7 @@ export function lightSquare(
   const expandedPartials = expandCellPartials(cell);
   const rawClash: Record<number, number> = {};
   for (const n of candidates) {
-    let cSum = 0;
-    const baseF = candHz[n];
-    for (let m = 1; m <= 6; m++) {
-      const fA = baseF * m;
-      const aA = 1 / m;
-      for (let j = 0; j < expandedPartials.length; j++) {
-        const p = expandedPartials[j];
-        const fMin = Math.min(fA, p.hz);
-        const fMax = Math.max(fA, p.hz);
-        const df = fMax - fMin;
-        if (df < 0.01 || fMin < 15) {
-          continue;
-        }
-        const r = setharesPair(fA, 1, p.hz, 1);
-        if (r > 0) {
-          cSum += aA * p.amp * r;
-        }
-      }
-    }
-    rawClash[n] = cSum;
+    rawClash[n] = partialCloudClashForTone(candHz[n], expandedPartials);
   }
   const clashStretched = stretchMap(candidates, rawClash).norm;
 
@@ -529,9 +544,8 @@ export function scoreArrivalTones(
   const rawTemp = chamber.temperature !== undefined ? Number(chamber.temperature) : 0.0;
   const T = Math.max(0, Math.min(1, rawTemp));
   const rootHz = sourceCell.rootHz || A3_HZ;
-  const droneHz = Number(chamber.droneHz) > 0 ? Number(chamber.droneHz) : rootHz;
+  const droneHz = effectiveDroneHz(chamber, rootHz);
   const srcPartials = expandCellPartials(sourceCell);
-  const srcVoiceHz = sourceCell.voices.map((v) => rootHz * v.value * 2 ** (v.octave || 0));
 
   let timbreSum = 0;
   let droneSum = 0;
@@ -560,9 +574,7 @@ export function scoreArrivalTones(
         }
       }
     }
-    for (const sh of srcVoiceHz) {
-      clashSum += pairToneClash(hz, sh);
-    }
+    clashSum += partialCloudClashForTone(hz, srcPartials);
   }
 
   const n = Math.max(1, arrivalHzList.length);

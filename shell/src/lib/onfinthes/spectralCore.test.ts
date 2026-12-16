@@ -32,8 +32,9 @@ import {
   schillingerResultant,
   simplifyFraction,
   valueToCents,
+  voicePartialsClash,
 } from './spectralCore';
-import type { SpectrumId } from './types';
+import type { ExpandedPartial, SpectrumId } from './types';
 
 describe('spectralCore', () => {
   it('reuses REF_HZ_C4 from pitch-output and defines all 4 One Round modal spectra', () => {
@@ -139,5 +140,56 @@ describe('spectralCore', () => {
     expect(inv[0].ratioSummary).toBe('4:5:7');
     expect(inv[0].voices.map((v) => v.spectrumId)).toEqual(['metallic', 'harmonic', 'harmonic']);
     expect(inv[0].pulse).toEqual([1, 1, 1, 1]);
+  });
+
+  it('scores all partials beyond 64 in computePartialCloudRoughness and measures material-aware voicePartialsClash', () => {
+    const partials64: ExpandedPartial[] = Array.from({ length: 64 }, (_, i) => ({
+      hz: 120 + i * 35,
+      amp: 0.4,
+      mult: 1,
+      voiceIdx: 0,
+      partialIdx: i,
+      spectrumId: 'harmonic',
+      centsOct: 0,
+    }));
+    const r64 = computePartialCloudRoughness(partials64);
+    const partials65: ExpandedPartial[] = [
+      ...partials64,
+      {
+        hz: 120 + 63 * 35 + 18,
+        amp: 0.9,
+        mult: 1,
+        voiceIdx: 1,
+        partialIdx: 0,
+        spectrumId: 'metallic',
+        centsOct: 0,
+      },
+    ];
+    expect(computePartialCloudRoughness(partials65)).toBeGreaterThan(r64);
+
+    const pureVoice: ExpandedPartial[] = [
+      { hz: 220, amp: 0.85, mult: 1, voiceIdx: 0, partialIdx: 0, spectrumId: 'pure', centsOct: 0 },
+    ];
+    const metalVoice: ExpandedPartial[] = [
+      {
+        hz: 235,
+        amp: 0.85,
+        mult: 1,
+        voiceIdx: 1,
+        partialIdx: 0,
+        spectrumId: 'metallic',
+        centsOct: 0,
+      },
+      {
+        hz: 235 * 1.59,
+        amp: 0.68,
+        mult: 1.59,
+        voiceIdx: 1,
+        partialIdx: 1,
+        spectrumId: 'metallic',
+        centsOct: 0,
+      },
+    ];
+    expect(voicePartialsClash(pureVoice, metalVoice)).toBeGreaterThan(0);
   });
 });

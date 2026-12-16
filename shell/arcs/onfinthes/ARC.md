@@ -51,7 +51,17 @@ Checkbox rule (`GOVERNANCE-8`, `GOVERNANCE-13`): tick `[x]` only when `PROGRESS.
   - [ ] `src/pages/onfinthes/OnfinthesPage.test.tsx` proves `/onfinthes` renders the *One Round* seed square and top Light suggestion cleanly.
   - [ ] `src/pages/onfinthes/ARCHITECTURE.md` records engine/page layers, future persistence key (`hrifa.onfinthes.v1`), and Arc 1–4 boundaries; `ONFINTHES-2` logged in `DECISIONS.md`.
   - [ ] `corepack yarn typecheck`, file-scoped `oxfmt`/`oxlint`, and `stylelint` pass.
-- Human checkpoint after: yes (confirm minimal `/onfinthes` scaffold and approve running end-of-arc gate `corepack yarn check:onfinthes` + receipt to close Arc 0 before Arc 1).
+- Human checkpoint after: no (M4 added per human 2026-12-15 engine audit).
+
+### M4: Engine hardening & mathematical truth (8 prototype flaw fixes)
+- Scope: `src/lib/onfinthes/{spectralCore,square,suggest,bridgeSolver,squareMove,bridges,harmonicBridges,timbralBridges,rhythmicBridges,index}.ts` + colocated `*.test.ts` + `src/pages/onfinthes/{OnfinthesPage.tsx,OnfinthesPage.test.tsx,ARCHITECTURE.md}`. Split `bridges.ts` by table (`harmonicBridges`, `timbralBridges`, `rhythmicBridges`, thin `bridges.ts` re-export) so every file stays well under 40 KiB.
+- Checkpoint decisions (human, 2026-12-15): (1) Upper-Partial Pivot Hinges preserve the current chord's shape/voice-count/polarity re-anchored onto the partial via Hrifa's `nearRatios` (`<= 18¢` verified); (2) Evenly-spaced trios inside a world stay walkable so `worldOf` is symmetric and mathematically honest (no artificial terminal-node rule).
+- Fix all 8 audited flaws: `droneRatio` applied in Light/arrival; `nearRatios` shape-preserving pivot hinges; octave-preserving & minimal-cent Square Moves + octave-independent `makeWorkingToHz`; zero `topLine` gating & real Light/Chamber scoring on Timbral/Rhythmic tables (Freedom invariant across all 3 tables); material-aware partial clash in `selectActiveTrio`/`Roughness Sieve`/`scoreArrivalTones` + uncapped partial cloud roughness; globally optimal minimal-cent A→B voice matching + `rootHz`-aware `meanCell`; symmetric walkable `worldOf` + true membership `stays`/`leaves` in `meanBridges`; octave-honest Polarity Mirror & clean Ring-Mod cancellation.
+- Acceptance:
+  - [ ] All *One Round* acoustic benchmarks remain 100% green (`4:5:7` square, Lo Shu, `3:4:5`, exact Light vectors, Temp sweep `19→16→13`, Family `19`/`16`, `12:17:19→15:16:17`, `T=1` non-silencing, 700-trial sensitivity, `.scl`/`.mid`/`.md`/WAV, zero-NaN compass).
+  - [ ] New Vitest assertions prove all 8 fixes (incl. exhaustive world symmetry across every member, `droneRatio` Light response, verified `<= 18¢` shape-preserving pivot hinges, open-voicing octave preservation, real Light ordering & Freedom across all 3 tables, material-aware Roughness Sieve, differing-`rootHz` A→B midpoint, optimal non-crossing matching, Ring-Mod cancellation).
+  - [ ] `ONFINTHES-3` logged in `DECISIONS.md`; `typecheck`, `check-boundaries`, file-scoped `oxfmt`/`oxlint` pass.
+- Human checkpoint after: yes (confirm hardened engine + approve running `gate-receipt.mjs check:onfinthes --arc onfinthes` to close Arc 0).
 
 ## Stop-and-ask conditions
 - A criterion fails after 2 builder attempts.
