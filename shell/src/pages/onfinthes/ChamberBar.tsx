@@ -93,69 +93,88 @@ export function ChamberBar({
           Drone
         </Button>
 
-        <ScrubNumber
-          aria-label="Anchor Hz"
-          className={classes.chamberScrub}
-          value={chamber.droneHz}
-          range={[40, 520]}
-          step={1}
-          defaultValue={220}
-          suffix=" Hz"
-          onChange={(droneHz) => onUpdateChamber({ droneHz })}
-        />
+        <div className={classes.chamberField} title="Chamber drone base frequency (Hz)">
+          <span className={classes.fieldLabel}>Anchor</span>
+          <ScrubNumber
+            aria-label="Anchor Hz"
+            className={classes.chamberScrub}
+            value={chamber.droneHz}
+            range={[40, 520]}
+            step={1}
+            defaultValue={220}
+            suffix=" Hz"
+            onChange={(droneHz) => onUpdateChamber({ droneHz })}
+          />
+        </div>
 
-        <Select
-          aria-label="Anchor Ratio"
-          className={classes.chamberSelect}
-          size="xs"
-          allowDeselect={false}
-          value={ratioValue}
-          data={ratioOptions}
-          onChange={(val) => {
-            if (!val) {
-              return;
-            }
-            const found = ANCHOR_RATIOS.find((r) => r.label === val);
-            if (found) {
-              onUpdateChamber({ droneRatio: found.frac });
-            }
-          }}
-        />
+        <div className={classes.chamberField} title="Chamber drone pitch ratio relative to anchor">
+          <span className={classes.fieldLabel}>Ratio</span>
+          <Select
+            aria-label="Anchor Ratio"
+            className={classes.chamberSelect}
+            size="xs"
+            allowDeselect={false}
+            value={ratioValue}
+            data={ratioOptions}
+            onChange={(val) => {
+              if (!val) {
+                return;
+              }
+              const found = ANCHOR_RATIOS.find((r) => r.label === val);
+              if (found) {
+                onUpdateChamber({ droneRatio: found.frac });
+              }
+            }}
+          />
+        </div>
 
-        <ScrubNumber
-          aria-label="Temperature"
-          className={classes.chamberScrubSmall}
-          value={chamber.temperature}
-          range={[0, 1]}
-          step={0.05}
-          defaultValue={0}
-          prefix="T "
-          format={(v) => v.toFixed(2)}
-          onChange={(temperature) => onUpdateChamber({ temperature })}
-        />
+        <div
+          className={classes.chamberField}
+          title="Temperature: 0.00 = pure Light, 1.00 = equal weight on Plomp–Levelt clash"
+        >
+          <span className={classes.fieldLabel}>Temp</span>
+          <ScrubNumber
+            aria-label="Temperature"
+            className={classes.chamberScrubSmall}
+            value={chamber.temperature}
+            range={[0, 1]}
+            step={0.05}
+            defaultValue={0}
+            format={(v) => v.toFixed(2)}
+            onChange={(temperature) => onUpdateChamber({ temperature })}
+          />
+        </div>
 
-        <ScrubNumber
-          aria-label="Luminosity"
-          className={classes.chamberScrubSmall}
-          value={chamber.luminosity}
-          range={[0, 1]}
-          step={0.05}
-          defaultValue={0.7}
-          prefix="L "
-          format={(v) => v.toFixed(2)}
-          onChange={(luminosity) => onUpdateChamber({ luminosity })}
-        />
+        <div
+          className={classes.chamberField}
+          title="Luminosity: 0.00 = undertones only, 1.00 = overtones only"
+        >
+          <span className={classes.fieldLabel}>Lum</span>
+          <ScrubNumber
+            aria-label="Luminosity"
+            className={classes.chamberScrubSmall}
+            value={chamber.luminosity}
+            range={[0, 1]}
+            step={0.05}
+            defaultValue={0.7}
+            format={(v) => v.toFixed(2)}
+            onChange={(luminosity) => onUpdateChamber({ luminosity })}
+          />
+        </div>
 
-        <ScrubNumber
-          aria-label="Room Pulse"
-          className={classes.chamberScrubSmall}
-          value={chamber.pulsePerBar}
-          range={[1, 8]}
-          step={1}
-          defaultValue={2}
-          prefix="P "
-          onChange={(pulsePerBar) => onUpdateChamber({ pulsePerBar })}
-        />
+        <div className={classes.chamberField} title="Room pulse rate (beats per bar)">
+          <span className={classes.fieldLabel}>Pulse</span>
+          <ScrubNumber
+            aria-label="Room Pulse"
+            className={classes.chamberScrub}
+            value={chamber.pulsePerBar}
+            range={[1, 8]}
+            step={1}
+            defaultValue={2}
+            suffix=" /bar"
+            onChange={(pulsePerBar) => onUpdateChamber({ pulsePerBar })}
+          />
+        </div>
       </div>
 
       <div className={classes.grow} />

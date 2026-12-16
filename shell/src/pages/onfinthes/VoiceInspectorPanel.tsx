@@ -66,6 +66,13 @@ export function VoiceInspectorPanel({
         </div>
 
         <div className={classes.voiceList} data-testid="voice-inspector">
+          <div className={classes.voiceHeaderRow} aria-hidden="true">
+            <span>Voice</span>
+            <span>Timbre</span>
+            <span>Oct</span>
+            <span>Gain</span>
+            <span>Hold</span>
+          </div>
           {cell.voices.map((v, idx) => {
             const hz = voiceHz(cell, v);
             const isHeld = heldSet.has(idx);
@@ -100,7 +107,7 @@ export function VoiceInspectorPanel({
                   range={[-2, 2]}
                   step={1}
                   defaultValue={0}
-                  prefix="o"
+                  format={(o) => (o > 0 ? `+${o}` : `${o}`)}
                   onChange={(octave) => onUpdateVoice(idx, { octave })}
                 />
 
@@ -110,7 +117,7 @@ export function VoiceInspectorPanel({
                   range={[0.1, 1]}
                   step={0.05}
                   defaultValue={0.85}
-                  format={(g) => g.toFixed(2)}
+                  format={(g) => `${Math.round(g * 100)}%`}
                   onChange={(gain) => onUpdateVoice(idx, { gain })}
                 />
 
