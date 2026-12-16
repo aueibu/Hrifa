@@ -13,10 +13,4 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
-| src/theme/ | onfinthes | 2026-12-15 | GOVERNANCE-23: density scale helpers, DensityScope, and committed theme density/dark-ramp updates |
-| src/Router.tsx | onfinthes | 2026-12-15 | GOVERNANCE-23: mandatory typed route density declarations across all 15 shell routes |
-| scripts/check-boundaries.mjs | onfinthes | 2026-12-15 | GOVERNANCE-23: wire mandatory route density and typography adherence static guards |
-| scripts/density-guard.mjs | onfinthes | 2026-12-15 | GOVERNANCE-23: modular static density adherence and route coverage guard |
-| scripts/density-baseline.json | onfinthes | 2026-12-15 | GOVERNANCE-23: frozen down-only legacy density ratchet baseline |
-| .stylelintrc.json | onfinthes | 2026-12-15 | GOVERNANCE-23: enforce --type-* and canonical sm/md font sizes across shell CSS |
-| src/lib/core/boundaries.test.ts | onfinthes | 2026-12-15 | GOVERNANCE-23: unit tests for mandatory route density and typography adherence guards |
+| src/theme/ | onfinthes | 2026-12-16 | GOVERNANCE-23 hotfix: remove font-size from :root[data-density] so 1rem stays 16px |

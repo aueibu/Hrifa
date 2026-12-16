@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_THEME, rem } from '@mantine/core';
 import {
@@ -171,6 +172,35 @@ describe('theme boundaries', () => {
       for (const [key, cssVar] of propMap) {
         expect(body).toContain(`${cssVar}: ${scale[key]};`);
       }
+    }
+  });
+
+  it('never sets font-size on :root or html in density.css or global.css (preserves 1rem = 16px)', () => {
+    for (const file of ['density.css', 'global.css']) {
+      const root = postcss.parse(readFileSync(path.join(THIS_DIR, file), 'utf8'));
+      root.walkRules((rule) => {
+        const targetsRoot = rule.selectors.some((sel) => {
+          const s = sel.trim();
+          if (s.includes(':not(:root)')) {
+            return false;
+          }
+          return (
+            s === ':root' ||
+            s.startsWith(':root[') ||
+            s === 'html' ||
+            s.startsWith('html[') ||
+            s.startsWith('[data-density')
+          );
+        });
+        if (!targetsRoot) {
+          return;
+        }
+        rule.walkDecls('font-size', (decl) => {
+          throw new Error(
+            `${file}: selector "${rule.selector}" sets font-size: ${decl.value} on :root/html, corrupting 1rem globally`
+          );
+        });
+      });
     }
   });
 });

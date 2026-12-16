@@ -66,7 +66,10 @@
   --mantine-h4-font-size: var(--type-sub);
   --mantine-h5-font-size: var(--type-sub);
   --mantine-h6-font-size: var(--type-sub);
+}
 
+/* Never set font-size on :root / <html> — rem tokens depend on 1rem = 16px. */
+[data-density]:not(:root) {
   font-size: var(--type-body);
   line-height: var(--line-height-body);
 }
