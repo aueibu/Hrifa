@@ -142,28 +142,18 @@ export function WalkTimelineDock({
 
         <div className={classes.chamberGroup}>
           {playingStepIdx !== null ? (
-            <Button size="xs" variant="filled" onClick={onStopWalk}>
+            <Button variant="filled" onClick={onStopWalk}>
               Stop
             </Button>
           ) : (
-            <Button
-              size="xs"
-              variant="default"
-              disabled={walkSteps.length === 0}
-              onClick={onPlayWalk}
-            >
+            <Button variant="default" disabled={walkSteps.length === 0} onClick={onPlayWalk}>
               Play
             </Button>
           )}
-          <Button
-            size="xs"
-            variant="default"
-            disabled={walkSteps.length === 0}
-            onClick={onClearWalk}
-          >
+          <Button variant="default" disabled={walkSteps.length === 0} onClick={onClearWalk}>
             Clear
           </Button>
-          <Button size="xs" variant="default" onClick={onToggleOpen}>
+          <Button variant="default" onClick={onToggleOpen}>
             {timelineOpen ? 'Hide' : 'Show'}
           </Button>
         </div>
@@ -195,9 +185,9 @@ export function WalkTimelineDock({
                     />
                     <text
                       x={padL - 6}
-                      y={y + 3.5}
+                      y={y + 4}
                       fill="var(--text-muted)"
-                      fontSize={10}
+                      fontSize={12}
                       textAnchor="end"
                     >
                       {`C${oct}`}
@@ -238,9 +228,9 @@ export function WalkTimelineDock({
                     />
                     <text
                       x={x0 + 6}
-                      y={14}
+                      y={15}
                       fill={isSelected ? 'var(--text)' : 'var(--text-muted)'}
-                      fontSize={11}
+                      fontSize={12}
                     >
                       {`${idx + 1}. ${st.cell.ratioSummary}`}
                     </text>

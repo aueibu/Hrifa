@@ -213,7 +213,6 @@ export function SquareAndFanPanel({
           {`Sum ${ctx.square.magicSum} · World ${ctx.world.sizeLabel}`}
         </span>
         <SegmentedControl
-          size="xs"
           aria-label="Bridge Table"
           value={activeTable}
           onChange={(val) => {
@@ -357,14 +356,10 @@ export function SquareAndFanPanel({
                   >
                     {displayBridge.world}
                   </span>
-                  <Button
-                    size="xs"
-                    variant="default"
-                    onClick={() => onPreviewBridge(displayBridge)}
-                  >
+                  <Button variant="default" onClick={() => onPreviewBridge(displayBridge)}>
                     Preview
                   </Button>
-                  <Button size="xs" variant="filled" onClick={() => onWalkBridge(displayBridge)}>
+                  <Button variant="filled" onClick={() => onWalkBridge(displayBridge)}>
                     Walk
                   </Button>
                 </div>
@@ -438,7 +433,6 @@ export function SquareAndFanPanel({
           <div className={classes.lensRow}>
             <span className={classes.lensGroupLabel}>Lens:</span>
             <Button
-              size="xs"
               variant={activeLensId === 'combined' ? 'filled' : 'default'}
               onClick={() => onSetActiveLens('combined')}
             >
@@ -447,7 +441,6 @@ export function SquareAndFanPanel({
             {ctx.light.mothers.map((m) => (
               <Button
                 key={m.id}
-                size="xs"
                 variant={activeLensId === m.id ? 'filled' : 'default'}
                 onClick={() => onSetActiveLens(m.id)}
               >
@@ -458,7 +451,6 @@ export function SquareAndFanPanel({
               ctx.family.daughters.map((d) => (
                 <Button
                   key={d.id}
-                  size="xs"
                   variant={activeLensId === d.id ? 'filled' : 'default'}
                   onClick={() => onSetActiveLens(d.id)}
                 >
@@ -466,7 +458,6 @@ export function SquareAndFanPanel({
                 </Button>
               ))}
             <Button
-              size="xs"
               variant={showVoicesAndSisters ? 'filled' : 'default'}
               onClick={() => setShowVoicesAndSisters((prev) => !prev)}
             >
@@ -479,7 +470,6 @@ export function SquareAndFanPanel({
               {ctx.family.voices.map((v) => (
                 <Button
                   key={v.id}
-                  size="xs"
                   variant={activeLensId === v.id ? 'filled' : 'default'}
                   onClick={() => onSetActiveLens(v.id)}
                 >
@@ -489,7 +479,6 @@ export function SquareAndFanPanel({
               {ctx.family.sisters.map((s) => (
                 <Button
                   key={s.id}
-                  size="xs"
                   variant={activeLensId === s.id ? 'filled' : 'default'}
                   onClick={() => onSetActiveLens(s.id)}
                 >
@@ -504,7 +493,7 @@ export function SquareAndFanPanel({
               <span className={classes.metaNote}>
                 {`Lens: ${activeLens.label} · Re-orders all moves without hiding any bridge`}
               </span>
-              <Button size="xs" variant="default" onClick={() => onSetActiveLens('combined')}>
+              <Button variant="default" onClick={() => onSetActiveLens('combined')}>
                 Reset to Combined
               </Button>
             </div>
@@ -569,12 +558,11 @@ export function SquareAndFanPanel({
                 </UnstyledButton>
 
                 <div className={classes.fanActions}>
-                  <Button size="xs" variant="default" onClick={() => onPreviewBridge(bridge)}>
+                  <Button variant="default" onClick={() => onPreviewBridge(bridge)}>
                     Preview
                   </Button>
                   {schBridge && (
                     <Button
-                      size="xs"
                       variant="default"
                       onClick={() => onWalkBridge(schBridge)}
                       title={schBridge.title}
@@ -582,7 +570,7 @@ export function SquareAndFanPanel({
                       Pulse
                     </Button>
                   )}
-                  <Button size="xs" variant="filled" onClick={() => onWalkBridge(bridge)}>
+                  <Button variant="filled" onClick={() => onWalkBridge(bridge)}>
                     Walk
                   </Button>
                 </div>
@@ -634,10 +622,10 @@ export function SquareAndFanPanel({
                 </UnstyledButton>
 
                 <div className={classes.fanActions}>
-                  <Button size="xs" variant="default" onClick={() => onPreviewBridge(bridge)}>
+                  <Button variant="default" onClick={() => onPreviewBridge(bridge)}>
                     Preview
                   </Button>
-                  <Button size="xs" variant="filled" onClick={() => onWalkBridge(bridge)}>
+                  <Button variant="filled" onClick={() => onWalkBridge(bridge)}>
                     Walk
                   </Button>
                 </div>

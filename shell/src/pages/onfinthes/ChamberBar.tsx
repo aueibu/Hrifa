@@ -85,7 +85,6 @@ export function ChamberBar({
 
       <div className={classes.chamberGroup}>
         <Button
-          size="xs"
           variant={chamber.droneOn ? 'filled' : 'default'}
           aria-pressed={Boolean(chamber.droneOn)}
           onClick={onToggleDrone}
@@ -112,7 +111,6 @@ export function ChamberBar({
           <Select
             aria-label="Anchor Ratio"
             className={classes.chamberSelect}
-            size="xs"
             allowDeselect={false}
             value={ratioValue}
             data={ratioOptions}
@@ -180,19 +178,19 @@ export function ChamberBar({
       <div className={classes.grow} />
 
       <div className={classes.chamberGroup}>
-        <Button size="xs" variant="default" onClick={onAuditionActive}>
+        <Button variant="default" onClick={onAuditionActive}>
           Audition
         </Button>
-        <Button size="xs" variant="default" onClick={onStopAll}>
+        <Button variant="default" onClick={onStopAll}>
           Stop
         </Button>
-        <Button size="xs" variant="default" onClick={handleExportScl}>
+        <Button variant="default" onClick={handleExportScl}>
           .scl
         </Button>
-        <Button size="xs" variant="default" onClick={handleExportMidi}>
+        <Button variant="default" onClick={handleExportMidi}>
           .mid
         </Button>
-        <Button size="xs" variant="default" onClick={handleExportMd}>
+        <Button variant="default" onClick={handleExportMd}>
           .md
         </Button>
         <ColorSchemeToggle />

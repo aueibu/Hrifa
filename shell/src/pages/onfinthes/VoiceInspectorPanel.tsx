@@ -85,7 +85,6 @@ export function VoiceInspectorPanel({
 
                 <Select
                   aria-label={`Voice ${idx + 1} spectrum`}
-                  size="xs"
                   allowDeselect={false}
                   value={v.spectrumId}
                   data={SPECTRUM_OPTIONS}
@@ -122,7 +121,6 @@ export function VoiceInspectorPanel({
                 />
 
                 <Button
-                  size="xs"
                   variant={isHeld ? 'filled' : 'default'}
                   disabled={!canHold}
                   aria-pressed={isHeld}

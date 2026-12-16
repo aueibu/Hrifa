@@ -152,8 +152,8 @@ export function XyTransitionPlot({
   }));
 
   const labelBoxes = points.map((p) => {
-    const boxW = Math.ceil(p.label.length * 6.8) + 12;
-    const boxH = 19;
+    const boxW = Math.ceil(p.label.length * 7.4) + 12;
+    const boxH = 21;
     const offsets = [
       { dx: 10, dy: -boxH - 4 },
       { dx: 10, dy: 6 },
@@ -195,7 +195,6 @@ export function XyTransitionPlot({
       <div className={classes.panelHeader}>
         <h2 className={classes.panelTitle}>X × Y Transition</h2>
         <SegmentedControl
-          size="xs"
           aria-label="X/Y Coordinate Space"
           value={xyMode}
           onChange={(val) => onChangeXyMode(val === 'hz' ? 'hz' : 'cents')}
@@ -256,7 +255,7 @@ export function XyTransitionPlot({
                     x={x}
                     y={oy + size + 15}
                     fill="var(--text-muted)"
-                    fontSize={11}
+                    fontSize={12}
                     textAnchor="middle"
                   >
                     {tk.t}
@@ -265,7 +264,7 @@ export function XyTransitionPlot({
                     x={ox - 7}
                     y={y + 4}
                     fill="var(--text-muted)"
-                    fontSize={11}
+                    fontSize={12}
                     textAnchor="end"
                   >
                     {tk.t}
@@ -310,7 +309,7 @@ export function XyTransitionPlot({
                         y={toY(du + 0.03)}
                         fill="var(--mark-orange)"
                         fillOpacity={0.85}
-                        fontSize={11}
+                        fontSize={12}
                         textAnchor="start"
                       >
                         +200¢
@@ -320,7 +319,7 @@ export function XyTransitionPlot({
                         y={toY(1 - du - 0.03)}
                         fill="var(--mark-cyan)"
                         fillOpacity={0.85}
-                        fontSize={11}
+                        fontSize={12}
                         textAnchor="end"
                       >
                         −200¢
@@ -355,7 +354,7 @@ export function XyTransitionPlot({
               x={ox + size / 2}
               y={oy + size + 34}
               fill="var(--text-muted)"
-              fontSize={11}
+              fontSize={12}
               textAnchor="middle"
             >
               {xyMode === 'cents' ? 'Current Chord (X · Cents)' : 'Current Chord (X · Hz)'}
@@ -364,7 +363,7 @@ export function XyTransitionPlot({
               x={14}
               y={oy + size / 2}
               fill="var(--text-muted)"
-              fontSize={11}
+              fontSize={12}
               textAnchor="middle"
               transform={`rotate(-90 14 ${oy + size / 2})`}
             >
@@ -451,7 +450,7 @@ export function XyTransitionPlot({
                   strokeOpacity={0.85}
                   strokeWidth={1}
                 />
-                <text x={box.x + 6} y={box.y + 13} fill="var(--text)" fontSize={11}>
+                <text x={box.x + 6} y={box.y + 15} fill="var(--text)" fontSize={12}>
                   {p.label}
                 </text>
               </g>

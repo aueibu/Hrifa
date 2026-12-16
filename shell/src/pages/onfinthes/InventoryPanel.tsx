@@ -142,10 +142,10 @@ export function InventoryPanel({
       </div>
 
       <div className={classes.panelFooter}>
-        <Button size="xs" variant="default" onClick={onAuditionActive}>
+        <Button variant="default" onClick={onAuditionActive}>
           Play
         </Button>
-        <Button size="xs" variant="default" onClick={onResetSession}>
+        <Button variant="default" onClick={onResetSession}>
           Reset
         </Button>
       </div>
