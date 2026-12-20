@@ -16,7 +16,7 @@
 - `package.json` — taken 2026-12-13 for Setup (`check:harmonic-link`); released on `6ca0ad74`.
 
 ## Open questions for human
-- Review M2 static HTML mock (`arcs/harmonic-link/MOCK.harmonic-field-panel.html`) before building M2 live UI.
+- Review M2 static HTML mock (`C:\Data Files\Projects\Hrifa-Design-Hub\mocks\37-workbench-harmonic-field-panel.html`, Design Hub `#37`) before building M2 live UI.
 
 ## Next action
-Present `arcs/harmonic-link/MOCK.harmonic-field-panel.html` for human approval, then build M2a (per-project field & chord shelf stores + cross-project IndexedDB reader + `'project-field'` tuning rows) and M2b (Workbench `harmonic-field` DockStage panel).
+Present Design Hub mock `#37` (`37-workbench-harmonic-field-panel.html`) for human approval, then build M2a (per-project field & chord shelf stores + cross-project IndexedDB reader + `'project-field'` tuning rows) and M2b (Workbench `harmonic-field` DockStage panel).

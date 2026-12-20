@@ -25,7 +25,7 @@ describe('bridges & bridgeSolver', () => {
 
     const ctx1 = analyzeCellSquare(cell, chamber, 2, null);
     const h1 = computeHarmonicBridges(cell, chamber, ctx1);
-    expect(h1[0].title).toBe('12:17:19 (Left col)');
+    expect(h1[0].title).toBe('12:17:19 (Left column)');
 
     const nextCell = h1[0].targetCell;
     const prevKey = trioKey(ctx1.square.workingTrio);

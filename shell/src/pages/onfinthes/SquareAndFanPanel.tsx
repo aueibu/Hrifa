@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { UnstyledButton } from '@mantine/core';
 import {
   growSquare,
@@ -9,12 +9,12 @@ import {
   type SquareMoveLine,
 } from '../../lib/onfinthes';
 import { Button, SegmentedControl } from '../../ui';
+import { MaterialBarcode } from './MaterialBarcode';
 import {
   computeSchillingerForLine,
   computeSquareLineDirections,
   computeVoiceTransitions,
   formatSignedCents,
-  spectrumDotClass,
   spectrumLabel,
   type VoiceTransitionRow,
 } from './onfinthesHelpers';
@@ -46,6 +46,37 @@ const TABLE_TAB_OPTIONS: { value: BridgeTable; label: string }[] = [
   { value: 'rhythmic', label: 'Rhythmic' },
 ];
 
+const capitalize = (word: string) => (word ? `${word[0].toUpperCase()}${word.slice(1)}` : word);
+
+function MiniSquareIcon({
+  grid,
+  chordSet,
+  scores,
+}: {
+  grid: readonly (readonly number[])[];
+  chordSet: ReadonlySet<number>;
+  scores: Record<number, number>;
+}) {
+  return (
+    <span className={classes.miniGrid} aria-hidden="true">
+      {grid.flat().map((num, idx) => {
+        const inChord = chordSet.has(num);
+        const raw = inChord ? 0 : (scores[num] ?? 0);
+        const litPct = Math.round(Math.max(0, Math.min(1, raw)) * 78);
+        return (
+          <span
+            key={`${idx}-${num}`}
+            className={inChord ? `${classes.miniDot} ${classes.miniDotChord}` : classes.miniDot}
+            style={
+              !inChord && litPct > 0 ? ({ '--mini-lit': `${litPct}%` } as CSSProperties) : undefined
+            }
+          />
+        );
+      })}
+    </span>
+  );
+}
+
 export function SquareAndFanPanel({
   cell,
   ctx,
@@ -70,7 +101,7 @@ export function SquareAndFanPanel({
   const topTarget = activeLens.suggestion.targetNum;
   const sortedTrio = ctx.square.workingTrio.slice().sort((a, b) => a - b);
 
-  // Square-line bridges for the 5-Line Geometric Fan (never hidden-gated)
+  // Square-line bridges for the 5 Square Moves (never hidden-gated)
   const fanBridges =
     activeTable === 'harmonic'
       ? orderedBridges.filter((b) => b.kind === 'square-move')
@@ -118,6 +149,10 @@ export function SquareAndFanPanel({
     orderedBridges[0] ??
     null;
 
+  const toggleLens = (id: string) => {
+    onSetActiveLens(activeLensId === id ? 'combined' : id);
+  };
+
   const renderFanTileBody = (bridge: Bridge, ln: SquareMoveLine) => {
     const dirs = computeSquareLineDirections(
       cell,
@@ -163,14 +198,14 @@ export function SquareAndFanPanel({
                   key={tr.voiceIdx}
                   className={`${classes.klangMiniItem} ${classes.klangMiniItemSwapped}`}
                 >
-                  <span>{`${tr.fromNum} HOLD`}</span>
-                  <span>{`${spectrumLabel(tr.fromSpec)}→${spectrumLabel(tr.toSpec)}`}</span>
+                  <span>{`${tr.fromNum} Hold`}</span>
+                  <span>{`${spectrumLabel(tr.fromSpec)} → ${spectrumLabel(tr.toSpec)}`}</span>
                 </div>
               );
             }
             return (
               <div key={tr.voiceIdx} className={classes.klangMiniItem}>
-                <span>{`${tr.fromNum}→${tr.toNum}`}</span>
+                <span>{`${tr.fromNum} → ${tr.toNum}`}</span>
                 <span className={tr.centsDelta >= 0 ? classes.deltaUp : classes.deltaDown}>
                   {formatSignedCents(tr.centsDelta)}
                 </span>
@@ -225,7 +260,7 @@ export function SquareAndFanPanel({
       </div>
 
       <div className={classes.panelBodyScroll}>
-        {/* Top Row: 3x3 Number Square + Voice Motion Ledger */}
+        {/* Top Row: Illuminated 3x3 Number Square + Voice Motion Ledger */}
         <div className={classes.topSplit}>
           <div className={classes.squareWrap}>
             <div
@@ -271,9 +306,15 @@ export function SquareAndFanPanel({
                     }
                   }
 
+                  const litPct = isChordTone
+                    ? 0
+                    : Math.round(Math.max(0, Math.min(1, lightScore)) * 100);
+                  const tileGlowPct = isChordTone || isHl ? 0 : Math.round(litPct * 0.34);
+
                   const tileCls = [
                     classes.sqTile,
                     isChordTone ? classes.sqTileChord : '',
+                    !isChordTone && tileGlowPct > 0 ? classes.sqTileLit : '',
                     isSeat ? classes.sqTileSeat : '',
                     isTopRowSwap ? classes.sqTileButton : '',
                     hasSquareHighlight && !isHl ? classes.sqTileDimTarget : '',
@@ -282,9 +323,10 @@ export function SquareAndFanPanel({
                     .filter(Boolean)
                     .join(' ');
 
-                  const litPct = isChordTone
-                    ? 0
-                    : Math.round(Math.max(0, Math.min(1, lightScore)) * 100);
+                  const tileStyle: CSSProperties | undefined =
+                    tileGlowPct > 0
+                      ? ({ '--tile-lit': `${tileGlowPct}%` } as CSSProperties)
+                      : undefined;
 
                   const inner = (
                     <>
@@ -305,6 +347,7 @@ export function SquareAndFanPanel({
                         key={`${rowIdx}-${colIdx}-${val}`}
                         type="button"
                         className={tileCls}
+                        style={tileStyle}
                         data-coord={`${rowIdx},${colIdx}`}
                         aria-label={`Set ${val} as Top-Center Seat`}
                         onClick={() => onSetMiddleSlot(nextSlot)}
@@ -318,6 +361,7 @@ export function SquareAndFanPanel({
                     <div
                       key={`${rowIdx}-${colIdx}-${val}`}
                       className={tileCls}
+                      style={tileStyle}
                       data-coord={`${rowIdx},${colIdx}`}
                     >
                       {inner}
@@ -329,33 +373,23 @@ export function SquareAndFanPanel({
 
             {ctx.square.isEvenlySpaced ? (
               <p className={classes.metaNote}>
-                Evenly spaced chord: center seat fixed automatically.
+                Evenly spaced trio — all three intervals share the same step.
               </p>
             ) : (
               <p className={classes.metaNote}>
-                Click top-left or top-right chord cell to swap Top-Center Seat (0,1).
+                Click either top corner to rotate the Top-Center Seat.
               </p>
             )}
           </div>
 
+          {/* 3-Row Voice Motion & Material Ledger */}
           <div className={classes.ledgerBox} data-testid="voice-motion-ledger">
             <div className={classes.ledgerHead}>
               <span className={classes.ledgerTitle}>
-                {displayBridge
-                  ? `${displayBridge.line ? displayBridge.line.label : displayBridge.title} · ${displayBridge.targetCell.ratioSummary}`
-                  : cell.ratioSummary}
+                {displayBridge ? displayBridge.title : cell.ratioSummary}
               </span>
               {displayBridge && (
                 <div className={classes.ledgerActions}>
-                  <span
-                    className={
-                      displayBridge.world === 'stays'
-                        ? `${classes.badge} ${classes.badgeAccent}`
-                        : classes.badge
-                    }
-                  >
-                    {displayBridge.world}
-                  </span>
                   <Button variant="default" onClick={() => onPreviewBridge(displayBridge)}>
                     Preview
                   </Button>
@@ -373,29 +407,23 @@ export function SquareAndFanPanel({
                   : tr.held
                     ? `${classes.voiceLine} ${classes.voiceLineHeld}`
                     : classes.voiceLine;
-                const dotFrom = spectrumDotClass(tr.fromSpec);
-                const dotTo = spectrumDotClass(tr.toSpec);
-
                 return (
                   <div key={tr.voiceIdx} className={rowCls}>
-                    <span>{`V${tr.voiceIdx + 1} · ${tr.fromNum}`}</span>
-                    <span className={classes.matTag}>
-                      <span
-                        className={`${classes.dot} ${classes[`dot${dotFrom[0].toUpperCase()}${dotFrom.slice(1)}`]}`}
-                      />
-                      <span>{spectrumLabel(tr.fromSpec)}</span>
+                    <span>{`Voice ${tr.voiceIdx + 1} · ${tr.fromNum}`}</span>
+                    <span className={classes.matStack}>
+                      <span className={classes.matTag}>{spectrumLabel(tr.fromSpec)}</span>
+                      <MaterialBarcode spectrumId={tr.fromSpec} />
                     </span>
                     <span className={classes.voiceOp}>
                       {tr.timbreSwapped ? '⇄' : tr.held ? '=' : '→'}
                     </span>
                     <span>
                       {tr.timbreSwapped ? (
-                        <span className={classes.matTag}>
-                          <span>{`${tr.toNum} ·`}</span>
-                          <span
-                            className={`${classes.dot} ${classes[`dot${dotTo[0].toUpperCase()}${dotTo.slice(1)}`]}`}
-                          />
-                          <span>{spectrumLabel(tr.toSpec)}</span>
+                        <span className={classes.matStack}>
+                          <span className={classes.matTag}>
+                            {`${tr.toNum} · ${spectrumLabel(tr.toSpec)}`}
+                          </span>
+                          <MaterialBarcode spectrumId={tr.toSpec} />
                         </span>
                       ) : tr.held ? (
                         <span className={classes.deltaHeld}>{`${tr.toNum} (0¢)`}</span>
@@ -428,65 +456,25 @@ export function SquareAndFanPanel({
           </div>
         </div>
 
-        {/* Family Lens Bar */}
-        <div className={classes.lensBar} data-testid="family-lens-bar">
-          <div className={classes.lensRow}>
-            <span className={classes.lensGroupLabel}>Lens:</span>
-            <Button
-              variant={activeLensId === 'combined' ? 'filled' : 'default'}
-              onClick={() => onSetActiveLens('combined')}
-            >
-              Combined Light
-            </Button>
-            {ctx.light.mothers.map((m) => (
+        {/* Light Lenses: Mothers & Daughters always visible with 3x3 mini light-grids; Voices & Sisters toggleable */}
+        <div className={classes.familyBox} data-testid="family-lens-bar">
+          <div className={classes.familyHeader}>
+            <span className={classes.panelTitle}>Light Lenses</span>
+            <div className={classes.ledgerActions}>
               <Button
-                key={m.id}
-                variant={activeLensId === m.id ? 'filled' : 'default'}
-                onClick={() => onSetActiveLens(m.id)}
+                variant={activeLensId === 'combined' ? 'filled' : 'default'}
+                onClick={() => onSetActiveLens('combined')}
               >
-                {m.label}
+                Combined Light
               </Button>
-            ))}
-            {ctx.family.available &&
-              ctx.family.daughters.map((d) => (
-                <Button
-                  key={d.id}
-                  variant={activeLensId === d.id ? 'filled' : 'default'}
-                  onClick={() => onSetActiveLens(d.id)}
-                >
-                  {d.label}
-                </Button>
-              ))}
-            <Button
-              variant={showVoicesAndSisters ? 'filled' : 'default'}
-              onClick={() => setShowVoicesAndSisters((prev) => !prev)}
-            >
-              Voices &amp; Sisters
-            </Button>
-          </div>
-
-          {showVoicesAndSisters && ctx.family.available && (
-            <div className={classes.lensRow}>
-              {ctx.family.voices.map((v) => (
-                <Button
-                  key={v.id}
-                  variant={activeLensId === v.id ? 'filled' : 'default'}
-                  onClick={() => onSetActiveLens(v.id)}
-                >
-                  {v.label}
-                </Button>
-              ))}
-              {ctx.family.sisters.map((s) => (
-                <Button
-                  key={s.id}
-                  variant={activeLensId === s.id ? 'filled' : 'default'}
-                  onClick={() => onSetActiveLens(s.id)}
-                >
-                  {s.label}
-                </Button>
-              ))}
+              <Button
+                variant={showVoicesAndSisters ? 'filled' : 'default'}
+                onClick={() => setShowVoicesAndSisters((prev) => !prev)}
+              >
+                Voices &amp; Sisters
+              </Button>
             </div>
-          )}
+          </div>
 
           {!activeLens.isCombined && (
             <div className={classes.lensStatusBar} data-testid="active-lens-banner">
@@ -498,9 +486,113 @@ export function SquareAndFanPanel({
               </Button>
             </div>
           )}
+
+          <div className={classes.familyGroups}>
+            <div className={classes.familyGrid}>
+              {ctx.light.mothers.map((m) => (
+                <UnstyledButton
+                  key={m.id}
+                  type="button"
+                  className={classes.familyCard}
+                  data-active={activeLensId === m.id ? 'true' : 'false'}
+                  aria-pressed={activeLensId === m.id}
+                  onClick={() => toggleLens(m.id)}
+                >
+                  <MiniSquareIcon
+                    grid={ctx.square.grid}
+                    chordSet={ctx.square.chordSet}
+                    scores={m.values}
+                  />
+                  <span className={classes.familyCardLabel}>{m.label}</span>
+                </UnstyledButton>
+              ))}
+              {ctx.family.available &&
+                ctx.family.daughters.map((d) => {
+                  const name = d.id === 'agreed' ? 'Agreed' : 'Contested';
+                  const target = d.suggestion.targetNum;
+                  return (
+                    <UnstyledButton
+                      key={d.id}
+                      type="button"
+                      className={classes.familyCard}
+                      data-active={activeLensId === d.id ? 'true' : 'false'}
+                      aria-pressed={activeLensId === d.id}
+                      onClick={() => toggleLens(d.id)}
+                    >
+                      <MiniSquareIcon
+                        grid={ctx.square.grid}
+                        chordSet={ctx.square.chordSet}
+                        scores={d.values}
+                      />
+                      <span className={classes.familyCardLabel}>
+                        {target !== null ? `${name} (${target})` : name}
+                      </span>
+                    </UnstyledButton>
+                  );
+                })}
+            </div>
+
+            {showVoicesAndSisters && (
+              <>
+                <div className={classes.familyGroup}>
+                  <span className={classes.familyGroupTitle}>Voices</span>
+                  <div className={classes.familyGrid}>
+                    {ctx.family.voices.map((v) => (
+                      <UnstyledButton
+                        key={v.id}
+                        type="button"
+                        className={classes.familyCard}
+                        data-active={activeLensId === v.id ? 'true' : 'false'}
+                        aria-pressed={activeLensId === v.id}
+                        onClick={() => toggleLens(v.id)}
+                      >
+                        <MiniSquareIcon
+                          grid={ctx.square.grid}
+                          chordSet={ctx.square.chordSet}
+                          scores={v.values}
+                        />
+                        <span className={classes.familyCardLabel}>{v.label}</span>
+                      </UnstyledButton>
+                    ))}
+                  </div>
+                </div>
+
+                {ctx.family.available && (
+                  <div className={classes.familyGroup}>
+                    <span className={classes.familyGroupTitle}>Sisters</span>
+                    <div className={classes.familyGrid}>
+                      {ctx.family.sisters.map((s) => {
+                        const pairName = `${capitalize(s.pair[0])} / ${capitalize(s.pair[1])}`;
+                        const kindWord = s.kind === 'shares' ? 'Shares' : 'Differs';
+                        return (
+                          <UnstyledButton
+                            key={s.id}
+                            type="button"
+                            className={classes.familyCard}
+                            data-active={activeLensId === s.id ? 'true' : 'false'}
+                            aria-pressed={activeLensId === s.id}
+                            onClick={() => toggleLens(s.id)}
+                          >
+                            <MiniSquareIcon
+                              grid={ctx.square.grid}
+                              chordSet={ctx.square.chordSet}
+                              scores={s.values}
+                            />
+                            <span className={classes.familyCardLabel}>
+                              {`${pairName} ${kindWord}`}
+                            </span>
+                          </UnstyledButton>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
-        {/* 5-Line Geometric Fan */}
+        {/* 5 Square Moves — Uncramped 2-3 Column Wrapping Grid */}
         <div className={classes.sectionLabel}>
           <span>
             {activeTable === 'harmonic'
@@ -540,7 +632,7 @@ export function SquareAndFanPanel({
                     <span className={classes.tileTitle}>{ln.label}</span>
                     <span className={classes.tileChord}>{ln.sortedNums.join(':')}</span>
                   </div>
-                  <div className={classes.tileRow}>
+                  <div className={classes.tileMetaRow}>
                     <span
                       className={
                         bridge.rankPriority === 0

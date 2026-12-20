@@ -78,6 +78,7 @@ When a view should look or behave like an existing one, open that component and 
 
 ## 7. How a look change is delivered (the human)
 Thin slice first: the smallest working version, then STOP and tell the person exactly what to click and what to look at. No reviewer, gate, decision row or commit for a look until they have tried it. Design questions come before building, with an example where the options differ and one recommendation, in plain words.
+- **Visual pre-flight before handing off:** Jsdom does not compute layout or clipping. Visually verify the rendered page (and any touched shared theme/route such as `/composition-workbench`) in a real browser before presenting UI work — checking clipped text, computed font sizes (`--type-*`, never `font-size` on `:root`/`html`), Dark/Light surface tiers (`--panel-well` strictly for screens/plots/VU wells, never empty tiles), zero abbreviations (§5), shared component reuse (read its actual TSX/CSS first, e.g. `src/components/PitchRing/`), and whether visual encodings scale to limitless inputs (custom materials, N voices).
 
 ## 8. Briefing a builder for UI (orchestrator checklist)
 1. Quote the human's own words about placement and behavior; mark any placement detail that is mine.

@@ -1,16 +1,22 @@
 import {
   SPECTRUM_LIST,
   voiceHz,
+  type Bridge,
   type Cell,
+  type ChamberState,
   type SpectrumId,
   type VoiceInput,
   type WorldInfo,
 } from '../../lib/onfinthes';
 import { Button, ScrubNumber, Select } from '../../ui';
+import { CellPitchRing } from './CellPitchRing';
+import { MaterialBarcode } from './MaterialBarcode';
 import classes from './OnfinthesPage.module.css';
 
 interface VoiceInspectorPanelProps {
   cell: Cell;
+  chamber: ChamberState;
+  bridge: Bridge | null;
   world: WorldInfo;
   visitedCount: number;
   onUpdateVoice: (voiceIdx: number, patch: Partial<VoiceInput & { held?: boolean }>) => void;
@@ -18,11 +24,13 @@ interface VoiceInspectorPanelProps {
 
 const SPECTRUM_OPTIONS = SPECTRUM_LIST.map((sp) => ({
   value: sp.id,
-  label: sp.short,
+  label: sp.name,
 }));
 
 export function VoiceInspectorPanel({
   cell,
+  chamber,
+  bridge,
   world,
   visitedCount,
   onUpdateVoice,
@@ -38,38 +46,42 @@ export function VoiceInspectorPanel({
       </div>
 
       <div className={classes.panelBodyScroll}>
-        <div className={classes.metricGrid}>
-          <div className={classes.metricBox}>
-            <span className={classes.metricName}>Root</span>
-            <span className={classes.metricVal}>{`${Math.round(cell.rootHz)} Hz`}</span>
-          </div>
-          <div className={classes.metricBox}>
-            <span className={classes.metricName}>Roughness</span>
-            <span className={classes.metricVal}>{cell.roughness.toFixed(2)}</span>
-          </div>
-          <div className={classes.metricBox}>
-            <span className={classes.metricName}>Partials</span>
-            <span className={classes.metricVal}>{cell.partialCount}</span>
-          </div>
-          <div className={classes.metricBox}>
-            <span className={classes.metricName}>World</span>
-            <span className={classes.metricVal}>{world.sizeLabel}</span>
-          </div>
-          <div className={classes.metricBox}>
-            <span className={classes.metricName}>Visited</span>
-            <span className={classes.metricVal}>{visitedCount}</span>
-          </div>
-          <div className={classes.metricBox}>
-            <span className={classes.metricName}>Pulse</span>
-            <span className={classes.metricVal}>{cell.pulse.join('·')}</span>
+        <div className={classes.cellSummaryRow}>
+          <CellPitchRing cell={cell} chamber={chamber} bridge={bridge} active />
+
+          <div className={classes.metricGrid}>
+            <div className={classes.metricBox}>
+              <span className={classes.metricName}>Root</span>
+              <span className={classes.metricVal}>{`${Math.round(cell.rootHz)} Hz`}</span>
+            </div>
+            <div className={classes.metricBox}>
+              <span className={classes.metricName}>Roughness</span>
+              <span className={classes.metricVal}>{cell.roughness.toFixed(2)}</span>
+            </div>
+            <div className={classes.metricBox}>
+              <span className={classes.metricName}>Partials</span>
+              <span className={classes.metricVal}>{cell.partialCount}</span>
+            </div>
+            <div className={classes.metricBox}>
+              <span className={classes.metricName}>World</span>
+              <span className={classes.metricVal}>{world.sizeLabel}</span>
+            </div>
+            <div className={classes.metricBox}>
+              <span className={classes.metricName}>Visited</span>
+              <span className={classes.metricVal}>{visitedCount}</span>
+            </div>
+            <div className={classes.metricBox}>
+              <span className={classes.metricName}>Pulse</span>
+              <span className={classes.metricVal}>{cell.pulse.join('·')}</span>
+            </div>
           </div>
         </div>
 
         <div className={classes.voiceList} data-testid="voice-inspector">
           <div className={classes.voiceHeaderRow} aria-hidden="true">
             <span>Voice</span>
-            <span>Timbre</span>
-            <span>Oct</span>
+            <span>Material</span>
+            <span>Octave</span>
             <span>Gain</span>
             <span>Hold</span>
           </div>
@@ -79,26 +91,29 @@ export function VoiceInspectorPanel({
             return (
               <div key={`${idx}-${v.label}`} className={classes.voiceRow}>
                 <div className={classes.voiceLabelCell}>
-                  <span className={classes.voiceRatio}>{`V${idx + 1} ${v.label}`}</span>
+                  <span className={classes.voiceRatio}>{`${idx + 1} · ${v.label}`}</span>
                   <span className={classes.voiceHzSub}>{`${hz.toFixed(1)} Hz`}</span>
                 </div>
 
-                <Select
-                  aria-label={`Voice ${idx + 1} spectrum`}
-                  allowDeselect={false}
-                  value={v.spectrumId}
-                  data={SPECTRUM_OPTIONS}
-                  onChange={(val) => {
-                    if (
-                      val === 'harmonic' ||
-                      val === 'wood' ||
-                      val === 'metallic' ||
-                      val === 'pure'
-                    ) {
-                      onUpdateVoice(idx, { spectrumId: val as SpectrumId });
-                    }
-                  }}
-                />
+                <div className={classes.materialCell}>
+                  <Select
+                    aria-label={`Voice ${idx + 1} material`}
+                    allowDeselect={false}
+                    value={v.spectrumId}
+                    data={SPECTRUM_OPTIONS}
+                    onChange={(val) => {
+                      if (
+                        val === 'harmonic' ||
+                        val === 'wood' ||
+                        val === 'metallic' ||
+                        val === 'pure'
+                      ) {
+                        onUpdateVoice(idx, { spectrumId: val as SpectrumId });
+                      }
+                    }}
+                  />
+                  <MaterialBarcode spectrumId={v.spectrumId} />
+                </div>
 
                 <ScrubNumber
                   aria-label={`Voice ${idx + 1} octave`}

@@ -48,7 +48,7 @@ describe('OnfinthesPage', () => {
 
     const suggestion = screen.getByTestId('top-light-suggestion');
     expect(within(suggestion).getByText('Target 19')).toBeInTheDocument();
-    expect(within(suggestion).getByText('12:17:19 (Left col)')).toBeInTheDocument();
+    expect(within(suggestion).getByText('12:17:19 (Left column)')).toBeInTheDocument();
 
     const fan = screen.getByTestId('five-line-fan');
     expect(fan.querySelectorAll('[data-bridge-id]')).toHaveLength(5);
@@ -96,11 +96,11 @@ describe('OnfinthesPage', () => {
     expect(chordMoves.children).toHaveLength(initialNonSqCount);
 
     const suggestion = screen.getByTestId('top-light-suggestion');
-    expect(within(suggestion).queryByText('12:17:19 (Left col)')).not.toBeInTheDocument();
+    expect(within(suggestion).queryByText('12:17:19 (Left column)')).not.toBeInTheDocument();
 
     fireEvent.click(within(banner).getByRole('button', { name: 'Reset to Combined' }));
     expect(screen.queryByTestId('active-lens-banner')).not.toBeInTheDocument();
-    expect(within(suggestion).getByText('12:17:19 (Left col)')).toBeInTheDocument();
+    expect(within(suggestion).getByText('12:17:19 (Left column)')).toBeInTheDocument();
   });
 
   it('walks 4:5:7 -> 12:17:19 -> 15:16:17 and appends all 3 steps to Walk Timeline', () => {
@@ -120,7 +120,7 @@ describe('OnfinthesPage', () => {
     expect(within(timeline).getByText(/2 steps · Active: 12:17:19/)).toBeInTheDocument();
 
     const suggestion = screen.getByTestId('top-light-suggestion');
-    expect(within(suggestion).getByText('15:16:17 (Anti diag)')).toBeInTheDocument();
+    expect(within(suggestion).getByText('15:16:17 (Anti-diagonal)')).toBeInTheDocument();
 
     const antiDiagCard = fan.querySelector('[data-bridge-id="sq-diag-anti"]') as HTMLElement | null;
     expect(antiDiagCard).not.toBeNull();

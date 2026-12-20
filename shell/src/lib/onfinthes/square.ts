@@ -77,7 +77,7 @@ function extractLines(grid: SquareGrid): SquareLine[] {
     },
     {
       id: 'col-0',
-      label: 'Left col',
+      label: 'Left column',
       coords: [
         [0, 0],
         [1, 0],
@@ -86,7 +86,7 @@ function extractLines(grid: SquareGrid): SquareLine[] {
     },
     {
       id: 'col-1',
-      label: 'Center col',
+      label: 'Center column',
       coords: [
         [0, 1],
         [1, 1],
@@ -95,7 +95,7 @@ function extractLines(grid: SquareGrid): SquareLine[] {
     },
     {
       id: 'col-2',
-      label: 'Right col',
+      label: 'Right column',
       coords: [
         [0, 2],
         [1, 2],
@@ -104,7 +104,7 @@ function extractLines(grid: SquareGrid): SquareLine[] {
     },
     {
       id: 'diag-main',
-      label: 'Main diag',
+      label: 'Main diagonal',
       coords: [
         [0, 0],
         [1, 1],
@@ -113,7 +113,7 @@ function extractLines(grid: SquareGrid): SquareLine[] {
     },
     {
       id: 'diag-anti',
-      label: 'Anti diag',
+      label: 'Anti-diagonal',
       coords: [
         [0, 2],
         [1, 1],

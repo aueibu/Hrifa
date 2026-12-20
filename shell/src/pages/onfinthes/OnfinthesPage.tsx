@@ -207,6 +207,7 @@ export function OnfinthesPage() {
         <InventoryPanel
           inventory={state.inventory}
           activeCellId={activeCell.id}
+          chamber={state.chamber}
           onSelectCell={(id) => {
             setHoveredBridgeId(null);
             setSelectedBridgeId(null);
@@ -248,6 +249,8 @@ export function OnfinthesPage() {
         <div className={classes.rightColumn}>
           <VoiceInspectorPanel
             cell={activeCell}
+            chamber={state.chamber}
+            bridge={displayBridge}
             world={ctx.world}
             visitedCount={visitedCount}
             onUpdateVoice={updateVoice}

@@ -32,7 +32,7 @@ export const SPECTRA: Record<SpectrumId, SpectrumProfile> = {
   harmonic: {
     id: 'harmonic',
     name: 'Harmonic',
-    short: 'Hrm',
+    short: 'Harmonic',
     description: 'String / air column integer overtones (1/m decay)',
     multipliers: [1, 2, 3, 4, 5, 6],
     amps: [1, 1 / 2, 1 / 3, 1 / 4, 1 / 5, 1 / 6],
@@ -42,7 +42,7 @@ export const SPECTRA: Record<SpectrumId, SpectrumProfile> = {
   wood: {
     id: 'wood',
     name: 'Wood Bar',
-    short: 'Wod',
+    short: 'Wood Bar',
     description:
       'Stiff free-free bar inharmonic modes [1, 2.756, 5.404, 8.933] with fast upper damping',
     multipliers: [1, 2.756, 5.404, 8.933],
@@ -53,7 +53,7 @@ export const SPECTRA: Record<SpectrumId, SpectrumProfile> = {
   metallic: {
     id: 'metallic',
     name: 'Metallic Plate',
-    short: 'Mtl',
+    short: 'Metallic',
     description:
       '2D circular plate / bell Bessel modes [1, 1.59, 2.14, 2.30, 2.65, 2.92] with long shimmer',
     multipliers: [1, 1.59, 2.14, 2.3, 2.65, 2.92],
@@ -64,7 +64,7 @@ export const SPECTRA: Record<SpectrumId, SpectrumProfile> = {
   pure: {
     id: 'pure',
     name: 'Pure Sine',
-    short: 'Pur',
+    short: 'Pure Sine',
     description: 'Single pure sinusoidal partial (for Pure Partial Clouds where harmony = timbre)',
     multipliers: [1],
     amps: [1],

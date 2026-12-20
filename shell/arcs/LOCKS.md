@@ -13,4 +13,3 @@ Standing shared paths (always lock): `package.json`, `yarn.lock`, `vite.config.m
 ## Active locks
 | Path | Arc | Since | Reason |
 | ---- | --- | ----- | ------ |
-| src/theme/ | onfinthes | 2026-12-16 | GOVERNANCE-23 hotfix: remove font-size from :root[data-density] so 1rem stays 16px |
