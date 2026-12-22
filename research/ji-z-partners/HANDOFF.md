@@ -39,9 +39,10 @@ Checked again 2026-12-22 in a cloud container (2 threads per run, both at once):
 
 ## Next steps
 
-1. **Complete the 8-note 2-D search with `--f2-rat`.** It must return exactly the 4 known shapes (91, 94, s1, c3). This validates the pruning on a harder case and gives a real speedup. Baseline: 805 s on 64 threads.
+1. **Complete the 8-note 2-D search with `--f2-rat`** (script `tables/shapes9/k8d2_f2rat.sh`, check with `tables/shapes9/cmp8_f2rat.py`; given to the human to start on the VM 2026-12-22). It must return exactly the 4 known shapes (91, 94, s1, c3). This validates the pruning on a harder case and gives a real speedup. Baseline: 805 s on 64 threads.
 2. **Re-forecast 9 notes:** rerun a random frontier sample with `--f2-rat`, long enough for most sampled flats to finish.
-3. **Then the human decides:** pay for the full run, prune further, or publish the 9 shapes as a lower bound.
+3. **Cheaper alternative, proposed 2026-12-22 (`LITERATURE_PASS_2026-12-22.md`): 1-D sweep + lift.** Every known 2-D shape has a line image of span <= 23, and a 9-note line search to span ~60 takes minutes. Gives a lower bound covering all shapes with a line image up to that span, compact ones included. Validate on 7 and 8 notes first.
+4. **Then the human decides:** pay for the full run, prune further, or publish the 9 shapes as a lower bound.
 
 Smaller leftovers (paper catch-up, factor line on the shapes page): `shell/backlog/research-and-explorers.md`, section 2.
 
