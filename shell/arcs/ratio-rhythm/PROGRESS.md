@@ -5,6 +5,7 @@ Orchestrator updates after every milestone step. After a compaction, resume from
 ## Status
 - Arc: ratio-rhythm (`arcs/ratio-rhythm`)
 - Current milestone: D1 research side steps (V1 explorer, 6–9-note search) done; M3 not started (M1 and M2 done)
+- Branch now: `claude/nice-galileo-w46zqz` (2026-12-22: `main` a85015c7 + `zpairs-k9-s6` merged). Research entry point: `research/ji-z-partners/HANDOFF.md`.
 - State: **Branch `zpairs-k9-s6` off `ratio-rhythm-lib`: Track A (§6.1/6.2/6.4), Track B (§6.3c), and §6.3a/b Pass 1 (`--f2-rat` `v2`) & Pass 2 (`v3` R0 + R5 Klein-quadric ruling $\cap \{F_4=0\}$ + `dim3->2` leaf check) complete; VM `TERMINATED`.**
 
 ## §6.3a/b Pass 2: v3 Klein-Quadric Ruling Solver (`R5`), Radical Multiset Cut (`R0`), & `dim3->2` Parent Leaf Check (2026-11-29, Eastern; branch `zpairs-k9-s6`)
